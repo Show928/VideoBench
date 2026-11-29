@@ -1,0 +1,146 @@
+{
+  "version": "V77",
+  "generatedAtUtc": "2026-11-29T06:11:02.114Z",
+  "sourceBaseline": "VEBL V76 GitHub Pages package uploaded/available in current session; all V76 assets retained.",
+  "staticValidation": {
+    "htmlBytes": 1311518,
+    "htmlIdCount": 827,
+    "duplicateHtmlIds": 0,
+    "inlineJavaScriptBlocks": 23,
+    "javascriptSyntax": "PASS",
+    "javascriptPassedBlocks": 23,
+    "cssBlocks": 18,
+    "cssParserErrors": 0
+  },
+  "v77BrowserHarness": {
+    "schema": "VEBL-V77-BrowserPipelineAudit-1.0",
+    "createdAt": "2026-11-29T06:11:02.114Z",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/144.0.0.0 Safari/537.36",
+    "capabilities": {
+      "version": "VEBL-PixelPipeline-Audit-V77-1.0",
+      "secureContext": false,
+      "captureMethod": "HTMLVideoElement.requestVideoFrameCallback -> CanvasRenderingContext2D.drawImage -> getImageData",
+      "pixelDomain": "browser-decoded 8-bit RGB",
+      "canvas2d": true,
+      "canvasColorSpace": "srgb",
+      "requestVideoFrameCallback": true,
+      "videoFrame": true,
+      "videoFrameCopyTo": true,
+      "videoDecoder": false,
+      "videoEncoder": false,
+      "offscreenCanvas": true,
+      "worker": true,
+      "webAssembly": true,
+      "sharedArrayBuffer": false,
+      "crossOriginIsolated": false,
+      "ffmpegWasmLoaded": false,
+      "nativeYuvPlaneUsed": false,
+      "colorNormalization": "V75 FFmpeg/zscale is not applied in Easy × Overall Canvas path",
+      "nativeYuvAccess": "not tested by this capability snapshot"
+    },
+    "tests": {
+      "canvas": {
+        "status": "pass",
+        "detail": "2×2赤パッチの読み戻し RGBA(255,0,0,255) · context colorSpace=srgb",
+        "rgba": [
+          255,
+          0,
+          0,
+          255
+        ]
+      },
+      "videoFrameCopy": {
+        "status": "pass",
+        "detail": "Canvas由来VideoFrameのRGBA copyTo 16 bytes · format=BGRA · stride=8",
+        "format": "BGRA",
+        "byteLength": 16,
+        "layout": [
+          {
+            "offset": 0,
+            "stride": 8
+          }
+        ],
+        "pixel": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "scope": "Canvas-created frame only; no media demux/decode/native-YUV assertion"
+      },
+      "decoderConfig": {
+        "status": "unavailable",
+        "detail": "WebCodecs VideoDecoderはsecure contextが必要です。現在の検査ページはHTTPS/localhostではありません。GitHub PagesのHTTPS上で再検査してください。"
+      }
+    },
+    "architectureDecision": {
+      "easyOverallCurrent": "HTMLVideoElement requestVideoFrameCallback -> Canvas2D drawImage -> getImageData; browser-decoded 8-bit RGB",
+      "keepCurrentScoreContinuity": true,
+      "webCodecs": "preferred research path for a separate native decoded-frame pipeline, but requires MP4 demuxer and actual decoder output format/plane layout validation",
+      "ffmpegWasm": "optional fallback/independent cross-check; use dedicated worker and verify a custom zscale-enabled core; multi-thread requires cross-origin isolation",
+      "externalFfmpeg": "retain as reference validation pipeline",
+      "nativeYuvPlaneUsed": false
+    },
+    "limitations": [
+      "Canvas and VideoFrame canvas-source tests do not validate a demuxed source video frame.",
+      "VideoDecoder.isConfigSupported is a configuration capability query, not proof that the bundled master can be demuxed and decoded.",
+      "VideoFrame.copyTo RGBA test does not validate I420/I420P10/I422/I444 plane extraction.",
+      "The Easy × Overall scoring path is not color-normalized by V75 zscale; RGB values are browser-decoded Canvas readback.",
+      "The isolated browser harness is not a secure context; WebCodecs VideoDecoder must be retested on HTTPS / localhost."
+    ],
+    "summary": "review_required",
+    "pageErrors": []
+  },
+  "v77SelfTest": {
+    "passed": 6,
+    "total": 6,
+    "tests": [
+      {
+        "name": "Canvas2D available",
+        "passed": true
+      },
+      {
+        "name": "rVFC detection boolean",
+        "passed": true
+      },
+      {
+        "name": "VideoFrame detection boolean",
+        "passed": true
+      },
+      {
+        "name": "Worker detection boolean",
+        "passed": true
+      },
+      {
+        "name": "WASM detection boolean",
+        "passed": true
+      },
+      {
+        "name": "Native YUV not falsely claimed",
+        "passed": true
+      }
+    ]
+  },
+  "v76RegressionRerun": {
+    "ffmpeg": "ffmpeg version 7.1.5-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+    "ffprobe": "ffprobe version 7.1.5-0+deb13u1 Copyright (c) 2007-2026 the FFmpeg developers",
+    "zscaleAvailable": true,
+    "passed": 12,
+    "total": 12,
+    "overallPass": true
+  },
+  "limitations": [
+    "The isolated browser harness was not a secure context; WebCodecs VideoDecoder could not be evaluated. This is not evidence that VideoDecoder is unsupported on HTTPS browsers. Repeat on GitHub Pages HTTPS.",
+    "The browser harness checks Canvas and a Canvas-created VideoFrame only; it does not demux/decode the actual MP4 master or inspect native YUV planes.",
+    "Full application E2E (select files, run measurement, save, reload history) was not completed because navigation to the full page was blocked by the execution environment.",
+    "No Canva/Clipchamp real export regression was run.",
+    "The Easy × Overall scoring path remains browser-decoded Canvas 8-bit RGB; V75 FFmpeg/zscale is not applied there. No score formula or weighting was modified.",
+    "No GitHub push/commit was made."
+  ],
+  "package": {
+    "rootLayout": true,
+    "entryCount": 18,
+    "manifest": "VEBL_V77_Package_Manifest.json",
+    "note": "Manifest lists SHA-256 and byte size for all package files except the manifest itself."
+  }
+}

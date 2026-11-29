@@ -1,0 +1,319 @@
+{
+  "version": "V80",
+  "javascript": {
+    "blocks": 26,
+    "passed": 26,
+    "total": 26,
+    "results": [
+      {
+        "block": 1,
+        "bytes": 567930,
+        "pass": true,
+        "error": null
+      },
+      {
+        "block": 2,
+        "bytes": 32009,
+        "pass": true,
+        "error": null
+      },
+      {
+        "block": 3,
+        "bytes": 20760,
+        "pass": true,
+        "error": null
+      },
+      {
+        "block": 4,
+        "bytes": 4712,
+        "pass": true,
+        "error": null
+      },
+      {
+        "block": 5,
+        "bytes": 9053,
+        "pass": true,
+        "error": null
+      },
+      {
+        "block": 6,
+        "bytes": 30425,
+        "pass": true,
+        "error": null
+      },
+      {
+        "block": 7,
+        "bytes": 24209,
+        "pass": true,
+        "error": null
+      },
+      {
+        "block": 8,
+        "bytes": 49983,
+        "pass": true,
+        "error": null
+      },
+      {
+        "block": 9,
+        "bytes": 106461,
+        "pass": true,
+        "error": null
+      },
+      {
+        "block": 10,
+        "bytes": 985,
+        "pass": true,
+        "error": null
+      },
+      {
+        "block": 11,
+        "bytes": 6356,
+        "pass": true,
+        "error": null
+      },
+      {
+        "block": 12,
+        "bytes": 3216,
+        "pass": true,
+        "error": null
+      },
+      {
+        "block": 13,
+        "bytes": 1537,
+        "pass": true,
+        "error": null
+      },
+      {
+        "block": 14,
+        "bytes": 22545,
+        "pass": true,
+        "error": null
+      },
+      {
+        "block": 15,
+        "bytes": 29832,
+        "pass": true,
+        "error": null
+      },
+      {
+        "block": 16,
+        "bytes": 15840,
+        "pass": true,
+        "error": null
+      },
+      {
+        "block": 17,
+        "bytes": 20686,
+        "pass": true,
+        "error": null
+      },
+      {
+        "block": 18,
+        "bytes": 22454,
+        "pass": true,
+        "error": null
+      },
+      {
+        "block": 19,
+        "bytes": 34142,
+        "pass": true,
+        "error": null
+      },
+      {
+        "block": 20,
+        "bytes": 26280,
+        "pass": true,
+        "error": null
+      },
+      {
+        "block": 21,
+        "bytes": 22092,
+        "pass": true,
+        "error": null
+      },
+      {
+        "block": 22,
+        "bytes": 5999,
+        "pass": true,
+        "error": null
+      },
+      {
+        "block": 23,
+        "bytes": 10533,
+        "pass": true,
+        "error": null
+      },
+      {
+        "block": 24,
+        "bytes": 26032,
+        "pass": true,
+        "error": null
+      },
+      {
+        "block": 25,
+        "bytes": 18810,
+        "pass": true,
+        "error": null
+      },
+      {
+        "block": 26,
+        "bytes": 13379,
+        "pass": true,
+        "error": null
+      }
+    ]
+  },
+  "css": {
+    "blocks": 20,
+    "parserErrors": 0,
+    "results": [
+      {
+        "block": 1,
+        "errors": 0,
+        "details": []
+      },
+      {
+        "block": 2,
+        "errors": 0,
+        "details": []
+      },
+      {
+        "block": 3,
+        "errors": 0,
+        "details": []
+      },
+      {
+        "block": 4,
+        "errors": 0,
+        "details": []
+      },
+      {
+        "block": 5,
+        "errors": 0,
+        "details": []
+      },
+      {
+        "block": 6,
+        "errors": 0,
+        "details": []
+      },
+      {
+        "block": 7,
+        "errors": 0,
+        "details": []
+      },
+      {
+        "block": 8,
+        "errors": 0,
+        "details": []
+      },
+      {
+        "block": 9,
+        "errors": 0,
+        "details": []
+      },
+      {
+        "block": 10,
+        "errors": 0,
+        "details": []
+      },
+      {
+        "block": 11,
+        "errors": 0,
+        "details": []
+      },
+      {
+        "block": 12,
+        "errors": 0,
+        "details": []
+      },
+      {
+        "block": 13,
+        "errors": 0,
+        "details": []
+      },
+      {
+        "block": 14,
+        "errors": 0,
+        "details": []
+      },
+      {
+        "block": 15,
+        "errors": 0,
+        "details": []
+      },
+      {
+        "block": 16,
+        "errors": 0,
+        "details": []
+      },
+      {
+        "block": 17,
+        "errors": 0,
+        "details": []
+      },
+      {
+        "block": 18,
+        "errors": 0,
+        "details": []
+      },
+      {
+        "block": 19,
+        "errors": 0,
+        "details": []
+      },
+      {
+        "block": 20,
+        "errors": 0,
+        "details": []
+      }
+    ]
+  },
+  "htmlIds": {
+    "count": 866,
+    "duplicates": {}
+  },
+  "selfTests": {
+    "version": "V80",
+    "passed": 8,
+    "total": 8,
+    "tests": [
+      {
+        "name": "No V78 report requires the probe",
+        "passed": true
+      },
+      {
+        "name": "A failed decoder probe is not accepted",
+        "passed": true
+      },
+      {
+        "name": "Capture without V79 remains decode-only",
+        "passed": true
+      },
+      {
+        "name": "Pixel-identical V79 is recorded",
+        "passed": true
+      },
+      {
+        "name": "Pixel differences are measured, not labeled as decoder failure",
+        "passed": true
+      },
+      {
+        "name": "Out-of-range code values remain invalid",
+        "passed": true
+      },
+      {
+        "name": "Unknown V79 schema is rejected",
+        "passed": true
+      },
+      {
+        "name": "Existing scoring remains explicitly unchanged",
+        "passed": true
+      }
+    ]
+  },
+  "browserE2E": {
+    "status": "NOT RUN",
+    "reason": "Chromium navigation to both localhost HTTP and file URLs returned ERR_BLOCKED_BY_ADMINISTRATOR in this environment; do not infer WebCodecs execution."
+  }
+}

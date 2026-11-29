@@ -1,0 +1,27 @@
+{
+  "version": "V78",
+  "passed": 5,
+  "total": 5,
+  "tests": [
+    {
+      "name": "secure context status is boolean",
+      "passed": true
+    },
+    {
+      "name": "VideoDecoder feature detection is guarded",
+      "passed": true
+    },
+    {
+      "name": "EncodedVideoChunk feature detection is guarded",
+      "passed": true
+    },
+    {
+      "name": "MP4 parser exported",
+      "passed": true
+    },
+    {
+      "name": "existing Easy × Overall pipeline not replaced",
+      "passed": true
+    }
+  ]
+}

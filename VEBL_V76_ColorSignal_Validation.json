@@ -1,0 +1,2848 @@
+{
+  "schema": "VEBL-V76-ColorSignalValidation-1.0",
+  "generated_at_utc": "2026-11-29T06:12:16.934360+00:00",
+  "environment": {
+    "python": "3.13.5",
+    "ffmpeg": "ffmpeg version 7.1.5-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+    "ffprobe": "ffprobe version 7.1.5-0+deb13u1 Copyright (c) 2007-2026 the FFmpeg developers",
+    "zscale_available": true,
+    "ffv1_available": true
+  },
+  "test_signal_definition": {
+    "patch_rgb_interpretation": "BT.709 nonlinear R'G'B' signal codes; not sRGB-encoded photographic RGB",
+    "patch_dimensions": [
+      960,
+      540
+    ],
+    "patch_grid": [
+      4,
+      4
+    ],
+    "patch_count": 16,
+    "source_bit_depth": 8,
+    "comparison_bit_depth": 10,
+    "patches": [
+      {
+        "name": "black",
+        "rgb_prime": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "white",
+        "rgb_prime": [
+          255,
+          255,
+          255
+        ]
+      },
+      {
+        "name": "gray_25",
+        "rgb_prime": [
+          64,
+          64,
+          64
+        ]
+      },
+      {
+        "name": "gray_50",
+        "rgb_prime": [
+          128,
+          128,
+          128
+        ]
+      },
+      {
+        "name": "gray_75",
+        "rgb_prime": [
+          192,
+          192,
+          192
+        ]
+      },
+      {
+        "name": "red",
+        "rgb_prime": [
+          255,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "green",
+        "rgb_prime": [
+          0,
+          255,
+          0
+        ]
+      },
+      {
+        "name": "blue",
+        "rgb_prime": [
+          0,
+          0,
+          255
+        ]
+      },
+      {
+        "name": "cyan",
+        "rgb_prime": [
+          0,
+          255,
+          255
+        ]
+      },
+      {
+        "name": "magenta",
+        "rgb_prime": [
+          255,
+          0,
+          255
+        ]
+      },
+      {
+        "name": "yellow",
+        "rgb_prime": [
+          255,
+          255,
+          0
+        ]
+      },
+      {
+        "name": "brown",
+        "rgb_prime": [
+          128,
+          64,
+          32
+        ]
+      },
+      {
+        "name": "deep_blue",
+        "rgb_prime": [
+          32,
+          64,
+          128
+        ]
+      },
+      {
+        "name": "orange",
+        "rgb_prime": [
+          200,
+          100,
+          50
+        ]
+      },
+      {
+        "name": "green_mix",
+        "rgb_prime": [
+          50,
+          200,
+          100
+        ]
+      },
+      {
+        "name": "purple",
+        "rgb_prime": [
+          100,
+          50,
+          200
+        ]
+      }
+    ],
+    "target": "BT.709 matrix / limited range / yuv444p10le",
+    "golden_reference": "Independent scalar Rec.709 Y'CbCr matrix/range equations applied to the patch center R'G'B' values."
+  },
+  "matrix_range_validation": {
+    "cases": [
+      {
+        "matrix": "smpte170m",
+        "range": "limited",
+        "input_metadata": {
+          "codec_name": "ffv1",
+          "width": 960,
+          "height": 540,
+          "pix_fmt": "yuv444p10le",
+          "color_range": "tv",
+          "color_space": "smpte170m",
+          "color_transfer": "bt709",
+          "color_primaries": "bt709",
+          "field_order": "progressive"
+        },
+        "target": "BT.709 YUV limited yuv444p10le",
+        "channel_metrics": {
+          "Y": {
+            "samples": 16,
+            "mae": 0.25,
+            "rmse": 0.5,
+            "max_abs": 1
+          },
+          "Cb": {
+            "samples": 16,
+            "mae": 0.375,
+            "rmse": 0.6123724356957945,
+            "max_abs": 1
+          },
+          "Cr": {
+            "samples": 16,
+            "mae": 0.0,
+            "rmse": 0.0,
+            "max_abs": 0
+          }
+        },
+        "overall_metrics": {
+          "samples": 48,
+          "mae": 0.20833333333333334,
+          "rmse": 0.45643546458763845,
+          "max_abs": 1
+        },
+        "thresholds": {
+          "max_abs_code_value": 2,
+          "mae_code_value": 0.75
+        },
+        "pass": true,
+        "patches": [
+          {
+            "name": "black",
+            "rgb_prime": [
+              0,
+              0,
+              0
+            ],
+            "expected_ycbcr_10bit": [
+              64,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              64,
+              512,
+              512
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "white",
+            "rgb_prime": [
+              255,
+              255,
+              255
+            ],
+            "expected_ycbcr_10bit": [
+              940,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              940,
+              512,
+              512
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "gray_25",
+            "rgb_prime": [
+              64,
+              64,
+              64
+            ],
+            "expected_ycbcr_10bit": [
+              284,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              284,
+              512,
+              512
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "gray_50",
+            "rgb_prime": [
+              128,
+              128,
+              128
+            ],
+            "expected_ycbcr_10bit": [
+              504,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              504,
+              512,
+              512
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "gray_75",
+            "rgb_prime": [
+              192,
+              192,
+              192
+            ],
+            "expected_ycbcr_10bit": [
+              724,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              724,
+              512,
+              512
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "red",
+            "rgb_prime": [
+              255,
+              0,
+              0
+            ],
+            "expected_ycbcr_10bit": [
+              250,
+              409,
+              960
+            ],
+            "actual_ycbcr_10bit": [
+              250,
+              410,
+              960
+            ],
+            "delta": [
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "name": "green",
+            "rgb_prime": [
+              0,
+              255,
+              0
+            ],
+            "expected_ycbcr_10bit": [
+              691,
+              167,
+              105
+            ],
+            "actual_ycbcr_10bit": [
+              690,
+              166,
+              105
+            ],
+            "delta": [
+              -1,
+              -1,
+              0
+            ]
+          },
+          {
+            "name": "blue",
+            "rgb_prime": [
+              0,
+              0,
+              255
+            ],
+            "expected_ycbcr_10bit": [
+              127,
+              960,
+              471
+            ],
+            "actual_ycbcr_10bit": [
+              127,
+              960,
+              471
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "cyan",
+            "rgb_prime": [
+              0,
+              255,
+              255
+            ],
+            "expected_ycbcr_10bit": [
+              754,
+              615,
+              64
+            ],
+            "actual_ycbcr_10bit": [
+              754,
+              614,
+              64
+            ],
+            "delta": [
+              0,
+              -1,
+              0
+            ]
+          },
+          {
+            "name": "magenta",
+            "rgb_prime": [
+              255,
+              0,
+              255
+            ],
+            "expected_ycbcr_10bit": [
+              313,
+              857,
+              919
+            ],
+            "actual_ycbcr_10bit": [
+              314,
+              858,
+              919
+            ],
+            "delta": [
+              1,
+              1,
+              0
+            ]
+          },
+          {
+            "name": "yellow",
+            "rgb_prime": [
+              255,
+              255,
+              0
+            ],
+            "expected_ycbcr_10bit": [
+              877,
+              64,
+              553
+            ],
+            "actual_ycbcr_10bit": [
+              877,
+              64,
+              553
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "brown",
+            "rgb_prime": [
+              128,
+              64,
+              32
+            ],
+            "expected_ycbcr_10bit": [
+              323,
+              430,
+              630
+            ],
+            "actual_ycbcr_10bit": [
+              322,
+              430,
+              630
+            ],
+            "delta": [
+              -1,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "deep_blue",
+            "rgb_prime": [
+              32,
+              64,
+              128
+            ],
+            "expected_ycbcr_10bit": [
+              276,
+              637,
+              445
+            ],
+            "actual_ycbcr_10bit": [
+              276,
+              637,
+              445
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "orange",
+            "rgb_prime": [
+              200,
+              100,
+              50
+            ],
+            "expected_ycbcr_10bit": [
+              468,
+              384,
+              696
+            ],
+            "actual_ycbcr_10bit": [
+              468,
+              384,
+              696
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "green_mix",
+            "rgb_prime": [
+              50,
+              200,
+              100
+            ],
+            "expected_ycbcr_10bit": [
+              617,
+              397,
+              265
+            ],
+            "actual_ycbcr_10bit": [
+              617,
+              396,
+              265
+            ],
+            "delta": [
+              0,
+              -1,
+              0
+            ]
+          },
+          {
+            "name": "purple",
+            "rgb_prime": [
+              100,
+              50,
+              200
+            ],
+            "expected_ycbcr_10bit": [
+              309,
+              755,
+              576
+            ],
+            "actual_ycbcr_10bit": [
+              310,
+              756,
+              576
+            ],
+            "delta": [
+              1,
+              1,
+              0
+            ]
+          }
+        ],
+        "normalization_filter": "zscale=matrixin=smpte170m:rangein=limited:primariesin=bt709:transferin=bt709:matrix=bt709:range=limited:primaries=bt709:transfer=bt709:filter=bilinear:dither=none,format=yuv444p10le"
+      },
+      {
+        "matrix": "smpte170m",
+        "range": "full",
+        "input_metadata": {
+          "codec_name": "ffv1",
+          "width": 960,
+          "height": 540,
+          "pix_fmt": "yuv444p10le",
+          "color_range": "pc",
+          "color_space": "smpte170m",
+          "color_transfer": "bt709",
+          "color_primaries": "bt709",
+          "field_order": "progressive"
+        },
+        "target": "BT.709 YUV limited yuv444p10le",
+        "channel_metrics": {
+          "Y": {
+            "samples": 16,
+            "mae": 0.1875,
+            "rmse": 0.4330127018922193,
+            "max_abs": 1
+          },
+          "Cb": {
+            "samples": 16,
+            "mae": 0.0,
+            "rmse": 0.0,
+            "max_abs": 0
+          },
+          "Cr": {
+            "samples": 16,
+            "mae": 0.125,
+            "rmse": 0.3535533905932738,
+            "max_abs": 1
+          }
+        },
+        "overall_metrics": {
+          "samples": 48,
+          "mae": 0.10416666666666667,
+          "rmse": 0.3227486121839514,
+          "max_abs": 1
+        },
+        "thresholds": {
+          "max_abs_code_value": 2,
+          "mae_code_value": 0.75
+        },
+        "pass": true,
+        "patches": [
+          {
+            "name": "black",
+            "rgb_prime": [
+              0,
+              0,
+              0
+            ],
+            "expected_ycbcr_10bit": [
+              64,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              64,
+              512,
+              512
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "white",
+            "rgb_prime": [
+              255,
+              255,
+              255
+            ],
+            "expected_ycbcr_10bit": [
+              940,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              940,
+              512,
+              512
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "gray_25",
+            "rgb_prime": [
+              64,
+              64,
+              64
+            ],
+            "expected_ycbcr_10bit": [
+              284,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              284,
+              512,
+              512
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "gray_50",
+            "rgb_prime": [
+              128,
+              128,
+              128
+            ],
+            "expected_ycbcr_10bit": [
+              504,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              504,
+              512,
+              512
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "gray_75",
+            "rgb_prime": [
+              192,
+              192,
+              192
+            ],
+            "expected_ycbcr_10bit": [
+              724,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              723,
+              512,
+              512
+            ],
+            "delta": [
+              -1,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "red",
+            "rgb_prime": [
+              255,
+              0,
+              0
+            ],
+            "expected_ycbcr_10bit": [
+              250,
+              409,
+              960
+            ],
+            "actual_ycbcr_10bit": [
+              250,
+              409,
+              960
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "green",
+            "rgb_prime": [
+              0,
+              255,
+              0
+            ],
+            "expected_ycbcr_10bit": [
+              691,
+              167,
+              105
+            ],
+            "actual_ycbcr_10bit": [
+              691,
+              167,
+              105
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "blue",
+            "rgb_prime": [
+              0,
+              0,
+              255
+            ],
+            "expected_ycbcr_10bit": [
+              127,
+              960,
+              471
+            ],
+            "actual_ycbcr_10bit": [
+              128,
+              960,
+              471
+            ],
+            "delta": [
+              1,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "cyan",
+            "rgb_prime": [
+              0,
+              255,
+              255
+            ],
+            "expected_ycbcr_10bit": [
+              754,
+              615,
+              64
+            ],
+            "actual_ycbcr_10bit": [
+              754,
+              615,
+              64
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "magenta",
+            "rgb_prime": [
+              255,
+              0,
+              255
+            ],
+            "expected_ycbcr_10bit": [
+              313,
+              857,
+              919
+            ],
+            "actual_ycbcr_10bit": [
+              313,
+              857,
+              919
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "yellow",
+            "rgb_prime": [
+              255,
+              255,
+              0
+            ],
+            "expected_ycbcr_10bit": [
+              877,
+              64,
+              553
+            ],
+            "actual_ycbcr_10bit": [
+              877,
+              64,
+              553
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "brown",
+            "rgb_prime": [
+              128,
+              64,
+              32
+            ],
+            "expected_ycbcr_10bit": [
+              323,
+              430,
+              630
+            ],
+            "actual_ycbcr_10bit": [
+              323,
+              430,
+              630
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "deep_blue",
+            "rgb_prime": [
+              32,
+              64,
+              128
+            ],
+            "expected_ycbcr_10bit": [
+              276,
+              637,
+              445
+            ],
+            "actual_ycbcr_10bit": [
+              277,
+              637,
+              446
+            ],
+            "delta": [
+              1,
+              0,
+              1
+            ]
+          },
+          {
+            "name": "orange",
+            "rgb_prime": [
+              200,
+              100,
+              50
+            ],
+            "expected_ycbcr_10bit": [
+              468,
+              384,
+              696
+            ],
+            "actual_ycbcr_10bit": [
+              468,
+              384,
+              696
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "green_mix",
+            "rgb_prime": [
+              50,
+              200,
+              100
+            ],
+            "expected_ycbcr_10bit": [
+              617,
+              397,
+              265
+            ],
+            "actual_ycbcr_10bit": [
+              617,
+              397,
+              265
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "purple",
+            "rgb_prime": [
+              100,
+              50,
+              200
+            ],
+            "expected_ycbcr_10bit": [
+              309,
+              755,
+              576
+            ],
+            "actual_ycbcr_10bit": [
+              309,
+              755,
+              575
+            ],
+            "delta": [
+              0,
+              0,
+              -1
+            ]
+          }
+        ],
+        "normalization_filter": "zscale=matrixin=smpte170m:rangein=full:primariesin=bt709:transferin=bt709:matrix=bt709:range=limited:primaries=bt709:transfer=bt709:filter=bilinear:dither=none,format=yuv444p10le"
+      },
+      {
+        "matrix": "bt709",
+        "range": "limited",
+        "input_metadata": {
+          "codec_name": "ffv1",
+          "width": 960,
+          "height": 540,
+          "pix_fmt": "yuv444p10le",
+          "color_range": "tv",
+          "color_space": "bt709",
+          "color_transfer": "bt709",
+          "color_primaries": "bt709",
+          "field_order": "progressive"
+        },
+        "target": "BT.709 YUV limited yuv444p10le",
+        "channel_metrics": {
+          "Y": {
+            "samples": 16,
+            "mae": 0.0,
+            "rmse": 0.0,
+            "max_abs": 0
+          },
+          "Cb": {
+            "samples": 16,
+            "mae": 0.0,
+            "rmse": 0.0,
+            "max_abs": 0
+          },
+          "Cr": {
+            "samples": 16,
+            "mae": 0.0,
+            "rmse": 0.0,
+            "max_abs": 0
+          }
+        },
+        "overall_metrics": {
+          "samples": 48,
+          "mae": 0.0,
+          "rmse": 0.0,
+          "max_abs": 0
+        },
+        "thresholds": {
+          "max_abs_code_value": 2,
+          "mae_code_value": 0.75
+        },
+        "pass": true,
+        "patches": [
+          {
+            "name": "black",
+            "rgb_prime": [
+              0,
+              0,
+              0
+            ],
+            "expected_ycbcr_10bit": [
+              64,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              64,
+              512,
+              512
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "white",
+            "rgb_prime": [
+              255,
+              255,
+              255
+            ],
+            "expected_ycbcr_10bit": [
+              940,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              940,
+              512,
+              512
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "gray_25",
+            "rgb_prime": [
+              64,
+              64,
+              64
+            ],
+            "expected_ycbcr_10bit": [
+              284,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              284,
+              512,
+              512
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "gray_50",
+            "rgb_prime": [
+              128,
+              128,
+              128
+            ],
+            "expected_ycbcr_10bit": [
+              504,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              504,
+              512,
+              512
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "gray_75",
+            "rgb_prime": [
+              192,
+              192,
+              192
+            ],
+            "expected_ycbcr_10bit": [
+              724,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              724,
+              512,
+              512
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "red",
+            "rgb_prime": [
+              255,
+              0,
+              0
+            ],
+            "expected_ycbcr_10bit": [
+              250,
+              409,
+              960
+            ],
+            "actual_ycbcr_10bit": [
+              250,
+              409,
+              960
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "green",
+            "rgb_prime": [
+              0,
+              255,
+              0
+            ],
+            "expected_ycbcr_10bit": [
+              691,
+              167,
+              105
+            ],
+            "actual_ycbcr_10bit": [
+              691,
+              167,
+              105
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "blue",
+            "rgb_prime": [
+              0,
+              0,
+              255
+            ],
+            "expected_ycbcr_10bit": [
+              127,
+              960,
+              471
+            ],
+            "actual_ycbcr_10bit": [
+              127,
+              960,
+              471
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "cyan",
+            "rgb_prime": [
+              0,
+              255,
+              255
+            ],
+            "expected_ycbcr_10bit": [
+              754,
+              615,
+              64
+            ],
+            "actual_ycbcr_10bit": [
+              754,
+              615,
+              64
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "magenta",
+            "rgb_prime": [
+              255,
+              0,
+              255
+            ],
+            "expected_ycbcr_10bit": [
+              313,
+              857,
+              919
+            ],
+            "actual_ycbcr_10bit": [
+              313,
+              857,
+              919
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "yellow",
+            "rgb_prime": [
+              255,
+              255,
+              0
+            ],
+            "expected_ycbcr_10bit": [
+              877,
+              64,
+              553
+            ],
+            "actual_ycbcr_10bit": [
+              877,
+              64,
+              553
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "brown",
+            "rgb_prime": [
+              128,
+              64,
+              32
+            ],
+            "expected_ycbcr_10bit": [
+              323,
+              430,
+              630
+            ],
+            "actual_ycbcr_10bit": [
+              323,
+              430,
+              630
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "deep_blue",
+            "rgb_prime": [
+              32,
+              64,
+              128
+            ],
+            "expected_ycbcr_10bit": [
+              276,
+              637,
+              445
+            ],
+            "actual_ycbcr_10bit": [
+              276,
+              637,
+              445
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "orange",
+            "rgb_prime": [
+              200,
+              100,
+              50
+            ],
+            "expected_ycbcr_10bit": [
+              468,
+              384,
+              696
+            ],
+            "actual_ycbcr_10bit": [
+              468,
+              384,
+              696
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "green_mix",
+            "rgb_prime": [
+              50,
+              200,
+              100
+            ],
+            "expected_ycbcr_10bit": [
+              617,
+              397,
+              265
+            ],
+            "actual_ycbcr_10bit": [
+              617,
+              397,
+              265
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "purple",
+            "rgb_prime": [
+              100,
+              50,
+              200
+            ],
+            "expected_ycbcr_10bit": [
+              309,
+              755,
+              576
+            ],
+            "actual_ycbcr_10bit": [
+              309,
+              755,
+              576
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "normalization_filter": "zscale=matrixin=bt709:rangein=limited:primariesin=bt709:transferin=bt709:matrix=bt709:range=limited:primaries=bt709:transfer=bt709:filter=bilinear:dither=none,format=yuv444p10le"
+      },
+      {
+        "matrix": "bt709",
+        "range": "full",
+        "input_metadata": {
+          "codec_name": "ffv1",
+          "width": 960,
+          "height": 540,
+          "pix_fmt": "yuv444p10le",
+          "color_range": "pc",
+          "color_space": "bt709",
+          "color_transfer": "bt709",
+          "color_primaries": "bt709",
+          "field_order": "progressive"
+        },
+        "target": "BT.709 YUV limited yuv444p10le",
+        "channel_metrics": {
+          "Y": {
+            "samples": 16,
+            "mae": 0.1875,
+            "rmse": 0.4330127018922193,
+            "max_abs": 1
+          },
+          "Cb": {
+            "samples": 16,
+            "mae": 0.1875,
+            "rmse": 0.4330127018922193,
+            "max_abs": 1
+          },
+          "Cr": {
+            "samples": 16,
+            "mae": 0.0625,
+            "rmse": 0.25,
+            "max_abs": 1
+          }
+        },
+        "overall_metrics": {
+          "samples": 48,
+          "mae": 0.14583333333333334,
+          "rmse": 0.3818813079129867,
+          "max_abs": 1
+        },
+        "thresholds": {
+          "max_abs_code_value": 2,
+          "mae_code_value": 0.75
+        },
+        "pass": true,
+        "patches": [
+          {
+            "name": "black",
+            "rgb_prime": [
+              0,
+              0,
+              0
+            ],
+            "expected_ycbcr_10bit": [
+              64,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              64,
+              512,
+              512
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "white",
+            "rgb_prime": [
+              255,
+              255,
+              255
+            ],
+            "expected_ycbcr_10bit": [
+              940,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              940,
+              512,
+              512
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "gray_25",
+            "rgb_prime": [
+              64,
+              64,
+              64
+            ],
+            "expected_ycbcr_10bit": [
+              284,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              284,
+              512,
+              512
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "gray_50",
+            "rgb_prime": [
+              128,
+              128,
+              128
+            ],
+            "expected_ycbcr_10bit": [
+              504,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              504,
+              512,
+              512
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "gray_75",
+            "rgb_prime": [
+              192,
+              192,
+              192
+            ],
+            "expected_ycbcr_10bit": [
+              724,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              723,
+              512,
+              512
+            ],
+            "delta": [
+              -1,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "red",
+            "rgb_prime": [
+              255,
+              0,
+              0
+            ],
+            "expected_ycbcr_10bit": [
+              250,
+              409,
+              960
+            ],
+            "actual_ycbcr_10bit": [
+              250,
+              410,
+              960
+            ],
+            "delta": [
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "name": "green",
+            "rgb_prime": [
+              0,
+              255,
+              0
+            ],
+            "expected_ycbcr_10bit": [
+              691,
+              167,
+              105
+            ],
+            "actual_ycbcr_10bit": [
+              691,
+              167,
+              105
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "blue",
+            "rgb_prime": [
+              0,
+              0,
+              255
+            ],
+            "expected_ycbcr_10bit": [
+              127,
+              960,
+              471
+            ],
+            "actual_ycbcr_10bit": [
+              127,
+              960,
+              471
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "cyan",
+            "rgb_prime": [
+              0,
+              255,
+              255
+            ],
+            "expected_ycbcr_10bit": [
+              754,
+              615,
+              64
+            ],
+            "actual_ycbcr_10bit": [
+              754,
+              614,
+              64
+            ],
+            "delta": [
+              0,
+              -1,
+              0
+            ]
+          },
+          {
+            "name": "magenta",
+            "rgb_prime": [
+              255,
+              0,
+              255
+            ],
+            "expected_ycbcr_10bit": [
+              313,
+              857,
+              919
+            ],
+            "actual_ycbcr_10bit": [
+              313,
+              857,
+              919
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "yellow",
+            "rgb_prime": [
+              255,
+              255,
+              0
+            ],
+            "expected_ycbcr_10bit": [
+              877,
+              64,
+              553
+            ],
+            "actual_ycbcr_10bit": [
+              877,
+              64,
+              553
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "brown",
+            "rgb_prime": [
+              128,
+              64,
+              32
+            ],
+            "expected_ycbcr_10bit": [
+              323,
+              430,
+              630
+            ],
+            "actual_ycbcr_10bit": [
+              323,
+              430,
+              629
+            ],
+            "delta": [
+              0,
+              0,
+              -1
+            ]
+          },
+          {
+            "name": "deep_blue",
+            "rgb_prime": [
+              32,
+              64,
+              128
+            ],
+            "expected_ycbcr_10bit": [
+              276,
+              637,
+              445
+            ],
+            "actual_ycbcr_10bit": [
+              276,
+              637,
+              445
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "orange",
+            "rgb_prime": [
+              200,
+              100,
+              50
+            ],
+            "expected_ycbcr_10bit": [
+              468,
+              384,
+              696
+            ],
+            "actual_ycbcr_10bit": [
+              468,
+              384,
+              696
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "green_mix",
+            "rgb_prime": [
+              50,
+              200,
+              100
+            ],
+            "expected_ycbcr_10bit": [
+              617,
+              397,
+              265
+            ],
+            "actual_ycbcr_10bit": [
+              616,
+              396,
+              265
+            ],
+            "delta": [
+              -1,
+              -1,
+              0
+            ]
+          },
+          {
+            "name": "purple",
+            "rgb_prime": [
+              100,
+              50,
+              200
+            ],
+            "expected_ycbcr_10bit": [
+              309,
+              755,
+              576
+            ],
+            "actual_ycbcr_10bit": [
+              310,
+              755,
+              576
+            ],
+            "delta": [
+              1,
+              0,
+              0
+            ]
+          }
+        ],
+        "normalization_filter": "zscale=matrixin=bt709:rangein=full:primariesin=bt709:transferin=bt709:matrix=bt709:range=limited:primaries=bt709:transfer=bt709:filter=bilinear:dither=none,format=yuv444p10le"
+      },
+      {
+        "matrix": "bt2020nc",
+        "range": "limited",
+        "input_metadata": {
+          "codec_name": "ffv1",
+          "width": 960,
+          "height": 540,
+          "pix_fmt": "yuv444p10le",
+          "color_range": "tv",
+          "color_space": "bt2020nc",
+          "color_transfer": "bt709",
+          "color_primaries": "bt709",
+          "field_order": "progressive"
+        },
+        "target": "BT.709 YUV limited yuv444p10le",
+        "channel_metrics": {
+          "Y": {
+            "samples": 16,
+            "mae": 0.125,
+            "rmse": 0.3535533905932738,
+            "max_abs": 1
+          },
+          "Cb": {
+            "samples": 16,
+            "mae": 0.0,
+            "rmse": 0.0,
+            "max_abs": 0
+          },
+          "Cr": {
+            "samples": 16,
+            "mae": 0.0625,
+            "rmse": 0.25,
+            "max_abs": 1
+          }
+        },
+        "overall_metrics": {
+          "samples": 48,
+          "mae": 0.0625,
+          "rmse": 0.25,
+          "max_abs": 1
+        },
+        "thresholds": {
+          "max_abs_code_value": 2,
+          "mae_code_value": 0.75
+        },
+        "pass": true,
+        "patches": [
+          {
+            "name": "black",
+            "rgb_prime": [
+              0,
+              0,
+              0
+            ],
+            "expected_ycbcr_10bit": [
+              64,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              64,
+              512,
+              512
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "white",
+            "rgb_prime": [
+              255,
+              255,
+              255
+            ],
+            "expected_ycbcr_10bit": [
+              940,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              940,
+              512,
+              512
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "gray_25",
+            "rgb_prime": [
+              64,
+              64,
+              64
+            ],
+            "expected_ycbcr_10bit": [
+              284,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              284,
+              512,
+              512
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "gray_50",
+            "rgb_prime": [
+              128,
+              128,
+              128
+            ],
+            "expected_ycbcr_10bit": [
+              504,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              504,
+              512,
+              512
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "gray_75",
+            "rgb_prime": [
+              192,
+              192,
+              192
+            ],
+            "expected_ycbcr_10bit": [
+              724,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              724,
+              512,
+              512
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "red",
+            "rgb_prime": [
+              255,
+              0,
+              0
+            ],
+            "expected_ycbcr_10bit": [
+              250,
+              409,
+              960
+            ],
+            "actual_ycbcr_10bit": [
+              250,
+              409,
+              960
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "green",
+            "rgb_prime": [
+              0,
+              255,
+              0
+            ],
+            "expected_ycbcr_10bit": [
+              691,
+              167,
+              105
+            ],
+            "actual_ycbcr_10bit": [
+              691,
+              167,
+              105
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "blue",
+            "rgb_prime": [
+              0,
+              0,
+              255
+            ],
+            "expected_ycbcr_10bit": [
+              127,
+              960,
+              471
+            ],
+            "actual_ycbcr_10bit": [
+              127,
+              960,
+              471
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "cyan",
+            "rgb_prime": [
+              0,
+              255,
+              255
+            ],
+            "expected_ycbcr_10bit": [
+              754,
+              615,
+              64
+            ],
+            "actual_ycbcr_10bit": [
+              754,
+              615,
+              64
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "magenta",
+            "rgb_prime": [
+              255,
+              0,
+              255
+            ],
+            "expected_ycbcr_10bit": [
+              313,
+              857,
+              919
+            ],
+            "actual_ycbcr_10bit": [
+              313,
+              857,
+              919
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "yellow",
+            "rgb_prime": [
+              255,
+              255,
+              0
+            ],
+            "expected_ycbcr_10bit": [
+              877,
+              64,
+              553
+            ],
+            "actual_ycbcr_10bit": [
+              877,
+              64,
+              553
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "brown",
+            "rgb_prime": [
+              128,
+              64,
+              32
+            ],
+            "expected_ycbcr_10bit": [
+              323,
+              430,
+              630
+            ],
+            "actual_ycbcr_10bit": [
+              323,
+              430,
+              630
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "deep_blue",
+            "rgb_prime": [
+              32,
+              64,
+              128
+            ],
+            "expected_ycbcr_10bit": [
+              276,
+              637,
+              445
+            ],
+            "actual_ycbcr_10bit": [
+              276,
+              637,
+              446
+            ],
+            "delta": [
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "name": "orange",
+            "rgb_prime": [
+              200,
+              100,
+              50
+            ],
+            "expected_ycbcr_10bit": [
+              468,
+              384,
+              696
+            ],
+            "actual_ycbcr_10bit": [
+              469,
+              384,
+              696
+            ],
+            "delta": [
+              1,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "green_mix",
+            "rgb_prime": [
+              50,
+              200,
+              100
+            ],
+            "expected_ycbcr_10bit": [
+              617,
+              397,
+              265
+            ],
+            "actual_ycbcr_10bit": [
+              616,
+              397,
+              265
+            ],
+            "delta": [
+              -1,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "purple",
+            "rgb_prime": [
+              100,
+              50,
+              200
+            ],
+            "expected_ycbcr_10bit": [
+              309,
+              755,
+              576
+            ],
+            "actual_ycbcr_10bit": [
+              309,
+              755,
+              576
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "normalization_filter": "zscale=matrixin=bt2020nc:rangein=limited:primariesin=bt709:transferin=bt709:matrix=bt709:range=limited:primaries=bt709:transfer=bt709:filter=bilinear:dither=none,format=yuv444p10le"
+      },
+      {
+        "matrix": "bt2020nc",
+        "range": "full",
+        "input_metadata": {
+          "codec_name": "ffv1",
+          "width": 960,
+          "height": 540,
+          "pix_fmt": "yuv444p10le",
+          "color_range": "pc",
+          "color_space": "bt2020nc",
+          "color_transfer": "bt709",
+          "color_primaries": "bt709",
+          "field_order": "progressive"
+        },
+        "target": "BT.709 YUV limited yuv444p10le",
+        "channel_metrics": {
+          "Y": {
+            "samples": 16,
+            "mae": 0.3125,
+            "rmse": 0.5590169943749475,
+            "max_abs": 1
+          },
+          "Cb": {
+            "samples": 16,
+            "mae": 0.25,
+            "rmse": 0.5,
+            "max_abs": 1
+          },
+          "Cr": {
+            "samples": 16,
+            "mae": 0.0625,
+            "rmse": 0.25,
+            "max_abs": 1
+          }
+        },
+        "overall_metrics": {
+          "samples": 48,
+          "mae": 0.20833333333333334,
+          "rmse": 0.45643546458763845,
+          "max_abs": 1
+        },
+        "thresholds": {
+          "max_abs_code_value": 2,
+          "mae_code_value": 0.75
+        },
+        "pass": true,
+        "patches": [
+          {
+            "name": "black",
+            "rgb_prime": [
+              0,
+              0,
+              0
+            ],
+            "expected_ycbcr_10bit": [
+              64,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              64,
+              512,
+              512
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "white",
+            "rgb_prime": [
+              255,
+              255,
+              255
+            ],
+            "expected_ycbcr_10bit": [
+              940,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              940,
+              512,
+              512
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "gray_25",
+            "rgb_prime": [
+              64,
+              64,
+              64
+            ],
+            "expected_ycbcr_10bit": [
+              284,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              284,
+              512,
+              512
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "gray_50",
+            "rgb_prime": [
+              128,
+              128,
+              128
+            ],
+            "expected_ycbcr_10bit": [
+              504,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              504,
+              512,
+              512
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "gray_75",
+            "rgb_prime": [
+              192,
+              192,
+              192
+            ],
+            "expected_ycbcr_10bit": [
+              724,
+              512,
+              512
+            ],
+            "actual_ycbcr_10bit": [
+              723,
+              512,
+              512
+            ],
+            "delta": [
+              -1,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "red",
+            "rgb_prime": [
+              255,
+              0,
+              0
+            ],
+            "expected_ycbcr_10bit": [
+              250,
+              409,
+              960
+            ],
+            "actual_ycbcr_10bit": [
+              250,
+              409,
+              960
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "green",
+            "rgb_prime": [
+              0,
+              255,
+              0
+            ],
+            "expected_ycbcr_10bit": [
+              691,
+              167,
+              105
+            ],
+            "actual_ycbcr_10bit": [
+              691,
+              166,
+              105
+            ],
+            "delta": [
+              0,
+              -1,
+              0
+            ]
+          },
+          {
+            "name": "blue",
+            "rgb_prime": [
+              0,
+              0,
+              255
+            ],
+            "expected_ycbcr_10bit": [
+              127,
+              960,
+              471
+            ],
+            "actual_ycbcr_10bit": [
+              128,
+              960,
+              471
+            ],
+            "delta": [
+              1,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "cyan",
+            "rgb_prime": [
+              0,
+              255,
+              255
+            ],
+            "expected_ycbcr_10bit": [
+              754,
+              615,
+              64
+            ],
+            "actual_ycbcr_10bit": [
+              754,
+              615,
+              64
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "magenta",
+            "rgb_prime": [
+              255,
+              0,
+              255
+            ],
+            "expected_ycbcr_10bit": [
+              313,
+              857,
+              919
+            ],
+            "actual_ycbcr_10bit": [
+              313,
+              858,
+              919
+            ],
+            "delta": [
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "name": "yellow",
+            "rgb_prime": [
+              255,
+              255,
+              0
+            ],
+            "expected_ycbcr_10bit": [
+              877,
+              64,
+              553
+            ],
+            "actual_ycbcr_10bit": [
+              876,
+              64,
+              553
+            ],
+            "delta": [
+              -1,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "brown",
+            "rgb_prime": [
+              128,
+              64,
+              32
+            ],
+            "expected_ycbcr_10bit": [
+              323,
+              430,
+              630
+            ],
+            "actual_ycbcr_10bit": [
+              323,
+              430,
+              630
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "deep_blue",
+            "rgb_prime": [
+              32,
+              64,
+              128
+            ],
+            "expected_ycbcr_10bit": [
+              276,
+              637,
+              445
+            ],
+            "actual_ycbcr_10bit": [
+              276,
+              637,
+              445
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "orange",
+            "rgb_prime": [
+              200,
+              100,
+              50
+            ],
+            "expected_ycbcr_10bit": [
+              468,
+              384,
+              696
+            ],
+            "actual_ycbcr_10bit": [
+              468,
+              384,
+              696
+            ],
+            "delta": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "name": "green_mix",
+            "rgb_prime": [
+              50,
+              200,
+              100
+            ],
+            "expected_ycbcr_10bit": [
+              617,
+              397,
+              265
+            ],
+            "actual_ycbcr_10bit": [
+              616,
+              396,
+              264
+            ],
+            "delta": [
+              -1,
+              -1,
+              -1
+            ]
+          },
+          {
+            "name": "purple",
+            "rgb_prime": [
+              100,
+              50,
+              200
+            ],
+            "expected_ycbcr_10bit": [
+              309,
+              755,
+              576
+            ],
+            "actual_ycbcr_10bit": [
+              310,
+              756,
+              576
+            ],
+            "delta": [
+              1,
+              1,
+              0
+            ]
+          }
+        ],
+        "normalization_filter": "zscale=matrixin=bt2020nc:rangein=full:primariesin=bt709:transferin=bt709:matrix=bt709:range=limited:primaries=bt709:transfer=bt709:filter=bilinear:dither=none,format=yuv444p10le"
+      }
+    ],
+    "passed": 6,
+    "total": 6
+  },
+  "chroma_siting_validation": {
+    "cases": [
+      {
+        "actual_chroma_location": "left",
+        "input_metadata": {
+          "codec_name": "ffv1",
+          "width": 960,
+          "height": 540,
+          "pix_fmt": "yuv420p10le",
+          "color_range": "tv",
+          "color_space": "bt709",
+          "color_transfer": "bt709",
+          "color_primaries": "bt709",
+          "chroma_location": "left",
+          "field_order": "progressive"
+        },
+        "correct_interpretation": "left",
+        "correct_metrics": {
+          "Cb": {
+            "samples": 453600,
+            "mae": 21.958333333333332,
+            "rmse": 36.31494182839896,
+            "max_abs": 77
+          },
+          "Cr": {
+            "samples": 453600,
+            "mae": 95.2,
+            "rmse": 157.73057196793948,
+            "max_abs": 336
+          },
+          "mean_chroma_rmse": 97.02275689816922
+        },
+        "wrong_interpretation": "center",
+        "wrong_metrics": {
+          "Cb": {
+            "samples": 453600,
+            "mae": 25.641666666666666,
+            "rmse": 40.12102227724798,
+            "max_abs": 91
+          },
+          "Cr": {
+            "samples": 453600,
+            "mae": 111.06666666666666,
+            "rmse": 173.81062491497272,
+            "max_abs": 392
+          },
+          "mean_chroma_rmse": 106.96582359611035
+        },
+        "pass": true,
+        "normalization_filter": "zscale=matrixin=bt709:rangein=limited:primariesin=bt709:transferin=bt709:chromalin=left:matrix=bt709:range=limited:primaries=bt709:transfer=bt709:filter=bilinear:dither=none,format=yuv444p10le"
+      },
+      {
+        "actual_chroma_location": "center",
+        "input_metadata": {
+          "codec_name": "ffv1",
+          "width": 960,
+          "height": 540,
+          "pix_fmt": "yuv420p10le",
+          "color_range": "tv",
+          "color_space": "bt709",
+          "color_transfer": "bt709",
+          "color_primaries": "bt709",
+          "chroma_location": "center",
+          "field_order": "progressive"
+        },
+        "correct_interpretation": "center",
+        "correct_metrics": {
+          "Cb": {
+            "samples": 453600,
+            "mae": 25.641666666666666,
+            "rmse": 36.03690238260405,
+            "max_abs": 65
+          },
+          "Cr": {
+            "samples": 453600,
+            "mae": 111.06666666666666,
+            "rmse": 156.31591942814612,
+            "max_abs": 280
+          },
+          "mean_chroma_rmse": 96.17641090537508
+        },
+        "wrong_interpretation": "left",
+        "wrong_metrics": {
+          "Cb": {
+            "samples": 453600,
+            "mae": 25.641666666666666,
+            "rmse": 41.74156601438587,
+            "max_abs": 103
+          },
+          "Cr": {
+            "samples": 453600,
+            "mae": 111.06666666666666,
+            "rmse": 181.31666590066487,
+            "max_abs": 448
+          },
+          "mean_chroma_rmse": 111.52911595752536
+        },
+        "pass": true,
+        "normalization_filter": "zscale=matrixin=bt709:rangein=limited:primariesin=bt709:transferin=bt709:chromalin=center:matrix=bt709:range=limited:primaries=bt709:transfer=bt709:filter=bilinear:dither=none,format=yuv444p10le"
+      }
+    ],
+    "passed": 2,
+    "total": 2,
+    "interpretation": "Chroma edge-window RMSE against the unsampled 4:4:4 reference. This is a resampling diagnostic, not a claim that 4:2:0 can reproduce all 4:4:4 edge pixels exactly."
+  },
+  "bt2020_zscale_alias_validation": {
+    "cases": [
+      {
+        "kind": "matrix_alias",
+        "zscale_alias": "bt2020nc",
+        "encoder_metadata_tag": "bt2020nc",
+        "encode_filter": "zscale=matrixin=gbr:rangein=full:primariesin=bt709:transferin=bt709:matrix=bt2020nc:range=limited:primaries=bt709:transfer=bt709:dither=none,format=yuv444p10le",
+        "decode_filter": "zscale=matrixin=bt2020nc:rangein=limited:primariesin=bt709:transferin=bt709:matrix=bt709:range=limited:primaries=bt709:transfer=bt709:filter=bilinear:dither=none,format=yuv444p10le",
+        "raw_bytes": 3110400,
+        "expected_raw_bytes": 3110400,
+        "pass": true,
+        "note": "Non-constant-luminance alias is also covered by the independent matrix/range golden-value tests."
+      },
+      {
+        "kind": "matrix_alias",
+        "zscale_alias": "bt2020c",
+        "encoder_metadata_tag": "bt2020c",
+        "encode_filter": "zscale=matrixin=gbr:rangein=full:primariesin=bt709:transferin=bt709:matrix=bt2020c:range=limited:primaries=bt709:transfer=bt709:dither=none,format=yuv444p10le",
+        "decode_filter": "zscale=matrixin=bt2020c:rangein=limited:primariesin=bt709:transferin=bt709:matrix=bt709:range=limited:primaries=bt709:transfer=bt709:filter=bilinear:dither=none,format=yuv444p10le",
+        "raw_bytes": 3110400,
+        "expected_raw_bytes": 3110400,
+        "pass": true,
+        "note": "Constant-luminance alias is checked for command compatibility and output shape only; it is not included in the NC scalar golden-value test."
+      },
+      {
+        "kind": "transfer_alias",
+        "zscale_alias": "bt2020-10",
+        "filter": "zscale=matrixin=gbr:rangein=full:primariesin=bt709:transferin=bt2020-10:matrix=bt709:range=limited:primaries=bt709:transfer=bt709:filter=bilinear:dither=none,format=yuv444p10le",
+        "raw_bytes": 3110400,
+        "expected_raw_bytes": 3110400,
+        "pass": true,
+        "note": "Command execution compatibility check only; transfer-function numerical accuracy is not covered by the matrix/range golden patches."
+      },
+      {
+        "kind": "transfer_alias",
+        "zscale_alias": "bt2020-12",
+        "filter": "zscale=matrixin=gbr:rangein=full:primariesin=bt709:transferin=bt2020-12:matrix=bt709:range=limited:primaries=bt709:transfer=bt709:filter=bilinear:dither=none,format=yuv444p10le",
+        "raw_bytes": 3110400,
+        "expected_raw_bytes": 3110400,
+        "pass": true,
+        "note": "Command execution compatibility check only; transfer-function numerical accuracy is not covered by the matrix/range golden patches."
+      }
+    ],
+    "passed": 4,
+    "total": 4
+  },
+  "threshold_policy": {
+    "matrix_range_max_abs_code_value": 2,
+    "matrix_range_mae_code_value": 0.75,
+    "chroma_siting": "correct chroma_location interpretation must reduce edge-window mean Cb/Cr RMSE versus the opposite interpretation"
+  },
+  "summary": {
+    "matrix_range_pass": true,
+    "chroma_siting_pass": true,
+    "bt2020_alias_pass": true,
+    "passed": 12,
+    "total": 12,
+    "overall_pass": true
+  },
+  "limitations": [
+    "This suite isolates Y'CbCr matrix and range conversion with BT.709-encoded R'G'B' inputs; it does not independently validate PQ/HLG, HDR tone mapping, or non-BT.709 primary adaptation.",
+    "BT.2020 constant-luminance is command-compatibility tested only; the independent scalar golden-value model in this version covers BT.601, BT.709, and BT.2020 non-constant-luminance.",
+    "BT.2020-10/-12 transfer enum spellings are command-compatibility tested only; transfer-function numerical accuracy is not in scope for this release.",
+    "The chroma-location test measures edge-window resampling error versus a 4:4:4 source; it does not establish one universal subjective quality ranking.",
+    "FFmpeg/zscale and FFV1 are the tested implementation. Results may vary by FFmpeg/libzimg version; record the environment.",
+    "File metadata tags are set by the test generator. This validates the declared processing path, not the ability to infer incorrect tags in arbitrary user video."
+  ],
+  "artifacts": {
+    "patch_ppm": "VEBL_V76_ColorPatch_960x540.ppm",
+    "chroma_edge_ppm": "VEBL_V76_ChromaEdge_960x540.ppm",
+    "sample_csv": "VEBL_V76_Patch_Samples.csv"
+  }
+}

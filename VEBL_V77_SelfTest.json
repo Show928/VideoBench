@@ -1,0 +1,30 @@
+{
+  "passed": 6,
+  "total": 6,
+  "tests": [
+    {
+      "name": "Canvas2D available",
+      "passed": true
+    },
+    {
+      "name": "rVFC detection boolean",
+      "passed": true
+    },
+    {
+      "name": "VideoFrame detection boolean",
+      "passed": true
+    },
+    {
+      "name": "Worker detection boolean",
+      "passed": true
+    },
+    {
+      "name": "WASM detection boolean",
+      "passed": true
+    },
+    {
+      "name": "Native YUV not falsely claimed",
+      "passed": true
+    }
+  ]
+}

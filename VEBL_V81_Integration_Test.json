@@ -1,0 +1,116 @@
+{
+  "schema": "VEBL-V81-Synthetic-Integration-Test-1.0",
+  "execution": "NODE_FAKE_WEBCODECS_TEST_DOUBLE",
+  "realBrowserE2E": false,
+  "selfTest": {
+    "version": "V81",
+    "passed": 13,
+    "total": 13,
+    "tests": [
+      {
+        "name": "I420 identical Y plane yields perfect match",
+        "passed": true
+      },
+      {
+        "name": "I420 one-code luma difference is detected",
+        "passed": true
+      },
+      {
+        "name": "NV12 U and V are separated from interleaved UV",
+        "passed": true
+      },
+      {
+        "name": "10-bit little-endian values are bounded",
+        "passed": true
+      },
+      {
+        "name": "12-bit out-of-range value is rejected",
+        "passed": true
+      },
+      {
+        "name": "P99 histogram uses the upper-tail sample correctly",
+        "passed": true
+      },
+      {
+        "name": "Canvas scoring remains isolated",
+        "passed": true
+      },
+      {
+        "name": "easy-sample target gate rejects non-256 reports",
+        "passed": true
+      },
+      {
+        "name": "pixel format cohort gate requires exact format and color metadata",
+        "passed": true
+      },
+      {
+        "name": "VideoFrame copy layout strips per-row padding safely",
+        "passed": true
+      },
+      {
+        "name": "one median sample is selected for each of 16 scenes",
+        "passed": true
+      },
+      {
+        "name": "MP4 PTS matching preserves Easy sample and demux sample index",
+        "passed": true
+      },
+      {
+        "name": "MP4 PTS outside capture tolerance is rejected",
+        "passed": true
+      }
+    ]
+  },
+  "integration": {
+    "status": "MEASURED",
+    "classification": "PIXEL_DIFFERENCES_MEASURED",
+    "selectedFrames": 16,
+    "referenceDecodeFrames": 16,
+    "exportDecodeFrames": 16,
+    "referencePtsMatched": true,
+    "exportPtsMatched": true,
+    "firstSelectedFrame": {
+      "sceneId": 1,
+      "easySample": 9,
+      "sampleIndex": 1,
+      "requestedTime": 2.24,
+      "matchedTime": 2.24,
+      "deltaMs": 0,
+      "timestampUs": 2240000
+    },
+    "metrics": {
+      "Y": {
+        "count": 64,
+        "mae": 1,
+        "rmse": 1,
+        "maxError": 1,
+        "exactRatePercent": 0
+      },
+      "U": {
+        "count": 16,
+        "mae": 0,
+        "rmse": 0,
+        "maxError": 0,
+        "exactRatePercent": 100
+      },
+      "V": {
+        "count": 16,
+        "mae": 0,
+        "rmse": 0,
+        "maxError": 0,
+        "exactRatePercent": 100
+      }
+    },
+    "scoringImpact": {
+      "canvasRgbChanged": false,
+      "overallScoreChanged": false,
+      "scoreWeightsChanged": false,
+      "nativeYuvAddedToScore": false
+    },
+    "limitations": [
+      "VideoFrame.copyTo()の出力プレーンはブラウザーのデコーダー出力です。ビットストリーム内の符号化前サンプルそのものやFFmpegの独立RAW出力と同一とは限りません。",
+      "VideoFrame.colorSpaceはクロマサンプル位置を提供しないため、chroma sitingは独立に確定できません。",
+      "16/256サンプルの代表点検査であり、全256点のネイティブYUV測定ではありません。"
+    ]
+  }
+}

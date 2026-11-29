@@ -1,0 +1,158 @@
+{
+  "version": "V79",
+  "generatedAtUtc": "2026-11-29T15:15:44.171968+00:00",
+  "referenceMaster": {
+    "file": "VEBL_Universal_Test_Master_1080p30_SDR_v2.mp4",
+    "bytes": 23192943,
+    "sha256": "6dadb504ff3886050e5b9a4f8c1c308608b62a61f47e5a5625804ece238eed37",
+    "ffprobe": {
+      "codec_name": "h264",
+      "width": 1920,
+      "height": 1080,
+      "pix_fmt": "yuv420p",
+      "color_range": "tv",
+      "color_space": "bt709",
+      "color_transfer": "bt709",
+      "color_primaries": "bt709",
+      "chroma_location": "left",
+      "avg_frame_rate": "30/1",
+      "nb_read_frames": "3300"
+    },
+    "ffprobeFrameCount": 3300
+  },
+  "selectedFrames": [
+    {
+      "outputSlot": 1,
+      "presentationOrdinal": 1,
+      "ffmpegSelectN": 0,
+      "ptsSeconds": 0.0,
+      "timestampUs": 0
+    },
+    {
+      "outputSlot": 2,
+      "presentationOrdinal": 221,
+      "ffmpegSelectN": 220,
+      "ptsSeconds": 7.333333,
+      "timestampUs": 7333333
+    },
+    {
+      "outputSlot": 3,
+      "presentationOrdinal": 441,
+      "ffmpegSelectN": 440,
+      "ptsSeconds": 14.666667,
+      "timestampUs": 14666667
+    },
+    {
+      "outputSlot": 4,
+      "presentationOrdinal": 661,
+      "ffmpegSelectN": 660,
+      "ptsSeconds": 22.0,
+      "timestampUs": 22000000
+    },
+    {
+      "outputSlot": 5,
+      "presentationOrdinal": 881,
+      "ffmpegSelectN": 880,
+      "ptsSeconds": 29.333333,
+      "timestampUs": 29333333
+    },
+    {
+      "outputSlot": 6,
+      "presentationOrdinal": 1101,
+      "ffmpegSelectN": 1100,
+      "ptsSeconds": 36.666667,
+      "timestampUs": 36666667
+    },
+    {
+      "outputSlot": 7,
+      "presentationOrdinal": 1321,
+      "ffmpegSelectN": 1320,
+      "ptsSeconds": 44.0,
+      "timestampUs": 44000000
+    },
+    {
+      "outputSlot": 8,
+      "presentationOrdinal": 1541,
+      "ffmpegSelectN": 1540,
+      "ptsSeconds": 51.333333,
+      "timestampUs": 51333333
+    },
+    {
+      "outputSlot": 9,
+      "presentationOrdinal": 1760,
+      "ffmpegSelectN": 1759,
+      "ptsSeconds": 58.633333,
+      "timestampUs": 58633333
+    },
+    {
+      "outputSlot": 10,
+      "presentationOrdinal": 1980,
+      "ffmpegSelectN": 1979,
+      "ptsSeconds": 65.966667,
+      "timestampUs": 65966667
+    },
+    {
+      "outputSlot": 11,
+      "presentationOrdinal": 2200,
+      "ffmpegSelectN": 2199,
+      "ptsSeconds": 73.3,
+      "timestampUs": 73300000
+    },
+    {
+      "outputSlot": 12,
+      "presentationOrdinal": 2420,
+      "ffmpegSelectN": 2419,
+      "ptsSeconds": 80.633333,
+      "timestampUs": 80633333
+    },
+    {
+      "outputSlot": 13,
+      "presentationOrdinal": 2640,
+      "ffmpegSelectN": 2639,
+      "ptsSeconds": 87.966667,
+      "timestampUs": 87966667
+    },
+    {
+      "outputSlot": 14,
+      "presentationOrdinal": 2860,
+      "ffmpegSelectN": 2859,
+      "ptsSeconds": 95.3,
+      "timestampUs": 95300000
+    },
+    {
+      "outputSlot": 15,
+      "presentationOrdinal": 3080,
+      "ffmpegSelectN": 3079,
+      "ptsSeconds": 102.633333,
+      "timestampUs": 102633333
+    },
+    {
+      "outputSlot": 16,
+      "presentationOrdinal": 3300,
+      "ffmpegSelectN": 3299,
+      "ptsSeconds": 109.966667,
+      "timestampUs": 109966667
+    }
+  ],
+  "ffmpegExtraction": {
+    "ffmpegVersion": "ffmpeg version 7.1.5-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+    "pixelFormat": "yuv420p",
+    "resolution": "1920x1080",
+    "frameCount": 16,
+    "expectedRawBytes": 49766400,
+    "actualRawBytes": 49766400,
+    "rawSizeMatches": true,
+    "rawSha256": "04ab8acf33ce5c4d8885bdc9473a896feaa2c3bec58e51e1ab979dc061bb7f7f",
+    "commandTemplate": "ffmpeg -hide_banner -v error -noautorotate -i \"INPUT_VIDEO.mp4\" -map 0:v:0 -an -sn -dn -vf \"select=eq(n\\,0)+eq(n\\,220)+eq(n\\,440)+eq(n\\,660)+eq(n\\,880)+eq(n\\,1100)+eq(n\\,1320)+eq(n\\,1540)+eq(n\\,1759)+eq(n\\,1979)+eq(n\\,2199)+eq(n\\,2419)+eq(n\\,2639)+eq(n\\,2859)+eq(n\\,3079)+eq(n\\,3299),format=pix_fmts=yuv420p\" -fps_mode passthrough -frames:v 16 -pix_fmt yuv420p -f rawvideo \"VEBL_V79_reference_16frames_yuv420p.raw\"",
+    "generatedAppCommandExecuted": true,
+    "generatedAppCommandReturnCode": 0,
+    "generatedAppCommandOutputBytes": 49766400
+  },
+  "browserWebCodecsActualDecode": "NOT_RUN in current build environment",
+  "browserVsFfmpegPixelCompare": "NOT_RUN; requires V78/V79 execution on HTTPS and actual WebCodecs capture",
+  "notes": [
+    "FFmpeg extraction command was executed on the exact master file.",
+    "RAW file is not included in GitHub Pages package; it is reproducible via the generated app command.",
+    "RAW has no embedded PTS; correspondence is through source SHA-256 and presentation-order frame ordinals."
+  ]
+}

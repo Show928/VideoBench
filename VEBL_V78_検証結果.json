@@ -1,0 +1,82 @@
+{
+  "version": "V78",
+  "generated_at_utc": "2026-11-29T07:10:00Z",
+  "static_validation": {
+    "inline_javascript_blocks": 23,
+    "javascript_syntax": "PASS (23/23)",
+    "css_blocks": 18,
+    "css_syntax": "PASS (18/18; tinycss2 errors 0)",
+    "html_id_count": 839,
+    "duplicate_html_ids": 0,
+    "v78_self_test": "PASS (5/5)"
+  },
+  "mp4_demux_validation": {
+    "method": "VEBL limited ISO-BMFF AVC sample-table parser; executed as pure JavaScript under Node against bundled file",
+    "file": "VEBL_Universal_Test_Master_1080p30_SDR_v2.mp4",
+    "codec": "avc1.640029",
+    "profile_idc": 100,
+    "level_idc": 41,
+    "width": 1920,
+    "height": 1080,
+    "pixel_format": "yuv420p",
+    "frame_rate": "30/1",
+    "duration_seconds": 110.0,
+    "timescale": 15360,
+    "sample_count": 3300,
+    "ffprobe_packet_count": 3300,
+    "edit_list": {
+      "supported": true,
+      "entries": [
+        {
+          "segmentDuration": 110000,
+          "mediaTime": 1024,
+          "rateInteger": 1,
+          "rateFraction": 0
+        }
+      ]
+    },
+    "composition_offsets_present": true,
+    "pts_exact_match_with_ffprobe": true,
+    "sample_size_exact_match_with_ffprobe": true,
+    "keyframe_flags_exact_match_with_ffprobe": true,
+    "sample_offsets_inside_mdat": true,
+    "sync_sample_count": 110,
+    "chunk_count": 27,
+    "pts_first_decode_order": [
+      0,
+      2048,
+      1024,
+      512,
+      1536
+    ],
+    "pts_last_decode_order": [
+      1688576,
+      1687552,
+      1687040,
+      1688064,
+      1689088
+    ]
+  },
+  "ffmpeg_reference_decode": {
+    "ffprobe_nb_read_frames": 3300,
+    "ffmpeg_full_decode_exit_code": 0,
+    "errors_reported": false,
+    "note": "FFmpeg reference decode only; this is not a WebCodecs browser decode result."
+  },
+  "webcodecs_browser_e2e": {
+    "status": "NOT_RUN_ENVIRONMENT_BLOCKED",
+    "required_context": "HTTPS or secure localhost",
+    "reason": "Chromium navigation to file:// and local HTTP URLs returned ERR_BLOCKED_BY_ADMINISTRATOR in this execution environment.",
+    "user_runnable_probe": "Open VEBL over GitHub Pages HTTPS and run the V78 reference-master probe UI.",
+    "video_decoder_config_checked": false,
+    "actual_videoframe_output_checked": false,
+    "native_plane_layout_checked": false
+  },
+  "limitations": [
+    "Demux implementation supports avc1/avc3 with classic sample tables and one rate-1 media edit; fragmented MP4 and multiple/edit-rate timelines are unsupported.",
+    "WebCodecs decoded output format and VideoFrame.copyTo plane layout remain unverified until the V78 probe runs on HTTPS.",
+    "VideoFrame output planes are browser-decoder output, not asserted bit-identical to encoded bitstream sample planes or FFmpeg RAW.",
+    "Canvas RGB Easy × Overall scoring path and existing scoring formula remain unchanged.",
+    "Canva/Clipchamp real export regression and GitHub push/commit have not been performed."
+  ]
+}

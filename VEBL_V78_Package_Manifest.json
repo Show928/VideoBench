@@ -1,0 +1,119 @@
+{
+  "schema": "VEBL-V78-PackageManifest-1.0",
+  "version": "V78",
+  "file_count": 23,
+  "files_including_manifest": 23,
+  "manifest_excludes_own_hash": true,
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 2468,
+      "sha256": "a06e60eafe72949481e76b62988c95cd2facbe4b4e15d9f0da5cc30467f5ca4a"
+    },
+    {
+      "path": "VEBL_Universal_Test_Master_1080p30_SDR_v2.mp4",
+      "bytes": 23192943,
+      "sha256": "6dadb504ff3886050e5b9a4f8c1c308608b62a61f47e5a5625804ece238eed37"
+    },
+    {
+      "path": "VEBL_V76_ChromaEdge_960x540.ppm",
+      "bytes": 1555215,
+      "sha256": "90b5ebc0a353015a2591eaabfff68ca1ff2f4de177afab0ea6cc897567486f05"
+    },
+    {
+      "path": "VEBL_V76_ColorPatch_960x540.ppm",
+      "bytes": 1555215,
+      "sha256": "78da1e51459639b80929ee7b8d03d7b0f98cc049c5cc966cad3ceb81b7d76cb4"
+    },
+    {
+      "path": "VEBL_V76_ColorSignal_Validation.json",
+      "bytes": 62869,
+      "sha256": "3d291234e1c0723bc0409b6b4f1dd3902a88430f3813e1095b87c19bb666a4ef"
+    },
+    {
+      "path": "VEBL_V76_ColorSignal_Validation.py",
+      "bytes": 22566,
+      "sha256": "d0ca0c001c23c95752237abe0a6bd393a18fdbd2da31752bf26e026ff1036d1d"
+    },
+    {
+      "path": "VEBL_V76_Patch_Samples.csv",
+      "bytes": 13132,
+      "sha256": "642ffa10d6a1672d33ab0610b212a4d49e50995776e14c2286e346825707c94f"
+    },
+    {
+      "path": "VEBL_V76_検証結果.json",
+      "bytes": 71362,
+      "sha256": "d5c516843c4bd0f757c2ce47357b96476e8fadf2e904e973e258f13d17366b5d"
+    },
+    {
+      "path": "VEBL_V77_BrowserPipeline_Audit.json",
+      "bytes": 3296,
+      "sha256": "e27c26af22580a81d9b0ff0232d36c408ed3edfcebe0c53b45e9f5fd561134a0"
+    },
+    {
+      "path": "VEBL_V77_Package_Manifest.json",
+      "bytes": 2831,
+      "sha256": "4bbe446728bf6cf9b8be657b4909063cfc899ca6b69f51d1843668a163b88c52"
+    },
+    {
+      "path": "VEBL_V77_SelfTest.json",
+      "bytes": 505,
+      "sha256": "84e19e0515b047bdfc075dfa74480c276a1c3879f2d8a2c37c1f87300e8be844"
+    },
+    {
+      "path": "VEBL_V77_方式比較.md",
+      "bytes": 4890,
+      "sha256": "2a611e43e9fbf6f5ee997ccdf1e2d83a90279165c4726c8e70fd6af094e4975e"
+    },
+    {
+      "path": "VEBL_V77_検証結果.json",
+      "bytes": 5855,
+      "sha256": "48da389a3a57defa29dd9a8a477dfe53404a3c497cf39898704e481acc326321"
+    },
+    {
+      "path": "VEBL_V78_Demux_Validation.json",
+      "bytes": 1052,
+      "sha256": "d7b97fce0778905ef3d17c8e278ad1ab38f0d858c1a4d99d6c6fab17341acf47"
+    },
+    {
+      "path": "VEBL_V78_SelfTest.json",
+      "bytes": 513,
+      "sha256": "efa7c1e0b3c00bf0ac2cf4407f1718a6d4ffb353ff3cf1d0390dca08f533d00e"
+    },
+    {
+      "path": "VEBL_V78_検証結果.json",
+      "bytes": 2926,
+      "sha256": "f46f2ecdd1d5ef5704296a963d81a31ba59823d48c5a3018c4796eaa1d00323a"
+    },
+    {
+      "path": "index.html",
+      "bytes": 1338441,
+      "sha256": "cf90fe21a95e470c9c0fc7b7fdbcece60d532a37371dbfa8858dbdd06d0c92ac"
+    },
+    {
+      "path": "実装記録_V76.md",
+      "bytes": 4820,
+      "sha256": "aeeb8fd6ab66706b648a1805cbe396c14e2a461942667e124501ec1e6f3649b5"
+    },
+    {
+      "path": "実装記録_V77.md",
+      "bytes": 4190,
+      "sha256": "88a6d41d2b99815869b3970da9cf7559d78339ab7cf5409bdfe266b2572b9d28"
+    },
+    {
+      "path": "実装記録_V78.md",
+      "bytes": 3975,
+      "sha256": "8539ee2846a87424cd4a5d2847bd647444d02dcd166c1af941c68814c9461765"
+    },
+    {
+      "path": "改善ロードマップ_V76.md",
+      "bytes": 2108,
+      "sha256": "fbc8866aa941af8901e44daa191ddc3af32a8987e6399cddd8f2cc2fde8e9c3a"
+    },
+    {
+      "path": "改善ロードマップ_V78.md",
+      "bytes": 2636,
+      "sha256": "7027a0cf87990a7e99ee108db5094bf8e4edbb90412da59724ec1f0a3b36f8fb"
+    }
+  ]
+}

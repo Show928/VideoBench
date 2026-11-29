@@ -1,0 +1,39 @@
+{
+  "version": "V80",
+  "passed": 8,
+  "total": 8,
+  "tests": [
+    {
+      "name": "No V78 report requires the probe",
+      "passed": true
+    },
+    {
+      "name": "A failed decoder probe is not accepted",
+      "passed": true
+    },
+    {
+      "name": "Capture without V79 remains decode-only",
+      "passed": true
+    },
+    {
+      "name": "Pixel-identical V79 is recorded",
+      "passed": true
+    },
+    {
+      "name": "Pixel differences are measured, not labeled as decoder failure",
+      "passed": true
+    },
+    {
+      "name": "Out-of-range code values remain invalid",
+      "passed": true
+    },
+    {
+      "name": "Unknown V79 schema is rejected",
+      "passed": true
+    },
+    {
+      "name": "Existing scoring remains explicitly unchanged",
+      "passed": true
+    }
+  ]
+}

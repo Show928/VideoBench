@@ -1,0 +1,148 @@
+{
+  "version": "V80",
+  "generatedAtUtc": "2026-11-29T15:29:02Z",
+  "manifestHashPolicy": "This manifest lists every package file except itself.",
+  "files": {
+    "README.md": {
+      "bytes": 3445,
+      "sha256": "dad0c52b300e456eea1e6bb00bf6231e2d9211306e7a0a2b66d15df5a886e991"
+    },
+    "VEBL_Universal_Test_Master_1080p30_SDR_v2.mp4": {
+      "bytes": 23192943,
+      "sha256": "6dadb504ff3886050e5b9a4f8c1c308608b62a61f47e5a5625804ece238eed37"
+    },
+    "VEBL_V76_ChromaEdge_960x540.ppm": {
+      "bytes": 1555215,
+      "sha256": "90b5ebc0a353015a2591eaabfff68ca1ff2f4de177afab0ea6cc897567486f05"
+    },
+    "VEBL_V76_ColorPatch_960x540.ppm": {
+      "bytes": 1555215,
+      "sha256": "78da1e51459639b80929ee7b8d03d7b0f98cc049c5cc966cad3ceb81b7d76cb4"
+    },
+    "VEBL_V76_ColorSignal_Validation.json": {
+      "bytes": 62869,
+      "sha256": "3d291234e1c0723bc0409b6b4f1dd3902a88430f3813e1095b87c19bb666a4ef"
+    },
+    "VEBL_V76_ColorSignal_Validation.py": {
+      "bytes": 22566,
+      "sha256": "d0ca0c001c23c95752237abe0a6bd393a18fdbd2da31752bf26e026ff1036d1d"
+    },
+    "VEBL_V76_Patch_Samples.csv": {
+      "bytes": 13132,
+      "sha256": "642ffa10d6a1672d33ab0610b212a4d49e50995776e14c2286e346825707c94f"
+    },
+    "VEBL_V76_検証結果.json": {
+      "bytes": 71362,
+      "sha256": "d5c516843c4bd0f757c2ce47357b96476e8fadf2e904e973e258f13d17366b5d"
+    },
+    "VEBL_V77_BrowserPipeline_Audit.json": {
+      "bytes": 3296,
+      "sha256": "e27c26af22580a81d9b0ff0232d36c408ed3edfcebe0c53b45e9f5fd561134a0"
+    },
+    "VEBL_V77_Package_Manifest.json": {
+      "bytes": 2831,
+      "sha256": "4bbe446728bf6cf9b8be657b4909063cfc899ca6b69f51d1843668a163b88c52"
+    },
+    "VEBL_V77_SelfTest.json": {
+      "bytes": 505,
+      "sha256": "84e19e0515b047bdfc075dfa74480c276a1c3879f2d8a2c37c1f87300e8be844"
+    },
+    "VEBL_V77_方式比較.md": {
+      "bytes": 4890,
+      "sha256": "2a611e43e9fbf6f5ee997ccdf1e2d83a90279165c4726c8e70fd6af094e4975e"
+    },
+    "VEBL_V77_検証結果.json": {
+      "bytes": 5855,
+      "sha256": "48da389a3a57defa29dd9a8a477dfe53404a3c497cf39898704e481acc326321"
+    },
+    "VEBL_V78_Demux_Validation.json": {
+      "bytes": 1052,
+      "sha256": "d7b97fce0778905ef3d17c8e278ad1ab38f0d858c1a4d99d6c6fab17341acf47"
+    },
+    "VEBL_V78_Package_Manifest.json": {
+      "bytes": 3743,
+      "sha256": "2e92d515acec2891f49098e891e51b215f9dcc1e004a8974cb44d6b8f684252f"
+    },
+    "VEBL_V78_SelfTest.json": {
+      "bytes": 513,
+      "sha256": "efa7c1e0b3c00bf0ac2cf4407f1718a6d4ffb353ff3cf1d0390dca08f533d00e"
+    },
+    "VEBL_V78_検証結果.json": {
+      "bytes": 2926,
+      "sha256": "f46f2ecdd1d5ef5704296a963d81a31ba59823d48c5a3018c4796eaa1d00323a"
+    },
+    "VEBL_V79_FFmpeg_Extraction_Validation.json": {
+      "bytes": 4684,
+      "sha256": "d3152bdf35807d13f83b235ecb8d98588b98b74e815e7055c575cc6e9e72b175"
+    },
+    "VEBL_V79_LargeFixture_Loopback.json": {
+      "bytes": 1175,
+      "sha256": "51c326f6aaa53ccec32ba9cdba30eab85ddb77d81b9ec53ddf266421d3f0c4aa"
+    },
+    "VEBL_V79_Package_Manifest.json": {
+      "bytes": 5130,
+      "sha256": "6d2dd67c0514a2f1ced158fb026e4f948629591a7e3c71ee640a8cdce56e6fc2"
+    },
+    "VEBL_V79_ReferenceFrames.csv": {
+      "bytes": 616,
+      "sha256": "78fb10fa05056a5ff5ae745e4f2a782bbcc1069d0b9794fed56852b026d39b3c"
+    },
+    "VEBL_V79_Runtime_SelfTest.json": {
+      "bytes": 824,
+      "sha256": "502a835f3333435a20cbe11fe41ce87269a624dcb5ff4bb33b789c1112d796a8"
+    },
+    "VEBL_V79_検証結果.json": {
+      "bytes": 2585,
+      "sha256": "0f1090204dc480ecf78ae6ac91c3f05e42497c82d659c04d2a37b3591c70167d"
+    },
+    "VEBL_V80_SelfTest.json": {
+      "bytes": 800,
+      "sha256": "d4bd227c72e645d2321c02f39f00cd148101e8330173af9757a1202949005b20"
+    },
+    "VEBL_V80_検証結果.json": {
+      "bytes": 5717,
+      "sha256": "5e03f3cfebf3cf923b7a2660fd5845dac5033f013220eca6306510f449aa907a"
+    },
+    "index.html": {
+      "bytes": 1381226,
+      "sha256": "37adcec6fb068c246dafef03337f35090929742b969205f4fc341e1ab15bf074"
+    },
+    "実装記録_V76.md": {
+      "bytes": 4820,
+      "sha256": "aeeb8fd6ab66706b648a1805cbe396c14e2a461942667e124501ec1e6f3649b5"
+    },
+    "実装記録_V77.md": {
+      "bytes": 4190,
+      "sha256": "88a6d41d2b99815869b3970da9cf7559d78339ab7cf5409bdfe266b2572b9d28"
+    },
+    "実装記録_V78.md": {
+      "bytes": 3975,
+      "sha256": "8539ee2846a87424cd4a5d2847bd647444d02dcd166c1af941c68814c9461765"
+    },
+    "実装記録_V79.md": {
+      "bytes": 4283,
+      "sha256": "02ed54e56c2af4ce04f97c673b0b381bf2342584e19b312fbc66bffca4c935b7"
+    },
+    "実装記録_V80.md": {
+      "bytes": 2780,
+      "sha256": "431f0e5cc90168f700f6283ff39525d7c03af91e5e7d5e90faa90bac643fa818"
+    },
+    "改善ロードマップ_V76.md": {
+      "bytes": 2108,
+      "sha256": "fbc8866aa941af8901e44daa191ddc3af32a8987e6399cddd8f2cc2fde8e9c3a"
+    },
+    "改善ロードマップ_V78.md": {
+      "bytes": 2636,
+      "sha256": "7027a0cf87990a7e99ee108db5094bf8e4edbb90412da59724ec1f0a3b36f8fb"
+    },
+    "改善ロードマップ_V79.md": {
+      "bytes": 2113,
+      "sha256": "1718feead60f9d846c794ff1b2b2639d0f2b3fb614dd347c461d4ee949ca960f"
+    },
+    "改善ロードマップ_V80.md": {
+      "bytes": 2369,
+      "sha256": "7be3e595a4aeb509fd09e8c236bc47523108860a531d42403d6743df2dde8dea"
+    }
+  },
+  "browserE2E": "NOT RUN in package-generation environment; Chromium navigation blocked by administrator policy."
+}

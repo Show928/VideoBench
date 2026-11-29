@@ -1,0 +1,59 @@
+{
+  "version": "V81",
+  "passed": 13,
+  "total": 13,
+  "tests": [
+    {
+      "name": "I420 identical Y plane yields perfect match",
+      "passed": true
+    },
+    {
+      "name": "I420 one-code luma difference is detected",
+      "passed": true
+    },
+    {
+      "name": "NV12 U and V are separated from interleaved UV",
+      "passed": true
+    },
+    {
+      "name": "10-bit little-endian values are bounded",
+      "passed": true
+    },
+    {
+      "name": "12-bit out-of-range value is rejected",
+      "passed": true
+    },
+    {
+      "name": "P99 histogram uses the upper-tail sample correctly",
+      "passed": true
+    },
+    {
+      "name": "Canvas scoring remains isolated",
+      "passed": true
+    },
+    {
+      "name": "easy-sample target gate rejects non-256 reports",
+      "passed": true
+    },
+    {
+      "name": "pixel format cohort gate requires exact format and color metadata",
+      "passed": true
+    },
+    {
+      "name": "VideoFrame copy layout strips per-row padding safely",
+      "passed": true
+    },
+    {
+      "name": "one median sample is selected for each of 16 scenes",
+      "passed": true
+    },
+    {
+      "name": "MP4 PTS matching preserves Easy sample and demux sample index",
+      "passed": true
+    },
+    {
+      "name": "MP4 PTS outside capture tolerance is rejected",
+      "passed": true
+    }
+  ]
+}

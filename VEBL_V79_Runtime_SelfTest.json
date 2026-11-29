@@ -1,0 +1,39 @@
+{
+  "version": "V79",
+  "passed": 8,
+  "total": 8,
+  "tests": [
+    {
+      "name": "I420 16-frame packed-plane comparison is pixel identical",
+      "passed": true
+    },
+    {
+      "name": "I420 one-code difference is detected",
+      "passed": true
+    },
+    {
+      "name": "NV12 UV components are split correctly",
+      "passed": true
+    },
+    {
+      "name": "10-bit little-endian values are compared",
+      "passed": true
+    },
+    {
+      "name": "out-of-range 10-bit code values are explicitly flagged",
+      "passed": true
+    },
+    {
+      "name": "non-monotonic PTS / ordinals are rejected",
+      "passed": true
+    },
+    {
+      "name": "wrong RAW byte count is rejected",
+      "passed": true
+    },
+    {
+      "name": "unsupported format is rejected, not guessed",
+      "passed": true
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "schema": "VEBL-V78-Demux-Validation-1.0",
+  "sampleCount": 3300,
+  "ffprobePacketCount": 3300,
+  "track": {
+    "timescale": 15360,
+    "durationTicks": 1689600,
+    "codec": "avc1.640029",
+    "profileIdc": 100,
+    "compatibility": 0,
+    "levelIdc": 41,
+    "nclx": null,
+    "chunkCount": 27,
+    "syncSampleCount": 110,
+    "hasCompositionOffsets": true,
+    "editList": {
+      "supported": true,
+      "entries": [
+        {
+          "segmentDuration": 110000,
+          "mediaTime": 1024,
+          "rateInteger": 1,
+          "rateFraction": 0
+        }
+      ]
+    }
+  },
+  "checks": {
+    "ptsExactMatch": true,
+    "sampleSizeExactMatch": true,
+    "keyframeFlagsExactMatch": true,
+    "sampleOffsetsWithinMdat": true
+  },
+  "firstPtsDecodeOrder": [
+    0,
+    2048,
+    1024,
+    512,
+    1536
+  ],
+  "lastPtsDecodeOrder": [
+    1688576,
+    1687552,
+    1687040,
+    1688064,
+    1689088
+  ],
+  "note": "The 1024-tick edit-list media_time is subtracted from composition timestamps before constructing WebCodecs chunk timestamps."
+}

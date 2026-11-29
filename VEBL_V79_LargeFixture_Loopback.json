@@ -1,0 +1,56 @@
+{
+  "schema": "VEBL-V79-LargeFixture-1.0",
+  "fixtureKind": "FFmpeg RAW self-loopback (not a WebCodecs-vs-FFmpeg test)",
+  "rawBytes": 49766400,
+  "frameCount": 16,
+  "format": "yuv420p",
+  "same": "PIXEL_IDENTICAL",
+  "total": {
+    "count": 49766400,
+    "mae": 0,
+    "rmse": 0,
+    "psnr": "Infinity",
+    "maxError": 0,
+    "p99Error": 0,
+    "exactRate": 100,
+    "within1Rate": 100,
+    "within2Rate": 100,
+    "invalidSampleValues": 0
+  },
+  "components": {
+    "Y": {
+      "count": 33177600,
+      "mae": 0,
+      "rmse": 0,
+      "exactRate": 100,
+      "maxError": 0
+    },
+    "U": {
+      "count": 8294400,
+      "mae": 0,
+      "rmse": 0,
+      "exactRate": 100,
+      "maxError": 0
+    },
+    "V": {
+      "count": 8294400,
+      "mae": 0,
+      "rmse": 0,
+      "exactRate": 100,
+      "maxError": 0
+    }
+  },
+  "singleCodeMutation": "PIXEL_DIFFERENCES_FOUND",
+  "mutatedY": {
+    "count": 33177600,
+    "mae": 3.014081790123457e-08,
+    "rmse": 0.00017361111111111112,
+    "psnr": 123.33925327714334,
+    "maxError": 1,
+    "p99Error": 0,
+    "exactRate": 99.9999969859182,
+    "within1Rate": 100,
+    "within2Rate": 100,
+    "invalidSampleValues": 0
+  }
+}

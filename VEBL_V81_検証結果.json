@@ -1,0 +1,184 @@
+{
+  "version": "V81",
+  "generatedAt": "2026-11-30",
+  "files": {
+    "index.html": {
+      "bytes": 1421191,
+      "sha256": "1d56129712321df319714d0f82f3addff40ab528d6ce4ad1bf77f64a683bc9ae"
+    },
+    "VEBL_Universal_Test_Master_1080p30_SDR_v2.mp4": {
+      "bytes": 23192943,
+      "sha256": "6dadb504ff3886050e5b9a4f8c1c308608b62a61f47e5a5625804ece238eed37"
+    }
+  },
+  "staticValidation": {
+    "javascriptBlocks": 27,
+    "javascriptPassed": 27,
+    "javascriptErrors": [],
+    "cssBlocks": 18,
+    "cssParseErrors": 0,
+    "cssDetails": [
+      {
+        "block": 1,
+        "errors": 0,
+        "messages": []
+      },
+      {
+        "block": 2,
+        "errors": 0,
+        "messages": []
+      },
+      {
+        "block": 3,
+        "errors": 0,
+        "messages": []
+      },
+      {
+        "block": 4,
+        "errors": 0,
+        "messages": []
+      },
+      {
+        "block": 5,
+        "errors": 0,
+        "messages": []
+      },
+      {
+        "block": 6,
+        "errors": 0,
+        "messages": []
+      },
+      {
+        "block": 7,
+        "errors": 0,
+        "messages": []
+      },
+      {
+        "block": 8,
+        "errors": 0,
+        "messages": []
+      },
+      {
+        "block": 9,
+        "errors": 0,
+        "messages": []
+      },
+      {
+        "block": 10,
+        "errors": 0,
+        "messages": []
+      },
+      {
+        "block": 11,
+        "errors": 0,
+        "messages": []
+      },
+      {
+        "block": 12,
+        "errors": 0,
+        "messages": []
+      },
+      {
+        "block": 13,
+        "errors": 0,
+        "messages": []
+      },
+      {
+        "block": 14,
+        "errors": 0,
+        "messages": []
+      },
+      {
+        "block": 15,
+        "errors": 0,
+        "messages": []
+      },
+      {
+        "block": 16,
+        "errors": 0,
+        "messages": []
+      },
+      {
+        "block": 17,
+        "errors": 0,
+        "messages": []
+      },
+      {
+        "block": 18,
+        "errors": 0,
+        "messages": []
+      }
+    ],
+    "htmlIdCount": 878,
+    "duplicateIds": [],
+    "v81PanelPresent": true,
+    "pageTitle": "Video Export Benchmark Lab V81 · Native YUV Supplement"
+  },
+  "selfTest": {
+    "passed": 13,
+    "total": 13,
+    "source": "VEBL_V81_Integration_Test.cjs",
+    "execution": "Node fake WebCodecs test double"
+  },
+  "syntheticIntegration": {
+    "status": "MEASURED",
+    "classification": "PIXEL_DIFFERENCES_MEASURED",
+    "selectedFrames": 16,
+    "referenceDecodeFrames": 16,
+    "exportDecodeFrames": 16,
+    "referencePtsMatched": true,
+    "exportPtsMatched": true,
+    "metrics": {
+      "Y": {
+        "count": 64,
+        "mae": 1,
+        "rmse": 1,
+        "maxError": 1,
+        "exactRatePercent": 0
+      },
+      "U": {
+        "count": 16,
+        "mae": 0,
+        "rmse": 0,
+        "maxError": 0,
+        "exactRatePercent": 100
+      },
+      "V": {
+        "count": 16,
+        "mae": 0,
+        "rmse": 0,
+        "maxError": 0,
+        "exactRatePercent": 100
+      }
+    },
+    "scoringImpact": {
+      "canvasRgbChanged": false,
+      "overallScoreChanged": false,
+      "scoreWeightsChanged": false,
+      "nativeYuvAddedToScore": false
+    },
+    "limitations": [
+      "VideoFrame.copyTo()の出力プレーンはブラウザーのデコーダー出力です。ビットストリーム内の符号化前サンプルそのものやFFmpegの独立RAW出力と同一とは限りません。",
+      "VideoFrame.colorSpaceはクロマサンプル位置を提供しないため、chroma sitingは独立に確定できません。",
+      "16/256サンプルの代表点検査であり、全256点のネイティブYUV測定ではありません。"
+    ]
+  },
+  "realBrowserE2E": {
+    "status": "NOT_RUN",
+    "reason": "この実行環境では実ブラウザーWebCodecs E2Eを実行できない。fake VideoDecoder test doubleによる合成統合試験と明確に分離。"
+  },
+  "limitations": [
+    "実ブラウザーVideoDecoderと実MP4の組み合わせは未検証。",
+    "ブラウザーWebCodecs YUV出力と独立FFmpeg RAWの実画素照合は未実施。",
+    "16/256サンプル（6.25%）の補助診断であり、全256点ではない。",
+    "VideoFrame.colorSpaceからchroma sitingを確認できない。",
+    "VideoFrame.copyTo()の出力はデコーダー出力であり、符号化前の元画素を保証しない。",
+    "Canva/Clipchamp実書き出し動画回帰試験、GitHub push/commitは未実施。"
+  ],
+  "package": {
+    "rootFilesOnly": true,
+    "masterIncluded": true,
+    "readme": "README.md",
+    "entryCountBeforeZip": 41
+  }
+}
