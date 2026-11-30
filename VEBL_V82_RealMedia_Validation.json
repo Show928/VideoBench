@@ -1,0 +1,94 @@
+{
+  "schema": "VEBL-V82-RealMedia-Validation-1.0",
+  "validationDate": "2026-11-30",
+  "scope": "Real bundled MP4 validation; not a browser E2E test",
+  "master": {
+    "file": "VEBL_Universal_Test_Master_1080p30_SDR_v2.mp4",
+    "bytes": 23192943,
+    "sha256": "6dadb504ff3886050e5b9a4f8c1c308608b62a61f47e5a5625804ece238eed37",
+    "codec": "H.264 / AVC High",
+    "codecTag": "avc1",
+    "resolution": "1920x1080",
+    "pixelFormat": "yuv420p",
+    "frameRate": "30/1",
+    "durationSeconds": 110,
+    "frameCount": 3300,
+    "color": {
+      "range": "tv",
+      "matrix": "bt709",
+      "transfer": "bt709",
+      "primaries": "bt709"
+    }
+  },
+  "ffprobePtsAudit": {
+    "result": "PASS",
+    "frames": 3300,
+    "ptsStrictlyIncreasing": true,
+    "intervals": 3299,
+    "nominalIntervalSeconds": 0.03333333333333333,
+    "minimumIntervalSeconds": 0.03333299999999895,
+    "maximumIntervalSeconds": 0.03333400000001063,
+    "meanIntervalSeconds": 0.03333333343437405,
+    "nonNominalIntervalsOver1eMinus6Seconds": 0,
+    "firstPtsTimeSeconds": 0,
+    "lastPtsTimeSeconds": 109.966667,
+    "keyframes": 110,
+    "pictureTypes": {
+      "I": 110,
+      "P": 1323,
+      "B": 1867
+    }
+  },
+  "ffmpegFullDecode": {
+    "result": "PASS",
+    "decodedFrames": 3300,
+    "decodeErrors": 0,
+    "uniqueFrameMd5": 3300,
+    "repeatPasses": 2,
+    "repeatOutputIdentical": true,
+    "framemd5Sha256": "4af213224aa6391bd469fed100e0d6bc5ec443b8aa86973cb94bdd0d9ffff027",
+    "evidenceFile": "VEBL_V82_Master_Full_Decode.framemd5"
+  },
+  "localHttpFetch": {
+    "result": "PASS",
+    "server": "Python SimpleHTTPServer 3.13.5 on loopback",
+    "status": 200,
+    "contentType": "video/mp4",
+    "contentLength": 23192943,
+    "downloadedBytes": 23192943,
+    "sha256Match": true,
+    "elapsedMs": 750,
+    "rangeRequest": {
+      "status": 200,
+      "contentLength": 23192943,
+      "rangeHonored": false,
+      "note": "The local SimpleHTTPServer did not implement byte-range responses. V82's master initialization uses a complete fetch() and does not require a range response for this step. This does not verify GitHub Pages CDN range behavior."
+    }
+  },
+  "chromiumBrowserAttempt": {
+    "browser": "Chromium 144.0.7559.96 headless",
+    "result": "BLOCKED_BY_MANAGED_BROWSER_POLICY",
+    "httpLoopback": "blocked page: organization does not allow access to 127.0.0.1",
+    "fileUrl": "blocked page: organization does not allow file links",
+    "aboutBlank": {
+      "isSecureContext": false,
+      "VideoDecoder": "undefined",
+      "EncodedVideoChunk": "function"
+    },
+    "realBrowserE2E": false,
+    "realWebCodecsDecode": false
+  },
+  "githubPages": {
+    "v82Deployed": false,
+    "liveHttpsTest": false,
+    "note": "The V82 package was not committed or pushed. The repository main README remained V81 at validation time."
+  },
+  "summary": {
+    "realMp4MetadataAndPts": "PASS",
+    "realFullFrameDecode": "PASS",
+    "repeatDecodeDeterminism": "PASS",
+    "localHttpDownloadAndSha256": "PASS",
+    "realBrowserWebCodecs": "NOT_TESTED_BLOCKED_BY_POLICY",
+    "githubPages": "NOT_TESTED_NOT_DEPLOYED"
+  }
+}

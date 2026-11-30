@@ -1,0 +1,136 @@
+{
+  "schema": "VEBL-V82-Validation-Report-1.0",
+  "version": "82.0",
+  "status": "IMPLEMENTATION_AND_OFFLINE_VALIDATION_COMPLETE_REAL_ENVIRONMENT_VALIDATION_PENDING",
+  "artifacts": {
+    "html": {
+      "file": "index.html",
+      "bytes": 1451178,
+      "sha256": "06ac4e6e6a84d5ecdbf7930870071d6bfe09b13c7a2eef1a8302ef320b9b927c",
+      "title": "Video Export Benchmark Lab V82 · Stable Load and PTS Temporal Analysis"
+    },
+    "master": {
+      "file": "VEBL_Universal_Test_Master_1080p30_SDR_v2.mp4",
+      "bytes": 23192943,
+      "sha256": "6dadb504ff3886050e5b9a4f8c1c308608b62a61f47e5a5625804ece238eed37"
+    }
+  },
+  "staticValidation": {
+    "schema": "VEBL-V82-Static-Validation-1.0",
+    "version": "82.0",
+    "html": {
+      "file": "index.html",
+      "bytes": 1451178,
+      "sha256": "06ac4e6e6a84d5ecdbf7930870071d6bfe09b13c7a2eef1a8302ef320b9b927c",
+      "title": "Video Export Benchmark Lab V82 · Stable Load and PTS Temporal Analysis"
+    },
+    "javascript": {
+      "inlineScriptBlocks": 27,
+      "syntaxErrors": []
+    },
+    "css": {
+      "styleBlocks": 20,
+      "parseErrors": []
+    },
+    "htmlDom": {
+      "startTags": 3666,
+      "ids": 878,
+      "uniqueIds": 878,
+      "duplicateIds": {}
+    },
+    "regression": {
+      "buildScoreReportUnchanged": true,
+      "buildScoreReportCharacters": 4790,
+      "buildScoreReportSha256": "41fb5dcfce290bdc01a85e5c85e63097389ef77689394ee6293ffb1f15298722"
+    },
+    "master": {
+      "file": "VEBL_Universal_Test_Master_1080p30_SDR_v2.mp4",
+      "bytes": 23192943,
+      "sha256": "6dadb504ff3886050e5b9a4f8c1c308608b62a61f47e5a5625804ece238eed37"
+    },
+    "limitations": [
+      "HTML parsing / JS syntax / CSS parsing are static checks only.",
+      "Node integration test uses a fake media element and fake WebCodecs VideoDecoder for playback/decode behavior.",
+      "No real browser E2E, no real WebCodecs decode, no GitHub Pages deployment test."
+    ]
+  },
+  "integrationTest": {
+    "schema": "VEBL-V82-Offline-Integration-Test-1.0",
+    "execution": "REAL_SOURCE_EXTRACTION_PLUS_SYNTHETIC_MEDIA_ELEMENT_WEBCODECS_AND_REAL_MASTER_MP4_DEMUX",
+    "passed": 16,
+    "total": 16,
+    "tests": [
+      "static-motion-denominator",
+      "low-motion-pair-excluded",
+      "valid-motion-ratio",
+      "scene-ratio-eligible-count",
+      "pts-gap-count",
+      "time-based-pairing",
+      "master-demux-3300-frames",
+      "master-pts-strictly-increasing",
+      "master-sha256",
+      "keyframe-selection-by-pts",
+      "v82-pts-decode-orchestration-synthetic-webcodecs",
+      "video-load-first-frame-confirmation",
+      "video-load-transient-error-retry",
+      "pts-inflight-input-identity-guard",
+      "run-report-v82-version",
+      "load-diagnostics-in-report"
+    ],
+    "master": {
+      "codec": "avc1.640029",
+      "width": 1920,
+      "height": 1080,
+      "frames": 3300,
+      "duration": 110,
+      "uniquePts": true,
+      "sha256": "6dadb504ff3886050e5b9a4f8c1c308608b62a61f47e5a5625804ece238eed37"
+    },
+    "realBrowserE2E": false,
+    "realWebCodecsDecode": false,
+    "githubPagesTest": false
+  },
+  "masterFfprobe": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "profile": "High",
+        "width": 1920,
+        "height": 1080,
+        "pix_fmt": "yuv420p",
+        "color_space": "bt709",
+        "color_transfer": "bt709",
+        "color_primaries": "bt709",
+        "r_frame_rate": "30/1",
+        "avg_frame_rate": "30/1",
+        "nb_frames": "3300"
+      }
+    ],
+    "format": {
+      "duration": "110.000000",
+      "size": "23192943"
+    }
+  },
+  "regressionProtection": {
+    "mainScoreFunctionUnchanged": true,
+    "functionCharacters": 4790,
+    "functionSha256": "41fb5dcfce290bdc01a85e5c85e63097389ef77689394ee6293ffb1f15298722",
+    "canvasRgb256SamplingAndWeights": "unchanged by implementation; real measurement regression run not conducted"
+  },
+  "notExecuted": [
+    "real HTTPS browser end-to-end test",
+    "real WebCodecs VideoDecoder decode of master/export",
+    "100-cycle initial-load reliability test per browser/network cohort",
+    "FFmpeg RAW versus browser VideoFrame image comparison",
+    "Canva / Clipchamp real export regression",
+    "GitHub Pages deployment"
+  ],
+  "notes": [
+    "The integration test executes actual loader, parser, and PTS orchestration source extracted from index.html. It uses a synthetic HTMLVideoElement and fake VideoDecoder, so it validates control flow and timestamp pairing, not real browser codec behavior or decoded pixel values.",
+    "The master MP4 parser ran on the actual bundled master: 3,300 H.264 samples, 110 seconds, strictly increasing unique PTS.",
+    "PTS mode requires a secure context, WebCodecs, supported AVC MP4 sample tables, and each file <=512 MiB. Otherwise the rVFC fallback is recorded.",
+    "Initial load retry logic: fetch 60-second timeout with up to two attempts; per-video metadata 30 seconds, first-frame verification 20 seconds, overall load 60 seconds."
+  ]
+}

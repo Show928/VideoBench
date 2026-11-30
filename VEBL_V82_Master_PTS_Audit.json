@@ -1,0 +1,19 @@
+{
+  "schema": "VEBL-V82-Master-PTS-Audit-1.0",
+  "frames": 3300,
+  "ptsStrictlyIncreasing": true,
+  "intervalCount": 3299,
+  "intervalMinSeconds": 0.03333299999999895,
+  "intervalMaxSeconds": 0.03333400000001063,
+  "intervalMeanSeconds": 0.03333333343437405,
+  "nominalIntervalSeconds": 0.03333333333333333,
+  "nonNominalIntervals": 0,
+  "firstTimestampSeconds": 0.0,
+  "lastTimestampSeconds": 109.966667,
+  "keyframeCount": 110,
+  "pictureTypeCounts": {
+    "B": 1867,
+    "I": 110,
+    "P": 1323
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "schema": "VEBL-V82-Offline-Integration-Test-1.0",
+  "execution": "REAL_SOURCE_EXTRACTION_PLUS_SYNTHETIC_MEDIA_ELEMENT_WEBCODECS_AND_REAL_MASTER_MP4_DEMUX",
+  "passed": 16,
+  "total": 16,
+  "tests": [
+    "static-motion-denominator",
+    "low-motion-pair-excluded",
+    "valid-motion-ratio",
+    "scene-ratio-eligible-count",
+    "pts-gap-count",
+    "time-based-pairing",
+    "master-demux-3300-frames",
+    "master-pts-strictly-increasing",
+    "master-sha256",
+    "keyframe-selection-by-pts",
+    "v82-pts-decode-orchestration-synthetic-webcodecs",
+    "video-load-first-frame-confirmation",
+    "video-load-transient-error-retry",
+    "pts-inflight-input-identity-guard",
+    "run-report-v82-version",
+    "load-diagnostics-in-report"
+  ],
+  "master": {
+    "codec": "avc1.640029",
+    "width": 1920,
+    "height": 1080,
+    "frames": 3300,
+    "duration": 110,
+    "uniquePts": true,
+    "sha256": "6dadb504ff3886050e5b9a4f8c1c308608b62a61f47e5a5625804ece238eed37"
+  },
+  "realBrowserE2E": false,
+  "realWebCodecsDecode": false,
+  "githubPagesTest": false
+}
