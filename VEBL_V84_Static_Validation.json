@@ -1,0 +1,10 @@
+{
+  "schema":"VEBL-V84-Static-Validation-1.0",
+  "version":"V84",
+  "status":"PASS",
+  "javascript":{"inlineBlocks":27,"syntaxErrors":0,"parser":"Node.js vm.Script"},
+  "css":{"blocks":18,"parseErrors":0,"parser":"tinycss2 1.5.1"},
+  "htmlIds":{"count":880,"duplicates":0},
+  "easyCompatibility":{"measureFunctionUnchangedVsV83":true,"buildStandardSamplePlanUnchangedVsV83":true,"easyOverallSamples":256},
+  "htmlSha256":"79952854d2b9178b56f7f6479727cc5a11a695bc7ddd5861de097137fa113f8b"
+}

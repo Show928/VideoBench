@@ -1,0 +1,9 @@
+{
+  "schema":"VEBL-V84-RealMP4-Parser-Validation-1.0",
+  "version":"V84",
+  "status":"PASS",
+  "parser":"Existing V78 AVC MP4 parser",
+  "master":{"file":"VEBL_Universal_Test_Master_1080p30_SDR_v2.mp4","sha256":"6dadb504ff3886050e5b9a4f8c1c308608b62a61f47e5a5625804ece238eed37","bytes":23192943,"codec":"avc1.640029","width":1920,"height":1080,"timescale":15360,"frames":3300,"durationSeconds":110,"presentationPtsSortedUnique":true,"nearest58_3Seconds":{"ptsTicks":895488,"ptsSeconds":58.3}},
+  "fixture":{"file":"VEBL_V84_24fps_AVC_Test_Fixture.mp4","sha256":"1bd8caa26c79ef44d8a65bd73064f45feec19bb100102ebe091284f0d3fd621f","bytes":71857,"codec":"H.264 High","width":960,"height":540,"fps":"24/1","frames":192,"durationSeconds":8,"parserTest":"PASS"},
+  "limitations":["This validates parsing and PTS lookup, not browser HTMLVideoElement or WebCodecs rendering.","The 24fps clip is generated with FFmpeg 7.1.5, not an external editor export."]
+}

@@ -1,0 +1,13 @@
+{
+  "schema":"VEBL-V84-Validation-1.0",
+  "version":"V84",
+  "status":"PASS_WITH_ENVIRONMENT_LIMITATIONS",
+  "manualPrecisionTests":{"passed":15,"failed":0},
+  "v83LoadButtonRegression":{"passed":6,"total":6},
+  "static":{"javascriptInlineBlocks":27,"javascriptSyntaxErrors":0,"cssBlocks":18,"cssParseErrors":0,"htmlIds":880,"duplicateIds":0},
+  "easyCompatibility":{"measureFunctionUnchanged":true,"standardSamplePlanUnchanged":true,"easyOverallSamples":256},
+  "masterPtsParser":{"codec":"avc1.640029","width":1920,"height":1080,"timescale":15360,"frames":3300,"durationSeconds":110,"sampleAt58_3SecondsPtsTicks":895488},
+  "real24fpsFixture":{"codec":"H.264 High","width":960,"height":540,"fps":24,"frames":192,"durationSeconds":8,"ptsIndexTest":"PASS"},
+  "notVerified":["real-browser rVFC / Canvas E2E","HTTPS 512 / 1024 end-to-end measurement","HEVC / WebM / VFR export compatibility","native YUV/GBR and standard SSIM/MS-SSIM","Canva / Clipchamp real exports"],
+  "interpretation":"V84 improves Manual frame correspondence and sample density. Pixel comparison remains Canvas RGB 8-bit. Tests establish code-path and MP4 parser behavior, not a measured perceptual-accuracy improvement."
+}

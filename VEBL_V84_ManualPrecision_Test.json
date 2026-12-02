@@ -1,0 +1,9 @@
+{
+  "schema":"VEBL-V84-ManualPrecision-Test-1.0",
+  "version":"V84",
+  "status":"PASS",
+  "passed":15,
+  "failed":0,
+  "testGroups":["inline JavaScript syntax","256/512/1024 standard plans","deterministic plans and unique ordered timestamps","Manual-only option visibility","Easy × Overall 256-sample isolation","V83 measure() and sample-plan fingerprint preservation","24fps AVC PTS index","real bundled master PTS index","real 24fps AVC fixture repeated PTS","non-AVC rejection","rVFC PTS capture","same-PTS reseek retry"],
+  "limitations":["rVFC callback flow uses deterministic fake video; actual browser decoder E2E is pending."]
+}
