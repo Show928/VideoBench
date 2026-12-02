@@ -1,0 +1,19 @@
+{
+  "schema": "VEBL-V85-Archive-Verification-1.0",
+  "version": "V85",
+  "status": "PASS",
+  "fileCount": 78,
+  "japaneseFileNames": 30,
+  "japaneseUtf8FlagFailures": 0,
+  "zipTest": "PASS",
+  "rootLayout": "PASS",
+  "masterBytes": 23192943,
+  "htmlSha256": "c836df0c38e352b4bdef9c09faa9380ceb55b628af70cb63480df6968bd61d79",
+  "tests": {
+    "syncCalibration": "9/9 PASS",
+    "manualPrecisionRegression": "15/15 PASS",
+    "loadButtonRegression": "6/6 PASS"
+  },
+  "archiveVerificationIncluded": true,
+  "archiveFileCount": 78
+}

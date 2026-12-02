@@ -1,0 +1,388 @@
+{
+  "schema": "VEBL-V85-Package-Manifest-1.0",
+  "version": "V85",
+  "payloadFileCount": 76,
+  "files": [
+    {
+      "path": "README.md",
+      "sizeBytes": 3264,
+      "sha256": "bb4a5524abba48949e9436a09842bb66427ca9265f8a9afe3f8319261f216998"
+    },
+    {
+      "path": "VEBL_Universal_Test_Master_1080p30_SDR_v2.mp4",
+      "sizeBytes": 23192943,
+      "sha256": "6dadb504ff3886050e5b9a4f8c1c308608b62a61f47e5a5625804ece238eed37"
+    },
+    {
+      "path": "VEBL_V76_ChromaEdge_960x540.ppm",
+      "sizeBytes": 1555215,
+      "sha256": "90b5ebc0a353015a2591eaabfff68ca1ff2f4de177afab0ea6cc897567486f05"
+    },
+    {
+      "path": "VEBL_V76_ColorPatch_960x540.ppm",
+      "sizeBytes": 1555215,
+      "sha256": "78da1e51459639b80929ee7b8d03d7b0f98cc049c5cc966cad3ceb81b7d76cb4"
+    },
+    {
+      "path": "VEBL_V76_ColorSignal_Validation.json",
+      "sizeBytes": 62869,
+      "sha256": "3d291234e1c0723bc0409b6b4f1dd3902a88430f3813e1095b87c19bb666a4ef"
+    },
+    {
+      "path": "VEBL_V76_ColorSignal_Validation.py",
+      "sizeBytes": 22566,
+      "sha256": "d0ca0c001c23c95752237abe0a6bd393a18fdbd2da31752bf26e026ff1036d1d"
+    },
+    {
+      "path": "VEBL_V76_Patch_Samples.csv",
+      "sizeBytes": 13132,
+      "sha256": "642ffa10d6a1672d33ab0610b212a4d49e50995776e14c2286e346825707c94f"
+    },
+    {
+      "path": "VEBL_V76_検証結果.json",
+      "sizeBytes": 71362,
+      "sha256": "d5c516843c4bd0f757c2ce47357b96476e8fadf2e904e973e258f13d17366b5d"
+    },
+    {
+      "path": "VEBL_V77_BrowserPipeline_Audit.json",
+      "sizeBytes": 3296,
+      "sha256": "e27c26af22580a81d9b0ff0232d36c408ed3edfcebe0c53b45e9f5fd561134a0"
+    },
+    {
+      "path": "VEBL_V77_Package_Manifest.json",
+      "sizeBytes": 2831,
+      "sha256": "4bbe446728bf6cf9b8be657b4909063cfc899ca6b69f51d1843668a163b88c52"
+    },
+    {
+      "path": "VEBL_V77_SelfTest.json",
+      "sizeBytes": 505,
+      "sha256": "84e19e0515b047bdfc075dfa74480c276a1c3879f2d8a2c37c1f87300e8be844"
+    },
+    {
+      "path": "VEBL_V77_方式比較.md",
+      "sizeBytes": 4890,
+      "sha256": "2a611e43e9fbf6f5ee997ccdf1e2d83a90279165c4726c8e70fd6af094e4975e"
+    },
+    {
+      "path": "VEBL_V77_検証結果.json",
+      "sizeBytes": 5855,
+      "sha256": "48da389a3a57defa29dd9a8a477dfe53404a3c497cf39898704e481acc326321"
+    },
+    {
+      "path": "VEBL_V78_Demux_Validation.json",
+      "sizeBytes": 1052,
+      "sha256": "d7b97fce0778905ef3d17c8e278ad1ab38f0d858c1a4d99d6c6fab17341acf47"
+    },
+    {
+      "path": "VEBL_V78_Package_Manifest.json",
+      "sizeBytes": 3743,
+      "sha256": "2e92d515acec2891f49098e891e51b215f9dcc1e004a8974cb44d6b8f684252f"
+    },
+    {
+      "path": "VEBL_V78_SelfTest.json",
+      "sizeBytes": 513,
+      "sha256": "efa7c1e0b3c00bf0ac2cf4407f1718a6d4ffb353ff3cf1d0390dca08f533d00e"
+    },
+    {
+      "path": "VEBL_V78_検証結果.json",
+      "sizeBytes": 2926,
+      "sha256": "f46f2ecdd1d5ef5704296a963d81a31ba59823d48c5a3018c4796eaa1d00323a"
+    },
+    {
+      "path": "VEBL_V79_FFmpeg_Extraction_Validation.json",
+      "sizeBytes": 4684,
+      "sha256": "d3152bdf35807d13f83b235ecb8d98588b98b74e815e7055c575cc6e9e72b175"
+    },
+    {
+      "path": "VEBL_V79_LargeFixture_Loopback.json",
+      "sizeBytes": 1175,
+      "sha256": "51c326f6aaa53ccec32ba9cdba30eab85ddb77d81b9ec53ddf266421d3f0c4aa"
+    },
+    {
+      "path": "VEBL_V79_Package_Manifest.json",
+      "sizeBytes": 5130,
+      "sha256": "6d2dd67c0514a2f1ced158fb026e4f948629591a7e3c71ee640a8cdce56e6fc2"
+    },
+    {
+      "path": "VEBL_V79_ReferenceFrames.csv",
+      "sizeBytes": 616,
+      "sha256": "78fb10fa05056a5ff5ae745e4f2a782bbcc1069d0b9794fed56852b026d39b3c"
+    },
+    {
+      "path": "VEBL_V79_Runtime_SelfTest.json",
+      "sizeBytes": 824,
+      "sha256": "502a835f3333435a20cbe11fe41ce87269a624dcb5ff4bb33b789c1112d796a8"
+    },
+    {
+      "path": "VEBL_V79_検証結果.json",
+      "sizeBytes": 2585,
+      "sha256": "0f1090204dc480ecf78ae6ac91c3f05e42497c82d659c04d2a37b3591c70167d"
+    },
+    {
+      "path": "VEBL_V80_Package_Manifest.json",
+      "sizeBytes": 5477,
+      "sha256": "be825bc18fe1eddca94c8b3f773c5df0357b4d32bf10fcdb04dda03ce1dadcf0"
+    },
+    {
+      "path": "VEBL_V80_SelfTest.json",
+      "sizeBytes": 800,
+      "sha256": "d4bd227c72e645d2321c02f39f00cd148101e8330173af9757a1202949005b20"
+    },
+    {
+      "path": "VEBL_V80_検証結果.json",
+      "sizeBytes": 5717,
+      "sha256": "5e03f3cfebf3cf923b7a2660fd5845dac5033f013220eca6306510f449aa907a"
+    },
+    {
+      "path": "VEBL_V81_Integration_Test.cjs",
+      "sizeBytes": 6234,
+      "sha256": "21da87a220b689f71ff717f1d8ddc725ea36141ecd608833a19af96c88b9cf03"
+    },
+    {
+      "path": "VEBL_V81_Integration_Test.json",
+      "sizeBytes": 3188,
+      "sha256": "ac796ff99a4b8ed453aeaf06bf4a7817fdfff56ca9fe79d0ebec7988ded8e410"
+    },
+    {
+      "path": "VEBL_V81_SelfTest.json",
+      "sizeBytes": 1355,
+      "sha256": "3950b5f4e2fd3826c1416ba69ad57175fa5a1f5c3cbab42445ed97551924f3d7"
+    },
+    {
+      "path": "VEBL_V81_検証結果.json",
+      "sizeBytes": 4625,
+      "sha256": "008866aac25cd4b36c835db67bf58c6cd60b6d1f587229d7a51d5a6fc3c2ef35"
+    },
+    {
+      "path": "VEBL_V82_Archive_Verification.json",
+      "sizeBytes": 894,
+      "sha256": "9fdcac41c51206d2b5556a6cb0642ad5ede3b3c67c2b649e9e94cf5e8fdca6d7"
+    },
+    {
+      "path": "VEBL_V82_Integration_Test.cjs",
+      "sizeBytes": 11201,
+      "sha256": "270f4c1249e53a56be645bbd2fc2146526e9d91a7c92e4190db426c98bbb5cd1"
+    },
+    {
+      "path": "VEBL_V82_Integration_Test.json",
+      "sizeBytes": 1068,
+      "sha256": "248348d4ec5605ec14bdf47fbd2ffe8db8ba2d3c7474d7498b455ae752f0aba9"
+    },
+    {
+      "path": "VEBL_V82_Master_Decode_Validation.txt",
+      "sizeBytes": 1382,
+      "sha256": "55a61f65129429515e70431e6e3702fab3d162c6d6fed475546ad822e1f9a42d"
+    },
+    {
+      "path": "VEBL_V82_Master_Full_Decode.framemd5",
+      "sizeBytes": 264216,
+      "sha256": "4af213224aa6391bd469fed100e0d6bc5ec443b8aa86973cb94bdd0d9ffff027"
+    },
+    {
+      "path": "VEBL_V82_Master_PTS_Audit.json",
+      "sizeBytes": 504,
+      "sha256": "54f9fd4562f58a71a403f2258ae8a843e9eaf8c07968e4b217b14945d4171394"
+    },
+    {
+      "path": "VEBL_V82_Package_Manifest.json",
+      "sizeBytes": 8494,
+      "sha256": "74d342bf12b0bd4fe6fe572a4a2d59c9e36b6aebf079dd1bffdf73c120dd0bc9"
+    },
+    {
+      "path": "VEBL_V82_RealMedia_Validation.json",
+      "sizeBytes": 3119,
+      "sha256": "ba7e3f8d79a83cd25ccdc3c573ca8682c985a765db129cc150621eaa816c97df"
+    },
+    {
+      "path": "VEBL_V82_SelfTest.json",
+      "sizeBytes": 1607,
+      "sha256": "1d8105dbc3e32dcdce2790a03b90bdc7469bdea9acad4328358bfb5dbb97f44f"
+    },
+    {
+      "path": "VEBL_V82_Static_Validation.json",
+      "sizeBytes": 1225,
+      "sha256": "88cd4e79e6e4b415fc70c7838f31cafbd6a746334424311f431b4ec81cae21b3"
+    },
+    {
+      "path": "VEBL_V82_検証結果.json",
+      "sizeBytes": 9245,
+      "sha256": "896a931be6781159c666b2d0c562d6fcce7f52c85d4d9fde79ec8a2340b01c58"
+    },
+    {
+      "path": "VEBL_V83_LoadButton_Regression_Test.cjs",
+      "sizeBytes": 4654,
+      "sha256": "1086fb4fe888434b79b5f6f19bb53e8906423ac8a57f9f5719b86c71d0ff3fa0"
+    },
+    {
+      "path": "VEBL_V83_LoadButton_Regression_Test.json",
+      "sizeBytes": 771,
+      "sha256": "d82b80a132734ae1de77b573c691b63e0410576d41c4907327f996bda0d8c233"
+    },
+    {
+      "path": "VEBL_V83_Package_Manifest.json",
+      "sizeBytes": 1704,
+      "sha256": "b2dec787a49fe45258062f75c0c188ce546961ffb71da452f60c25f4cbb2a0f0"
+    },
+    {
+      "path": "VEBL_V83_検証結果.json",
+      "sizeBytes": 2693,
+      "sha256": "ce5a0d3ec440773aadf525651a53da7bdb05e03d1e786e4c6d372b4f66371736"
+    },
+    {
+      "path": "VEBL_V84_24fps_AVC_Test_Fixture.mp4",
+      "sizeBytes": 71857,
+      "sha256": "1bd8caa26c79ef44d8a65bd73064f45feec19bb100102ebe091284f0d3fd621f"
+    },
+    {
+      "path": "VEBL_V84_ManualPrecision_Test.cjs",
+      "sizeBytes": 14275,
+      "sha256": "2aa081201feba99c4e7a538179d1cc8ced168eec9d5625df28a62db37b4ed65e"
+    },
+    {
+      "path": "VEBL_V84_ManualPrecision_Test.json",
+      "sizeBytes": 2206,
+      "sha256": "e014b874eb8ee2c45a98c12767c6239f45667196833a72d88377e524c852be91"
+    },
+    {
+      "path": "VEBL_V84_Package_Manifest.json",
+      "sizeBytes": 11895,
+      "sha256": "f4d04e96de9b48faca14ab5b6f60f8bfd1289aec20dff878487d25104def0e0d"
+    },
+    {
+      "path": "VEBL_V84_RealMP4_Parser_Validation.json",
+      "sizeBytes": 2229,
+      "sha256": "0ce080a9b891def699c8846e3a1495502a1e32c4fa85bc9c6f676dc7198bfddc"
+    },
+    {
+      "path": "VEBL_V84_Static_Validation.json",
+      "sizeBytes": 785,
+      "sha256": "59936974289253d13de2623271f93992a7fa44149292bcd43543558de59b4bc2"
+    },
+    {
+      "path": "VEBL_V84_検証結果.json",
+      "sizeBytes": 8090,
+      "sha256": "4254b24e1ef98ef6880e6713fcd00f8b31fee54be42856f7ea3b49ce450e5897"
+    },
+    {
+      "path": "VEBL_V85_Static_Validation.json",
+      "sizeBytes": 670,
+      "sha256": "ca60bef8be9bdb2a46d2833ffe346b1d5f570fc777b86ad17a636050ebca4dac"
+    },
+    {
+      "path": "VEBL_V85_SyncCalibration_Test.cjs",
+      "sizeBytes": 5900,
+      "sha256": "a21568558f3e723e81d20a214aaad8989bccd0fa27b3ba11391ff9f8c25d9eae"
+    },
+    {
+      "path": "VEBL_V85_SyncCalibration_Test.json",
+      "sizeBytes": 1232,
+      "sha256": "1f755c75cf2c48d19bf411a8003f59627319b952a5540f43844280016e0e3c32"
+    },
+    {
+      "path": "VEBL_V85_検証結果.json",
+      "sizeBytes": 1719,
+      "sha256": "0442f0ee6cfc51edc12b95b717c3ef3939bd26e92c27939fef30a3ad04dd111d"
+    },
+    {
+      "path": "index.html",
+      "sizeBytes": 1482678,
+      "sha256": "c836df0c38e352b4bdef9c09faa9380ceb55b628af70cb63480df6968bd61d79"
+    },
+    {
+      "path": "実装記録_V76.md",
+      "sizeBytes": 4820,
+      "sha256": "aeeb8fd6ab66706b648a1805cbe396c14e2a461942667e124501ec1e6f3649b5"
+    },
+    {
+      "path": "実装記録_V77.md",
+      "sizeBytes": 4190,
+      "sha256": "88a6d41d2b99815869b3970da9cf7559d78339ab7cf5409bdfe266b2572b9d28"
+    },
+    {
+      "path": "実装記録_V78.md",
+      "sizeBytes": 3975,
+      "sha256": "8539ee2846a87424cd4a5d2847bd647444d02dcd166c1af941c68814c9461765"
+    },
+    {
+      "path": "実装記録_V79.md",
+      "sizeBytes": 4283,
+      "sha256": "02ed54e56c2af4ce04f97c673b0b381bf2342584e19b312fbc66bffca4c935b7"
+    },
+    {
+      "path": "実装記録_V80.md",
+      "sizeBytes": 2780,
+      "sha256": "431f0e5cc90168f700f6283ff39525d7c03af91e5e7d5e90faa90bac643fa818"
+    },
+    {
+      "path": "実装記録_V81.md",
+      "sizeBytes": 5034,
+      "sha256": "47cda95f19e117686877ac0df7dbdb6cbc54be65460e618bcff04546dfbead92"
+    },
+    {
+      "path": "実装記録_V82.md",
+      "sizeBytes": 7006,
+      "sha256": "b4b1c6d979cb5631d22c0ae646a73ea244cbc07ee1bc6b9ad5d9a66631acb667"
+    },
+    {
+      "path": "実装記録_V83.md",
+      "sizeBytes": 3792,
+      "sha256": "ae2ab163923b60310d1bc5eb41c1e7def2ae9f3839de536f068586a498c87215"
+    },
+    {
+      "path": "実装記録_V84.md",
+      "sizeBytes": 3983,
+      "sha256": "d8e2af00575507fc91796992649e3d839f1da5341a900f0836f324141f4f57d3"
+    },
+    {
+      "path": "実装記録_V85.md",
+      "sizeBytes": 3739,
+      "sha256": "13704789593766bd9a04f7c3c6969fd46300434735ce3e50d896574bb9806ffa"
+    },
+    {
+      "path": "改善ロードマップ_V76.md",
+      "sizeBytes": 2108,
+      "sha256": "fbc8866aa941af8901e44daa191ddc3af32a8987e6399cddd8f2cc2fde8e9c3a"
+    },
+    {
+      "path": "改善ロードマップ_V78.md",
+      "sizeBytes": 2636,
+      "sha256": "7027a0cf87990a7e99ee108db5094bf8e4edbb90412da59724ec1f0a3b36f8fb"
+    },
+    {
+      "path": "改善ロードマップ_V79.md",
+      "sizeBytes": 2113,
+      "sha256": "1718feead60f9d846c794ff1b2b2639d0f2b3fb614dd347c461d4ee949ca960f"
+    },
+    {
+      "path": "改善ロードマップ_V80.md",
+      "sizeBytes": 2369,
+      "sha256": "7be3e595a4aeb509fd09e8c236bc47523108860a531d42403d6743df2dde8dea"
+    },
+    {
+      "path": "改善ロードマップ_V81.md",
+      "sizeBytes": 2232,
+      "sha256": "56b446012a35657168e0c33e230ef7b98e0f23bba5f54ac4483b59c960203391"
+    },
+    {
+      "path": "改善ロードマップ_V82.md",
+      "sizeBytes": 3880,
+      "sha256": "5cdad370392c6e1a3536c5c09d7f9627ffdc820e245e04eaf1f9fd58fd05c406"
+    },
+    {
+      "path": "改善ロードマップ_V83.md",
+      "sizeBytes": 1799,
+      "sha256": "19c1fd46f12273b689fa1ac793f57182b66787a53d00657a159f00063b2ddbd7"
+    },
+    {
+      "path": "改善ロードマップ_V84.md",
+      "sizeBytes": 2306,
+      "sha256": "8374813b73e2ae5ee847d49352e59faf7d850e64dce68211ef11c06225e62e33"
+    },
+    {
+      "path": "改善ロードマップ_V85.md",
+      "sizeBytes": 1895,
+      "sha256": "883388a1a5758c9f003c96c2b95c6c47be741a87ebe918bf34093b2652fe30d9"
+    }
+  ],
+  "manifestNote": "The manifest and archive-verification JSON are excluded from this file list."
+}

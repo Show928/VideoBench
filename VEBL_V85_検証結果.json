@@ -1,0 +1,54 @@
+{
+  "schema": "VEBL-V85-Validation-1.0",
+  "version": "V85",
+  "status": "PASS_WITH_ENVIRONMENT_LIMITATIONS",
+  "tests": {
+    "syncCalibration": {
+      "passed": 9,
+      "failed": 0
+    },
+    "v84ManualPrecisionRegression": {
+      "passed": 15,
+      "failed": 0
+    },
+    "v83LoadButtonRegression": {
+      "passed": 6,
+      "failed": 0
+    }
+  },
+  "static": {
+    "javascriptInlineBlocks": 27,
+    "javascriptErrors": 0,
+    "cssBlocks": 18,
+    "cssErrors": 0,
+    "htmlIds": 883,
+    "duplicateIds": 0,
+    "htmlSha256": "c836df0c38e352b4bdef9c09faa9380ceb55b628af70cb63480df6968bd61d79",
+    "htmlBytes": 1482678
+  },
+  "syncCalibration": {
+    "anchorCountExpected": 5,
+    "searchWindowSeconds": [
+      -0.5,
+      0.5
+    ],
+    "searchStepSeconds": 0.03333333333333333,
+    "minimumInliers": 4,
+    "minimumAnchorSpanSeconds": 30,
+    "driftPolicy": "reject constant-offset correction when Theil-Sen drift span exceeds adaptive threshold",
+    "outputTimeSource": "HTMLVideoElement.requestVideoFrameCallback.mediaTime",
+    "adaptiveDriftThreshold": "max(12 ms, 0.8 * median output frame interval + 2 ms)",
+    "adaptiveResidualThreshold": "max(8 ms, 0.55 * median output frame interval)"
+  },
+  "easyCompatibility": {
+    "measureFunctionUnchanged": true,
+    "samplePlanAlgorithmUnchanged": true,
+    "sampleCount": 256
+  },
+  "limitations": [
+    "Actual browser rVFC/Canvas E2E not performed in this environment.",
+    "HTTPS Manual × Overall video synchronization test not performed.",
+    "Canva/Clipchamp output validation not performed.",
+    "This update improves synchronization calibration and its diagnostics; it does not change pixel metrics or prove perceptual-quality accuracy."
+  ]
+}

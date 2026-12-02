@@ -1,0 +1,47 @@
+{
+  "schema": "VEBL-V85-SyncCalibration-Test-1.0",
+  "version": "V85",
+  "status": "PASS",
+  "passed": 9,
+  "failed": 0,
+  "tests": [
+    {
+      "name": "constant offset with 24fps quantization is accepted",
+      "passed": true
+    },
+    {
+      "name": "manual trim is added to the calibrated offset",
+      "passed": true
+    },
+    {
+      "name": "one visually mismatched anchor is treated as an outlier",
+      "passed": true
+    },
+    {
+      "name": "large monotonic time drift disables constant-offset correction",
+      "passed": true
+    },
+    {
+      "name": "insufficient anchors do not apply synchronization",
+      "passed": true
+    },
+    {
+      "name": "low visual similarity does not apply synchronization",
+      "passed": true
+    },
+    {
+      "name": "large unexplained anchor residual rejects sync despite enough inliers",
+      "passed": true
+    },
+    {
+      "name": "Manual UI exposes auto/manual calibration, correct offset label target, and V85 report metadata",
+      "passed": true
+    },
+    {
+      "name": "full anchor search returns bounded audit rows and a conservative decision",
+      "passed": true,
+      "status": "aligned",
+      "estimatedOffsetMs": 116.66666666665833
+    }
+  ]
+}

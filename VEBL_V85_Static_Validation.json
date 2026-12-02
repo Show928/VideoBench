@@ -1,0 +1,30 @@
+{
+  "schema": "VEBL-V85-Static-Validation-1.0",
+  "version": "V85",
+  "status": "PASS",
+  "htmlBytes": 1482678,
+  "htmlSha256": "c836df0c38e352b4bdef9c09faa9380ceb55b628af70cb63480df6968bd61d79",
+  "javascript": {
+    "inlineBlocks": 27,
+    "syntaxErrors": [],
+    "parser": "Node.js --check"
+  },
+  "css": {
+    "blocks": 18,
+    "parseErrors": [],
+    "parser": "tinycss2"
+  },
+  "htmlIds": {
+    "count": 883,
+    "duplicates": []
+  },
+  "reportVersion": {
+    "schemaPresent": true,
+    "toolVersion85": true
+  },
+  "easyCompatibility": {
+    "existingMeasureFunctionPreserved": true,
+    "existing256SamplePlanPreserved": true,
+    "easyOverallSamples": 256
+  }
+}
