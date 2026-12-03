@@ -1,0 +1,91 @@
+{
+  "schema": "VEBL-V94-Test-Summary-1.0",
+  "status": "PASS",
+  "passed": 181,
+  "total": 181,
+  "suites": [
+    {
+      "suite": "Full App Chromium runtime",
+      "passed": 33,
+      "total": 33
+    },
+    {
+      "suite": "Video-load regression",
+      "passed": 9,
+      "total": 9
+    },
+    {
+      "suite": "IndexedDB transaction fault injection",
+      "passed": 8,
+      "total": 8
+    },
+    {
+      "suite": "V91 Native Signal / Easy score",
+      "passed": 16,
+      "total": 16
+    },
+    {
+      "suite": "V88 External Metric audit",
+      "passed": 19,
+      "total": 19
+    },
+    {
+      "suite": "V88 API assertions",
+      "passed": 4,
+      "total": 4
+    },
+    {
+      "suite": "V88 Import Gate",
+      "passed": 7,
+      "total": 7
+    },
+    {
+      "suite": "V89 Manifest integration",
+      "passed": 11,
+      "total": 11
+    },
+    {
+      "suite": "V89/V90 Python runner + native metrics",
+      "passed": 38,
+      "total": 38
+    },
+    {
+      "suite": "V90 Browser runtime",
+      "passed": 8,
+      "total": 8
+    },
+    {
+      "suite": "V94 HDR10 generator",
+      "passed": 10,
+      "total": 10
+    },
+    {
+      "suite": "V94 HDR10 UI / ZIP runtime",
+      "passed": 8,
+      "total": 8
+    },
+    {
+      "suite": "V94 HDR10 FFmpeg command execution / FFprobe",
+      "passed": 10,
+      "total": 10
+    }
+  ],
+  "static": {
+    "javascriptBlocks": 31,
+    "javascriptSyntaxErrors": 0,
+    "cssBlocks": 20,
+    "cssParseErrors": 0,
+    "htmlIds": 895,
+    "duplicateIds": 0,
+    "fullAppPageErrors": 0,
+    "fullAppConsoleErrors": 0
+  },
+  "hdr10ProductionIntegration": "PASS",
+  "limitations": [
+    "HTTPS navigation and persistent IndexedDB across browser restart remain unverified because the execution environment blocks browser navigation.",
+    "The 110-second 1920x1080 master MP4 is not present; full master E2E and real-video Manual x Custom calibration remain pending.",
+    "libvmaf filter is unavailable; VMAF, float_ms_ssim and CAMBI real measurements were not performed.",
+    "Real Canva / Clipchamp export comparison has not been performed.",
+    "GitHub Pages HTTPS deployment E2E, persistent IndexedDB across browser restarts, and real master-video end-to-end calibration remain pending."
+  ]
+}

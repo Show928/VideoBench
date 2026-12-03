@@ -1,54 +1,52 @@
-# Video Export Benchmark Lab (VEBL) — V85
+# Video Export Benchmark Lab V94
 
-GitHub Pages公開用パッケージです。ZIPを展開し、**展開直下のファイル一式をGitHubリポジトリの公開ルートへ配置**してください。`index.html`と`VEBL_Universal_Test_Master_1080p30_SDR_v2.mp4`は同じ階層に置きます。
+V94は、V93までの測定・診断・プロジェクト保存機能を維持し、測定画面のナビゲーションを補修するとともに、HDR10 / PQ / BT.2020の専用10-bit基準素材を生成する機能を追加したビルドです。
 
-## V85：マニュアル同期校正
+## 配置
 
-- Manual × Overallに複数アンカーによる自動同期校正を追加。初期設定は自動校正。
-- 自動校正値に対するユーザー微調整と、完全手動オフセットを選択可能。
-- 出力動画の実際の提示`mediaTime`を基準に、アンカー別オフセットを算出。
-- 出力側の実フレーム間隔を推定し、24fpsなどのフレーム量子化を考慮。
-- アンカーごとの残差を用いて、一定オフセットと時間ドリフトを区別。
-- ドリフト・アンカー不足・視覚一致不足・残差超過では自動補正を停止。ユーザー指定オフセットを維持し、判定理由を記録。
-- レポートにオフセット、ドリフトppm、全区間ドリフト幅、p95残差、アンカー別IN/OUT・残差を保存。
-- V84の512 / 1,024サンプル・AVC PTSフレーム取得、V83の動画選択修正、Easy × Overallの256サンプルを維持。
+- `index.html` と関連ファイルをHTTPSで配信してください。GitHub Pages等の静的ホスティングに対応します。
+- `VEBL_Universal_Test_Master_1080p30_SDR_v2.mp4` は既存リポジトリのルートに配置してください。原本は現作業環境にないため、このパッケージには含めていません。
+- `file://` や不透明オリジンではIndexedDBが使用できない場合があります。プロジェクト保存を継続利用する場合はHTTPS配信を推奨します。
 
-## 適用範囲と制約
+## V94の追加・修正
 
-- 自動同期校正は、内蔵マスターのSHA-256・サイズ・尺が一致したManual × Overallでのみ実行。
-- 探索範囲は各アンカー±0.5秒。これを超えるずれは手動オフセットを使用。
-- 現在の視覚アンカーは内蔵マスターの動きシーン用。別の基準動画へ汎用化したものではありません。
-- 速度差、VFR、区間編集をワープ補正しません。検出時は固定オフセット自動補正を停止します。
-- 画素評価はCanvas RGB 8bitのまま。標準SSIM/MS-SSIM・RAW YUV/GBRはまだ追加していません。
+- 測定画面に「書き出し比較・採点」と「基準素材ライブラリ」の切り替えナビゲーションを追加。V93で欠落していた素材ライブラリへの導線を修復しました。
+- HDR素材ライブラリに「HDR10 PQ / BT.2020・10-bit基準素材ZIPを作成」を追加しました。
+- 既定出力は960×540、30 fps、30フレーム（1秒）、`yuv420p10le`。ST 2084 PQ、BT.2020非定輝度行列、limited rangeの10-bitコード値を直接合成します。Canvasや8-bit中間画像は使用しません。
+- 生成ZIPにはRAW YUV、SHA-256付きマニフェスト、HEVC Main10用FFmpegコマンド、READMEを含みます。
+- ZIP生成、CRC-32、SHA-256、ダウンロードをV94側に内包し、旧スクリプトのローカル関数スコープに依存しない構成にしました。
+- Easy採点式と既存のV93測定・診断・保存処理は変更していません。
 
-## 実装・検証ファイル
+## HDR10素材のエンコード
 
-- `実装記録_V85.md`
-- `改善ロードマップ_V85.md`
-- `VEBL_V85_検証結果.json`
-- `VEBL_V85_SyncCalibration_Test.cjs` / `.json`
-- `VEBL_V85_Static_Validation.json`
-- `VEBL_V84_ManualPrecision_Test.cjs` / `.json`
-- `VEBL_V83_LoadButton_Regression_Test.cjs` / `.json`
-- `VEBL_V84_24fps_AVC_Test_Fixture.mp4`
+生成されるRAWはコンテナメタデータを持ちません。ZIP内の`FFMPEG_HEVC_MAIN10_COMMAND.txt`を使って、`libx265`対応FFmpegでHEVC Main10 MP4へエンコードしてください。エンコード済み標準素材について、960×540・30フレーム、10-bit、BT.2020、PQ、limited range、Mastering DisplayおよびContent Light LevelメタデータをFFprobeで確認済みです。
 
-## テスト再実行
+ZIP内のRAW配置は`VEBL_HDR10/source/`で、付属FFmpegコマンドはこの相対パスを参照します。
 
-Node.js 22以降で展開したディレクトリから実行します。
+このHDR素材はエンコーダー／信号経路の確認用テストチャートです。校正済みマスタリング基準やディスプレイ測定器の代わりではありません。また、VEBLの通常のSDR Canvas解析がPQ/HLG素材を自動でSDRへトーンマッピングする機能ではありません。未対応の伝達特性・フィールド形式は、誤った数値を出さないよう明示的に拒否します。
+
+## 回帰テスト環境
+
+Node.js 22、Python 3、Playwright / Chromium、FFmpeg / FFprobeを使用しました。V94時点の回帰・統合集計は181 / 181 PASSです（HDR10生成10/10、UI/ZIP 8/8、付属FFmpeg実行・FFprobe確認10/10を含む）。内訳・条件は`VEBL_V94_Test_Summary.json`と`VEBL_V94_検証結果.json`を参照してください。
 
 ```bash
-node VEBL_V85_SyncCalibration_Test.cjs
-node VEBL_V84_ManualPrecision_Test.cjs
-node VEBL_V83_LoadButton_Regression_Test.cjs
+node VEBL_V94_HDR10_Generator_Test.cjs
+python VEBL_V94_HDR10_UI_Runtime_Test.py
+python VEBL_V94_FullApp_Runtime_Test.py
+python VEBL_V94_VideoLoad_Regression_Test.py
+node VEBL_V94_IndexedDB_Transaction_Regression_Test.cjs
+node VEBL_V91_NativeSignal_Regression_Test.cjs
+node VEBL_V88_ExternalMetric_Regression_Test.cjs
+node VEBL_V88_ImportGate_Regression_Test.cjs
+node VEBL_V89_Manifest_Integration_Test.cjs
+python -m unittest VEBL_V89_Run_Libvmaf_Test.py VEBL_V89_Runner_Integration_Test.py VEBL_V90_NativeMetrics_Test.py -v
+python VEBL_V90_Browser_Runtime_Test.py
 ```
 
-V85同期校正テスト9/9、V84 Manual回帰15/15、V83読み込みボタン回帰6/6 PASS。JavaScript 27ブロック、CSS 18ブロック、HTML ID重複なし。
+## まだ必要な外部確認・入力
 
-**実ブラウザーのrVFC/Canvas E2E・HTTPSの実動画同期校正・Canva/Clipchamp実出力は未実施です。** 合成テストはロジックの安全性を確認するもので、実動画の知覚精度向上を証明するものではありません。
-
-## GitHub Pagesへの配置
-
-1. ZIPを展開。
-2. 展開直下の全ファイルを`Show928/VideoBench`の公開ルートへ配置。
-3. GitHub Settings → Pagesで公開branchと`/(root)`を確認。
-4. HTTPS公開URLからManual × Overallを実行し、同期校正結果と残差を検証。
+- 公開HTTPSオリジンでの実ナビゲーション、IndexedDBの保存・再読み込み・ブラウザー再起動後の永続性、および複数タブ間のversionchange/blocked実動作は未確認です。現作業環境ではChromiumのナビゲーションが管理者ポリシーでブロックされました。
+- 110秒・1920×1080の基準マスターMP4原本が作業環境にないため、実マスターを使った全機能E2EおよびManual × Customの実動画較正は未完了です。必要ファイル名・サイズ・SHA-256は`MASTER_VIDEO_REQUIRED.txt`に記載されています。
+- 現環境のFFmpegには`libvmaf`フィルターがありません。VMAF、float_ms_ssim、CAMBIの実測は行っていません。VEBL側は外部JSONの取込・監査に対応します。
+- Canva / Clipchamp等の実書き出し動画を用いた外部比較は未実施です。
+- GitHub PagesのHTTPS公開先で、IndexedDB永続性と実マスター動画を使ったE2Eを確認してください。現環境ではこれらの外部確認は未完了です。

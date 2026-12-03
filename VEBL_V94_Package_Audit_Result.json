@@ -1,0 +1,21 @@
+{
+  "schema": "VEBL-V94-Package-Audit-1.2",
+  "status": "PASS",
+  "zipBytes": 966269,
+  "zipSha256": "7080ab3c0481309dec6148cf4b0f128381e5df4c19eab5d231f986405c410048",
+  "entries": 152,
+  "manifestPayloadFiles": 151,
+  "crc": "PASS",
+  "manifestHashes": "PASS",
+  "missingMembers": [],
+  "extraMembers": [],
+  "hashMismatches": [],
+  "masterMp4Included": false,
+  "requiredMasterPresent": false,
+  "targetRepositoryMasterAsset": {
+    "path": "VEBL_Universal_Test_Master_1080p30_SDR_v2.mp4",
+    "preserved": true,
+    "source": "existing Show928/VideoBench main root"
+  },
+  "masterMp4Status": "NOT_INCLUDED_IN_ZIP_EXISTING_TARGET_ASSET_PRESERVED"
+}

@@ -1,0 +1,43 @@
+{
+  "schema": "VEBL-V94-HDR10-FFmpeg-Command-Execution-1.0",
+  "status": "PASS",
+  "testProfile": {
+    "width": 128,
+    "height": 72,
+    "fps": 1,
+    "frameCount": 2,
+    "purpose": "Small runtime fixture verifying the generated path and FFmpeg metadata command; not the default 960x540 production profile."
+  },
+  "encoded": {
+    "codec_name": "hevc",
+    "profile": "Main 10",
+    "pix_fmt": "yuv420p10le",
+    "width": 128,
+    "height": 72,
+    "color_range": "tv",
+    "color_space": "bt2020nc",
+    "color_transfer": "smpte2084",
+    "color_primaries": "bt2020",
+    "chroma_location": "center",
+    "nb_read_frames": "2"
+  },
+  "frameSideDataTypes": [
+    "H.26[45] User Data Unregistered SEI message",
+    "Mastering display metadata",
+    "Content light level metadata"
+  ],
+  "checks": {
+    "command input path matches ZIP source directory": true,
+    "ffmpeg command executed successfully": true,
+    "HEVC codec": true,
+    "HEVC Main 10 profile": true,
+    "10-bit 4:2:0 pixel format": true,
+    "128x72 output dimensions": true,
+    "limited color range": true,
+    "BT.2020 non-constant matrix": true,
+    "SMPTE ST 2084 PQ transfer and BT.2020 primaries": true,
+    "two decoded frames plus HDR10 metadata": true
+  },
+  "passed": 10,
+  "total": 10
+}

@@ -1,0 +1,96 @@
+{
+  "schema": "VEBL-V94-Verification-Report-1.0",
+  "overallStatus": "PASS_WITH_EXTERNAL_VERIFICATION_PENDING",
+  "regression": {
+    "passed": 171,
+    "total": 171
+  },
+  "staticValidation": {
+    "schema": "VEBL-V94-Static-Validation-1.0",
+    "htmlBytes": 1584362,
+    "javascriptBlocks": 31,
+    "javascriptSyntaxErrors": [],
+    "cssBlocks": 20,
+    "cssParseErrors": [],
+    "staticHtmlIds": 895,
+    "uniqueStaticHtmlIds": 895,
+    "duplicateStaticHtmlIds": [],
+    "result": "PASS"
+  },
+  "hdr10ProductionIntegration": {
+    "schema": "VEBL-V94-HDR10-Production-Integration-1.0",
+    "status": "PASS",
+    "source": {
+      "width": 960,
+      "height": 540,
+      "fps": 30,
+      "frames": 30,
+      "pixelFormat": "yuv420p10le",
+      "rawBytes": 46656000,
+      "sha256": "311b8650ff1614a77f940c7d897a1dcaa3aa6484afa3ebc7bfc0f88417204f95"
+    },
+    "encoded": {
+      "codec_name": "hevc",
+      "profile": "Main 10",
+      "pix_fmt": "yuv420p10le",
+      "width": 960,
+      "height": 540,
+      "color_range": "tv",
+      "color_space": "bt2020nc",
+      "color_transfer": "smpte2084",
+      "color_primaries": "bt2020",
+      "nb_read_frames": "30"
+    },
+    "frameSideDataTypes": [
+      "Content light level metadata",
+      "H.26[45] User Data Unregistered SEI message",
+      "Mastering display metadata"
+    ],
+    "checks": {
+      "HEVC Main 10": true,
+      "10-bit 4:2:0": true,
+      "960x540 output": true,
+      "BT.2020 primaries": true,
+      "PQ transfer": true,
+      "BT.2020 matrix": true,
+      "limited range": true,
+      "30 decoded frames": true,
+      "Mastering Display metadata": true,
+      "Content Light Level metadata": true
+    }
+  },
+  "outstandingItems": [
+    "HTTPS navigation and persistent IndexedDB across browser restart remain unverified because the execution environment blocks browser navigation.",
+    "The 110-second 1920x1080 master MP4 is not present; full master E2E and real-video Manual x Custom calibration remain pending.",
+    "libvmaf filter is unavailable; VMAF, float_ms_ssim and CAMBI real measurements were not performed.",
+    "Real Canva / Clipchamp export comparison has not been performed."
+  ],
+  "hdr10CommandExecution": {
+    "status": "PASS",
+    "passed": 10,
+    "total": 10,
+    "profile": {
+      "width": 128,
+      "height": 72,
+      "fps": 1,
+      "frames": 2,
+      "codec": "hevc",
+      "profile": "Main 10",
+      "pixelFormat": "yuv420p10le"
+    },
+    "ffprobe": {
+      "colorRange": "tv",
+      "colorSpace": "bt2020nc",
+      "colorTransfer": "smpte2084",
+      "colorPrimaries": "bt2020",
+      "masteringDisplayMetadata": true,
+      "contentLightLevelMetadata": true
+    },
+    "note": "Small two-frame fixture validates the generated command path and HDR metadata; it is not the default 960x540 production profile."
+  },
+  "aggregateTests": {
+    "passed": 181,
+    "total": 181,
+    "status": "PASS"
+  }
+}
