@@ -12445,13 +12445,14 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
   const grid=compare.querySelector(':scope > .grid2');
   const sourceCard=grid?.children?.[0],exportCard=grid?.children?.[1];
   const sourceBox=$('sourceFile')?.closest('.filebox');
-  const masterButton=$('veblSelectUniversalMaster'),masterStatus=$('veblMasterStatus');
+  const masterButton=$('veblSelectUniversalMaster'),masterStatus=$('veblMasterStatus'),diagnosticsButton=$('veblDownloadLoadDiagnostics');
   if(sourceCard&&sourceBox&&masterButton){
    const h=sourceCard.querySelector('h2');if(h)h.textContent='01 / 基準動画';
    const sub=sourceCard.querySelector(':scope > .sub');if(sub)sub.textContent='標準16シーンの評価には、VEBL万能チェックマスターを使用します。';
    const label=sourceBox.querySelector('b');if(label)label.textContent='基準動画（VEBL万能チェックマスター）';
    masterButton.textContent='基準動画を選択';masterButton.className='primary vebl-reference-picker';masterButton.setAttribute('aria-label','VEBL万能チェック基準動画を選択');
    sourceBox.append(masterButton);
+   if(diagnosticsButton){diagnosticsButton.textContent='読み込み診断ログを保存';diagnosticsButton.title='基準動画の読み込み診断JSONを端末に保存します。外部送信はしません。';diagnosticsButton.style.minHeight='38px';diagnosticsButton.style.marginTop='8px';sourceBox.append(diagnosticsButton);}
    if(masterStatus){masterStatus.textContent=masterStatus.textContent||'VEBL基準動画を確認しています…';sourceBox.append(masterStatus);}
    if(!sourceBox.querySelector('.vebl-reference-help')){const help=document.createElement('small');help.className='vebl-reference-help';help.textContent='付属のVEBL万能チェックマスター（MP4）を選択してください。ファイルの検証後、動画情報を表示します。';sourceBox.append(help);}
   }
