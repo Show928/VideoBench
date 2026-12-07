@@ -3983,8 +3983,27 @@ function invalidateMeasurementResult(message='入力動画が変更されまし�
  window.__veblUpdateMeasureStatus?.();
 }
 window.__veblInvalidateMeasurementResult=invalidateMeasurementResult;
+function isDecodedMediaReady(video){
+ try{
+  return !!(video&&video.isConnected&&video.readyState>=HTMLMediaElement.HAVE_CURRENT_DATA&&video.videoWidth>0&&video.videoHeight>0&&Number.isFinite(video.duration)&&video.duration>0&&!video.error);
+ }catch(_){return false;}
+}
+function getVideoLoadReadiness(){
+ const loadGate=window.__veblVideoLoadGate;
+ const sourceElementReady=isDecodedMediaReady(srcVideo);
+ const exportElementReady=isDecodedMediaReady(outVideo);
+ const sourceReady=!!loadGate&&loadGate.source==='ready'&&sourceElementReady;
+ const exportReady=!!loadGate&&loadGate.export==='ready'&&exportElementReady;
+ let reason='';
+ if(!loadGate)reason='動画の読み込み状態を確認できません。ページを再読み込みしてください。';
+ else if(loadGate.source!=='ready')reason=loadGate.source==='error'?'基準動画の読み込みに失敗しています。再読み込みまたは再選択してください。':'基準動画の読み込み完了を待っています。';
+ else if(!sourceElementReady)reason='基準動画のデコード済みフレームを確認できません。再読み込みしてください。';
+ else if(loadGate.export!=='ready')reason=loadGate.export==='error'?'書き出し動画の読み込みに失敗しています。再選択してください。':'書き出し動画の読み込み完了を待っています。';
+ else if(!exportElementReady)reason='書き出し動画のデコード済みフレームを確認できません。再選択してください。';
+ return{sourceReady,exportReady,bothReady:sourceReady&&exportReady,reason,loadGate:loadGate?{...loadGate}:null,media:{source:{readyState:srcVideo?.readyState??0,width:srcVideo?.videoWidth??0,height:srcVideo?.videoHeight??0,duration:Number.isFinite(srcVideo?.duration)?srcVideo.duration:null},export:{readyState:outVideo?.readyState??0,width:outVideo?.videoWidth??0,height:outVideo?.videoHeight??0,duration:Number.isFinite(outVideo?.duration)?outVideo.duration:null}}};
+}
 function updateAnalyze(){
- const hasFiles=!!(state.sourceFile&&state.exportFile&&!state.busy);const loadGate=window.__veblVideoLoadGate;const bothLoadsReady=!loadGate||(loadGate.source==='ready'&&loadGate.export==='ready');let allowed=hasFiles&&bothLoadsReady,reason='';
+ const hasFiles=!!(state.sourceFile&&state.exportFile&&!state.busy);const videoReadiness=getVideoLoadReadiness();const loadGate=window.__veblVideoLoadGate;const bothLoadsReady=videoReadiness.bothReady;let allowed=hasFiles&&bothLoadsReady,reason='';
  let cfg=window.__veblCaptureLegacyMeasurementSettings?.()||window.__veblGetMeasurementSettingsSnapshot?.()||{analysisMode:$('analysisMode')?.value||'standard',startTime:$('startTime')?.value===''?null:Number($('startTime')?.value),endTime:$('endTime')?.value===''?null:Number($('endTime')?.value),offsetMs:Number($('offset')?.value||0),customTests:{pixel:!!document.querySelector('[data-custom-test="pixel"]')?.checked}};
  const mode=window.__veblGetModeSnapshot?.()||{mode:'easy',scope:'overall'};
  const easyOverallRequested=mode.mode==='easy'&&mode.scope==='overall';
@@ -4003,8 +4022,8 @@ function updateAnalyze(){
  const settingsValidation=window.__veblValidateMeasurementSettings?.()||{ok:true,issues:[]};
  if(!settingsValidation.ok){allowed=false;reason=settingsValidation.issues?.[0]?.message||'解析設定を確認してください。';}
  if(mode.scope==='custom'&&!cfg.customTests?.pixel){allowed=false;reason='カスタム検査で画素・構造忠実度が選択されていません。外部・詳細検査は専用パネルから実行してください。';}
- if(!bothLoadsReady){allowed=false;reason=loadGate?.source!=='ready'?'基準動画の読み込み完了を待っています。':'比較動画の読み込み完了を待っています。';}
- const gate={hasFiles,allowed,reason,bothLoadsReady,loadGate:loadGate?{...loadGate}:null};window.__veblGetMeasureGateState=()=>({...gate,loadGate:gate.loadGate?{...gate.loadGate}:null});window.__veblSetMeasurementReadiness?.(gate);
+ if(!bothLoadsReady){allowed=false;reason=videoReadiness.reason||'基準動画と書き出し動画の読み込み完了を待っています。';}
+ const gate={hasFiles,allowed,reason,bothLoadsReady,loadGate:loadGate?{...loadGate}:null,mediaReadiness:videoReadiness.media};window.__veblGetMeasureGateState=()=>({...gate,loadGate:gate.loadGate?{...gate.loadGate}:null});window.__veblSetMeasurementReadiness?.(gate);
  const reportCurrent=!!(state.lastReport&&state.lastRunSourceFile===state.sourceFile&&state.lastRunExportFile===state.exportFile);
  if(!state.busy&&reason)setAnalysis(reason,0);else if(!state.busy&&reportCurrent)setAnalysis('分析完了。結果一式の出力ができます。分析履歴には自動記録されます。',100);else if(!state.busy&&allowed)setAnalysis('条件を確認しました。分析を開始できます。',0);else if(!state.busy&&!hasFiles)setAnalysis('内蔵の万能チェック動画を基準に使用します。書き出し動画を選択してください。',0);
 }window.__veblUpdateAnalyze=updateAnalyze;
@@ -4522,6 +4541,13 @@ function v64DownloadContinuousCsv(){const r=state.lastReport?.continuousTemporal
 window.__veblDownloadContinuousCsv=v64DownloadContinuousCsv;
 
 async function runMeasurement(){
+ if(state.busy)return;
+ updateAnalyze();
+ const gateAtStart=window.__veblGetMeasureGateState?.();
+ if(!gateAtStart||gateAtStart.allowed!==true||gateAtStart.bothLoadsReady!==true){
+  setAnalysis(gateAtStart?.reason||'基準動画と書き出し動画の読み込み完了を確認できません。',0);
+  return;
+ }
  const settingsApi=window.VEBL?.engine?.settings;if(!settingsApi){setAnalysis('解析設定モデルが初期化されていません。ページを再読み込みしてください。',0);return;}let settingsSnapshot;
  try{settingsSnapshot=settingsApi.captureLegacy()||settingsApi.snapshot();if(!settingsSnapshot)throw new Error('解析設定を取得できません。');}catch(error){setAnalysis(error.message||'解析設定を確認してください。',0);return;}
  const settingsValidation=settingsApi?.validate?.()||{ok:true,issues:[]};if(!settingsValidation.ok){setAnalysis(settingsValidation.issues?.[0]?.message||'解析設定を確認してください。',0);return;}
@@ -7033,8 +7059,9 @@ Object.defineProperty(window, 'v12Queue', {configurable:true, get:()=>v12Queue, 
  });
  const actions=Object.freeze({
   startMeasurement:()=>{
+   optional('__veblUpdateAnalyze');
    const gate=optional('__veblGetMeasureGateState');
-   if(!gate||gate.allowed!==true)throw new Error(gate?.reason||'Measurement is not ready.');
+   if(!gate||gate.allowed!==true||gate.bothLoadsReady!==true)throw new Error(gate?.reason||'両方の動画の読み込み・デコードが完了していません。');
    const standalone=window.VEBL?.standaloneMeasurementUI;
    if(standalone?.isEnabled?.())return standalone.start();
    return call('__veblStartMeasurement');
@@ -13793,7 +13820,9 @@ function install(){
  async function start(){
   if(active)throw new Error('新測定エンジンはすでに実行中です。');
   const files=root.engine.inputs.files();if(!files?.reference||!files?.export)throw new Error('基準動画と書き出し動画を選択してください。');
-  const gate=root.engine.readiness.get();if(gate&&gate.allowed===false)throw new Error(gate.reason||'測定準備ができていません。');
+  root.engine.readiness.refresh();
+  const gate=root.engine.readiness.get();
+  if(!gate||gate.allowed!==true||gate.bothLoadsReady!==true)throw new Error(gate?.reason||'基準動画と書き出し動画の読み込み・デコードが完了していません。');
   const mode=root.engine.workflow.getMode();
   const settings=root.engine.settings.captureLegacy()||root.measurementContract.defaults();
   const customSnapshot=window.__veblGetCustomSamplingSnapshot?.();
