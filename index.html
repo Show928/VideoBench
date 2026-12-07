@@ -4047,7 +4047,9 @@ const v68VideoLoadGeneration={source:0,export:0},v68PendingVideoLoad={source:nul
   const phase=detail.phase||'loading';window.__veblVideoLoadGate[which]=phase;
   window.dispatchEvent(new CustomEvent('vebl:video-load-progress',{detail:{which,...detail,at:Date.now()}}));
  };
- function v82RecordLoadEvent(entry){const row={at:new Date().toISOString(),...entry};v82LoadDiagnostics.events.push(row);if(v82LoadDiagnostics.events.length>100)v82LoadDiagnostics.events.shift();if(entry.role)v82LoadDiagnostics.lastByRole[entry.role]=row;return row;}
+ function v82RecordLoadEvent(entry){const row={at:new Date().toISOString(),...entry};v82LoadDiagnostics.events.push(row);if(v82LoadDiagnostics.events.length>200)v82LoadDiagnostics.events.shift();if(entry.role)v82LoadDiagnostics.lastByRole[entry.role]=row;return row;}
+ window.__veblRecordVideoLoadEvent=v82RecordLoadEvent;
+ v82RecordLoadEvent({role:'export',event:'export-diagnostics-ready',selected:false,phase:'awaiting-file-selection',loadGate:'idle'});
  function v82PrepareLoadFile(which,file){
   const fileName=String(file?.name||''),fileType=String(file?.type||''),normalizedType=fileType.trim().toLowerCase(),fileExtension=(fileName.match(/\.([^.]+)$/)?.[1]||'').toLowerCase();
   const genericMime=!normalizedType||['application/octet-stream','binary/octet-stream','application/x-octet-stream'].includes(normalizedType);
@@ -4135,24 +4137,29 @@ const v68VideoLoadGeneration={source:0,export:0},v68PendingVideoLoad={source:nul
     }
    }
    if(v68PendingVideoLoad[which]?.generation===generation)v68PendingVideoLoad[which]=null;
-   const code=lastError?.code||'UNKNOWN';window.__veblNotifyVideoLoad?.(which,{phase:'error',step:'failed',progress:100,message:'読み込み失敗',error:lastError?.message||String(lastError)});throw new Error(`動画の読み込みに失敗しました（${code} / ${lastError?.stage||'unknown'}）。${lastError?.message||'原因を特定できません。'}${lastError?.diagnostics?` [readyState=${lastError.diagnostics.readyState}, networkState=${lastError.diagnostics.networkState}, MediaError=${lastError.diagnostics.mediaErrorCode??'なし'}]`:''}`);
+   const code=lastError?.code||'UNKNOWN',failure=new Error(`動画の読み込みに失敗しました（${code} / ${lastError?.stage||'unknown'}）。${lastError?.message||'原因を特定できません。'}${lastError?.diagnostics?` [readyState=${lastError.diagnostics.readyState}, networkState=${lastError.diagnostics.networkState}, MediaError=${lastError.diagnostics.mediaErrorCode??'なし'}]`:''}`);failure.code=code;failure.stage=lastError?.stage||'unknown';failure.diagnostics=lastError?.diagnostics||null;window.__veblNotifyVideoLoad?.(which,{phase:'error',step:'failed',progress:100,message:'読み込み失敗',error:failure.message});throw failure;
   })();
  }
 let exportPickerGeneration=0;
 async function handleExportVideoSelection(file){
- if(!file)return null;
+ if(!file){window.__veblRecordVideoLoadEvent?.({role:'export',event:'file-selection-empty',phase:'no-file-selected'});return null;}
  const generation=++exportPickerGeneration;
+ const fileInfo={fileName:String(file.name||''),fileSize:Number(file.size)||0,fileType:String(file.type||''),lastModified:Number.isFinite(file.lastModified)?file.lastModified:null,fileExtension:(String(file.name||'').match(/\\.([^.]+)$/)?.[1]||'').toLowerCase()};
+ window.__veblRecordVideoLoadEvent?.({role:'export',event:'file-selection-start',...fileInfo});
  invalidateMeasurementResult('新しい書き出し動画を読み込んでいます。2本の動画を選択したら分析を開始できます。');
  state.exportFile=file;resetVideoMeta('exportMeta',`読み込み中：${file.name}`);
  try{
   setAnalysis(`書き出し動画を読み込み中… ${file.name}`);
   const loaded=await loadVideo('export',file);
-  if(loaded?.stale||generation!==exportPickerGeneration)return null;
+  if(loaded?.stale||generation!==exportPickerGeneration){window.__veblRecordVideoLoadEvent?.({role:'export',event:'file-selection-stale',...fileInfo,generation});return null;}
   if(state.exportFile!==file)return null;
+  const exportMedia=window.__veblGetMediaSnapshot?.()?.export||null;
+  window.__veblRecordVideoLoadEvent?.({role:'export',event:'file-selection-ready',...fileInfo,generation,width:exportMedia?.width??outVideo.videoWidth??null,height:exportMedia?.height??outVideo.videoHeight??null,duration:exportMedia?.duration??(Number.isFinite(outVideo.duration)?outVideo.duration:null),readyState:outVideo.readyState,networkState:outVideo.networkState,firstFrameVerified:loaded?.firstFrameVerified===true});
   setAnalysis('万能チェック動画と書き出し動画を読み込みました。条件を確認して分析を開始できます。');
   return window.__veblGetInputSnapshot?.()||null;
  }catch(error){
-  if(generation!==exportPickerGeneration)return null;
+  if(generation!==exportPickerGeneration){window.__veblRecordVideoLoadEvent?.({role:'export',event:'file-selection-error-stale',...fileInfo,errorName:error?.name||null,code:error?.code||null,stage:error?.stage||null});return null;}
+  window.__veblRecordVideoLoadEvent?.({role:'export',event:'file-selection-failed',...fileInfo,errorName:error?.name||'Error',code:error?.code||'UNKNOWN',stage:error?.stage||'unknown',message:error?.message||String(error),diagnostics:error?.diagnostics||null});
   if(state.exportFile===file){state.exportFile=null;resetVideoMeta('exportMeta');}
   setAnalysis(error?.message||'書き出し動画の読み込みに失敗しました。');
   if(error?.name==='AbortError')return null;
@@ -9503,16 +9510,20 @@ boot();
  }
  function collectLoadDiagnostics(){
   const log=window.VEBL?.engine?.master?.diagnostics||window.__VEBL_V82_LOAD_DIAGNOSTICS||{};
-  const events=(Array.isArray(log.events)?log.events:[]).filter(entry=>['reference','export','source','master-fetch'].includes(entry.role)).slice(-100);
+  const events=(Array.isArray(log.events)?log.events:[]).filter(entry=>['reference','export','source','master-fetch'].includes(entry.role)).slice(-200);
   const lastByRole={};for(const role of ['reference','export','source','master-fetch'])if(log.lastByRole?.[role])lastByRole[role]=log.lastByRole[role];
+  const mediaSnapshot=window.__veblGetMediaSnapshot?.()||null;
+  const selectedFiles=window.VEBL?.engine?.inputs?.files?.()||window.__veblGetMeasurementFiles?.()||{};
+  const exportFile=selectedFiles.export||null,exportMedia=mediaSnapshot?.export||null;
+  const exportFileName=String(exportFile?.name||''),exportExtension=(exportFileName.match(/\\.([^.]+)$/)?.[1]||'').toLowerCase();
   return {
    schema:'VEBL-Phase24-LoadDiagnostics-1.0',exportedAt:new Date().toISOString(),
    note:'このファイルは診断目的で端末内に生成されます。自動送信は行いません。',
    environment:browserEnvironment(),
    expectedMaster:{fileName:INFO.fileName,fileSize:INFO.fileSize,sha256:INFO.sha256,width:INFO.width,height:INFO.height,duration:INFO.duration,fps:INFO.fps},
    masterState:{verified:masterVerified,loadedBytes:masterBlob?.size??null,loadGate:window.VEBL?.engine?.master?.loadGate||window.__veblVideoLoadGate||null,statusText:$('veblMasterStatus')?.textContent||null},
-   mediaSnapshot:window.__veblGetMediaSnapshot?.()||null,
-   events,lastByRole,resourceTiming:masterResourceTiming()
+   exportState:{selected:!!exportFile,file:exportFile?{fileName:exportFileName,fileSize:exportFile.size??null,fileType:String(exportFile.type||''),fileExtension:exportExtension,lastModified:Number.isFinite(exportFile.lastModified)?exportFile.lastModified:null}:null,loaded:!!exportMedia?.loaded,width:exportMedia?.width??null,height:exportMedia?.height??null,duration:exportMedia?.duration??null,readyState:exportMedia?.readyState??0,networkState:exportMedia?.networkState??0,currentSrc:!!exportMedia?.currentSrc,loadGate:window.__veblVideoLoadGate?.export||'idle',statusText:$('veblExportLoadStatus')?.textContent||null,lastEvent:log.lastByRole?.export||null},
+   mediaSnapshot,events,lastByRole,resourceTiming:masterResourceTiming()
   };
  }
  function exportLoadDiagnostics(){
@@ -12974,16 +12985,20 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
   const referenceInput=$('sourceFile');if(referenceInput){referenceInput.disabled=true;referenceInput.tabIndex=-1;}
   if(!api||!input||!picker){console.error('VEBL media input UI: required controls not found');return;}
   installed=true;
+  const recordExportInputEvent=(eventName,detail={})=>window.__veblRecordVideoLoadEvent?.({role:'export',event:eventName,...detail});
   picker.addEventListener('click',event=>{
-   event.preventDefault();if(picker.disabled)return;input.value='';
-   try{if(typeof input.showPicker==='function'){input.showPicker();return;}}catch(_){}
+   event.preventDefault();if(picker.disabled)return;input.value='';recordExportInputEvent('file-picker-opened',{picker:'veblSelectExportVideo'});
+   try{if(typeof input.showPicker==='function'){input.showPicker();return;}}catch(error){recordExportInputEvent('file-picker-showPicker-fallback',{errorName:error?.name||null,message:error?.message||String(error)});}
    input.click();
   });
+  input.addEventListener('cancel',()=>recordExportInputEvent('file-picker-cancelled',{phase:'selection-cancelled'}));
   input.addEventListener('change',async event=>{
    const file=event.currentTarget?.files?.[0]||event.target?.files?.[0]||null;
-   input.value='';if(!file)return;
+   input.value='';if(!file){recordExportInputEvent('file-input-change-empty',{phase:'no-file-selected'});return;}
+   const fileName=String(file.name||''),fileExtension=(fileName.match(/\\.([^.]+)$/)?.[1]||'').toLowerCase();
+   recordExportInputEvent('file-input-selected',{fileName,fileSize:Number(file.size)||0,fileType:String(file.type||''),fileExtension,lastModified:Number.isFinite(file.lastModified)?file.lastModified:null});
    renderLoadStatus({role:'export',phase:'loading',fileName:file.name,message:'読み込みを開始しています'});
-   try{await api.inputs.loadExport(file);}catch(error){renderLoadStatus({role:'export',phase:'error',fileName:file.name,error:error?.message||String(error)});}
+   try{await api.inputs.loadExport(file);}catch(error){recordExportInputEvent('file-input-load-error',{fileName,fileSize:Number(file.size)||0,errorName:error?.name||'Error',code:error?.code||'UNKNOWN',stage:error?.stage||'unknown',message:error?.message||String(error),diagnostics:error?.diagnostics||null});renderLoadStatus({role:'export',phase:'error',fileName:file.name,error:error?.message||String(error)});}
   });
   api.events.onMediaMetadata(detail=>{
    if(detail.kind==='metadata')renderMeta(detail.role,detail.metadata);
