@@ -4104,6 +4104,7 @@ const v68VideoLoadGeneration={source:0,export:0},v68PendingVideoLoad={source:nul
    const onMediaEvent=name=>()=>v82RecordLoadEvent({role,attempt,event:`media-${name}`,sourceMode,...fileDiagnostics,stage,readyState:v.readyState,networkState:v.networkState,duration:Number.isFinite(v.duration)?v.duration:null,videoWidth:v.videoWidth||null,videoHeight:v.videoHeight||null});
    const listeners=[['loadstart',onMediaEvent('loadstart')],['progress',onMediaEvent('progress')],['durationchange',onMediaEvent('durationchange')],['suspend',onMediaEvent('suspend')],['emptied',onMediaEvent('emptied')],['loadedmetadata',onMetadata],['loadeddata',onFirstFrame],['canplay',onFirstFrame],['canplaythrough',onMediaEvent('canplaythrough')],['waiting',onMediaEvent('waiting')],['playing',onMediaEvent('playing')],['error',onError],['abort',onAbort],['stalled',onStalled]];
    activeFinish=finish;listeners.forEach(([name,fn])=>v.addEventListener(name,fn));
+   const callMediaLoad=(trigger)=>{const before={readyState:v.readyState,networkState:v.networkState,currentSrc:!!v.currentSrc};v82RecordLoadEvent({role,attempt,event:'media-load-call',sourceMode,trigger,before});try{v.load();v82RecordLoadEvent({role,attempt,event:'media-load-call-returned',sourceMode,trigger,after:{readyState:v.readyState,networkState:v.networkState,hasCurrentSrc:!!v.currentSrc}});return true;}catch(error){v82RecordLoadEvent({role,attempt,event:'media-load-call-threw',sourceMode,trigger,errorName:error?.name||'Error',message:error?.message||String(error)});return false;}};
    totalTimer=setTimeout(()=>finish(loadFailure('TIMEOUT_TOTAL','total',`動画の読み込み全体が${V82_VIDEO_LOAD_LIMITS.totalMs/1000}秒でタイムアウトしました。`,{stalledCount})),V82_VIDEO_LOAD_LIMITS.totalMs);
    setStage('metadata',V82_VIDEO_LOAD_LIMITS.metadataMs,'TIMEOUT_METADATA');
    try{
@@ -4114,18 +4115,19 @@ const v68VideoLoadGeneration={source:0,export:0},v68PendingVideoLoad={source:nul
     selectionTimer=setTimeout(()=>{const noSelectedSource=v.readyState===HTMLMediaElement.HAVE_NOTHING&&!v.currentSrc&&(v.networkState===HTMLMediaElement.NETWORK_EMPTY||v.networkState===HTMLMediaElement.NETWORK_NO_SOURCE);if(!settled&&noSelectedSource)finish(loadFailure('RESOURCE_NOT_SELECTED','source-selection','動画要素がメディアソースを選択できませんでした。',{selectionTimeoutMs:V82_VIDEO_LOAD_LIMITS.selectionMs}));},V82_VIDEO_LOAD_LIMITS.selectionMs);
     if(sourceMode==='verified-http-url'){
      v82RecordLoadEvent({role,attempt,event:'verified-http-load-called',sourceMode,reason:'blob-source-attempts-failed-and-fetch-hash-matched',...fileDiagnostics,readyState:v.readyState,networkState:v.networkState});
-     v.load();
-    }else if(!isAppleMobileWebKit)v.load();
-    else{
+     callMediaLoad('verified-http-source-attached');
+    }else if(!isAppleMobileWebKit||sourceMode==='object-url'){
+     callMediaLoad(isAppleMobileWebKit?'apple-webkit-object-url-immediate':'standard-source-attached');
+    }
+    if(isAppleMobileWebKit){
      forceLoadTimer=setTimeout(()=>{
       if(settled||!isCurrent())return;
       if(v.readyState===HTMLMediaElement.HAVE_NOTHING&&v.networkState===HTMLMediaElement.NETWORK_EMPTY){
-       v82RecordLoadEvent({role,attempt,event:'ios-forced-load',sourceMode,reason:'source-remained-unselected-after-300ms',...fileDiagnostics,srcAttribute:v.getAttribute('src'),srcObjectType:v.srcObject?.constructor?.name||null});
-       try{v.load();if(v.readyState>=HTMLMediaElement.HAVE_METADATA)onMetadata();if(v.readyState>=HTMLMediaElement.HAVE_CURRENT_DATA)onFirstFrame();}
-       catch(error){v82RecordLoadEvent({role,attempt,event:'ios-forced-load-threw',sourceMode,...fileDiagnostics,errorName:error?.name||null,message:error?.message||String(error)});}
+       v82RecordLoadEvent({role,attempt,event:'ios-forced-load',sourceMode,reason:'source-remained-unselected-after-300ms',...fileDiagnostics,hasSrcAttribute:v.hasAttribute('src'),hasCurrentSrc:!!v.currentSrc,srcObjectType:v.srcObject?.constructor?.name||null});
+       callMediaLoad('apple-webkit-300ms-empty-state-retry');
+       if(v.readyState>=HTMLMediaElement.HAVE_METADATA)onMetadata();if(v.readyState>=HTMLMediaElement.HAVE_CURRENT_DATA)onFirstFrame();
       }
      },300);
-     
     }
     if(v.readyState>=HTMLMediaElement.HAVE_METADATA)onMetadata();if(v.readyState>=HTMLMediaElement.HAVE_CURRENT_DATA)onFirstFrame();
    }catch(error){finish(loadFailure('NETWORK','metadata',`動画ソースを設定できません：${error?.message||String(error)}`));}
@@ -9523,10 +9525,12 @@ boot();
  function mediaElementDiagnostics(video){
   if(!video)return null;
   const readyState=Number(video.readyState)||0,networkState=Number(video.networkState)||0;
+  let rendered=null;
+  try{const style=window.getComputedStyle(video),rect=video.getBoundingClientRect();rendered={display:style.display,visibility:style.visibility,opacity:style.opacity,position:style.position,width:style.width,height:style.height,pointerEvents:style.pointerEvents,rect:{x:rect.x,y:rect.y,width:rect.width,height:rect.height,top:rect.top,right:rect.right,bottom:rect.bottom,left:rect.left},intersectsViewport:rect.width>0&&rect.height>0&&rect.right>0&&rect.bottom>0&&rect.left<window.innerWidth&&rect.top<window.innerHeight};}catch(error){rendered={error:error?.message||String(error)};}
   const readyStateNames=['HAVE_NOTHING','HAVE_METADATA','HAVE_CURRENT_DATA','HAVE_FUTURE_DATA','HAVE_ENOUGH_DATA'];
   const networkStateNames=['NETWORK_EMPTY','NETWORK_IDLE','NETWORK_LOADING','NETWORK_NO_SOURCE'];
   return {
-   isConnected:!!video.isConnected,
+   isConnected:!!video.isConnected,rendered,
    readyState,readyStateName:readyStateNames[readyState]||'UNKNOWN',
    networkState,networkStateName:networkStateNames[networkState]||'UNKNOWN',
    mediaErrorCode:video.error?.code??null,
