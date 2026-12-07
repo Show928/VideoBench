@@ -766,7 +766,7 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
   <div class="small" id="v8BenchmarkChartNote"></div>
 </div>
 <div class="tablewrap section">
-<table><thead><tr><th>書き出しツール</th><th>プロファイル</th><th>総合</th><th>空間</th><th>時間</th><th>色・階調</th><th>幾何</th><th>信号</th><th>ストリーム</th><th>比較条件</th></tr></thead><tbody id="v8BenchmarkBody"></tbody></table>
+<table><thead><tr><th>書き出しツール</th><th>プロファイル</th><th>出力形式</th><th>総合</th><th>空間</th><th>時間</th><th>色・階調</th><th>幾何</th><th>信号</th><th>ストリーム</th><th>比較条件</th></tr></thead><tbody id="v8BenchmarkBody"></tbody></table>
 </div>
 <div class="notice warn">比較点はVEBL独自モデルの実測値です。未登録のツールに仮の点数は割り当てません。基準素材名・サイズ、採点モデルが一致しないデータは参考表示にとどめ、同条件チャートから除外します。</div>
 </div>
@@ -5413,7 +5413,7 @@ async function v8BuildScoreReport(){
   output:{name:String(state.exportFile?.name||''),size:Number(state.exportFile?.size)||null},
   streams:{
    reference:{codec:String(refMeta.codec_name||''),pixelFormat:String(refMeta.pix_fmt||''),width:rw||null,height:rh||null,fps:rf},
-   output:{codec:String(outMeta.codec_name||''),pixelFormat:String(outMeta.pix_fmt||''),width:ow||null,height:oh||null,fps:of}
+   output:{codec:String(outMeta.codec_name||''),codecProfile:String(outMeta.profile||''),pixelFormat:String(outMeta.pix_fmt||''),width:ow||null,height:oh||null,fps:of,bitrate:Number(outMeta.bit_rate)||null}
   }
  };
  try{
@@ -5588,9 +5588,11 @@ function v8BenchmarkRecordFromReport(report,fileName){
  const refName=String(ref.name||'');
  const refSize=Number.isFinite(ref.size)?ref.size:null;
  const refSha256=String(ref.sha256||'').toLowerCase()||null;
+ const output=context.streams?.output||context.output||{};
+ const normalizedOutput={codec:String(output.codec||''),codecProfile:String(output.codecProfile||''),pixelFormat:String(output.pixelFormat||''),width:Number.isFinite(output.width)?output.width:null,height:Number.isFinite(output.height)?output.height:null,fps:Number.isFinite(output.fps)?output.fps:null,bitrate:Number.isFinite(output.bitrate)?output.bitrate:null};
  const model=String(report.scoreModel||'');
  const id=[software,profile,createdAt,model,refName,String(refSize),String(refSha256||''),overall.toFixed(6)].join('|');
- return{id,software,profile,createdAt,overallScore:overall,scoreModel:model,reference:{name:refName,size:refSize,sha256:refSha256},categories,importedFrom:String(fileName||'JSON')};
+ return{id,software,profile,createdAt,overallScore:overall,scoreModel:model,reference:{name:refName,size:refSize,sha256:refSha256},output:normalizedOutput,categories,importedFrom:String(fileName||'JSON')};
 }
 function v8ParseBenchmarkFile(parsed,fileName){
  const list=Array.isArray(parsed)?parsed:(Array.isArray(parsed?.reports)?parsed.reports:Array.isArray(parsed?.benchmarks)?parsed.benchmarks:Array.isArray(parsed?.records)?parsed.records:[parsed]);
@@ -5634,6 +5636,7 @@ function v8RenderBenchmarkComparison(report){
  const current=report?{
   software:String(report.software||'今回の出力'),
   profile:String(report.profile||'—'),
+  output:report.comparisonContext?.streams?.output||{},
   overallScore:report.summary?.overallScore,
   scoreModel:report.scoreModel,
   reference:report.comparisonContext?.reference||{},
@@ -5645,7 +5648,9 @@ function v8RenderBenchmarkComparison(report){
   const tr=document.createElement('tr');
   const refCheck=record.isCurrent?'今回の測定':!report?'—':v8SameBenchmarkContext({reference:report.comparisonContext?.reference,scoreModel:report.scoreModel},record)?'同条件':'条件未一致／未確認';
   const cat=key=>record.categories?.find(x=>x.key===key)?.score;
-  const vals=[record.software,record.profile,Number.isFinite(record.overallScore)?record.overallScore.toFixed(3):'N/A',
+  const stream=record.output||{};
+  const outputFormat=[stream.codec,stream.codecProfile,stream.pixelFormat,[stream.width,stream.height].every(Number.isFinite)?String(stream.width)+'×'+String(stream.height):'',Number.isFinite(stream.fps)?stream.fps+' fps':'',Number.isFinite(stream.bitrate)?(stream.bitrate/1000000).toFixed(2)+' Mbps':''].filter(Boolean).join(' · ')||'詳細なし';
+  const vals=[record.software,record.profile,outputFormat,Number.isFinite(record.overallScore)?record.overallScore.toFixed(3):'N/A',
    ...['spatial','temporal','color','geometry','rendering','stream'].map(k=>Number.isFinite(cat(k))?cat(k).toFixed(2):'N/A'),refCheck];
   vals.forEach((value,i)=>{const td=document.createElement('td');td.textContent=String(value);if(i===2)td.className='v8-item-score';tr.appendChild(td);});
   body.appendChild(tr);
