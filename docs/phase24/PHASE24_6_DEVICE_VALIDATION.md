@@ -1,0 +1,63 @@
+# Phase 24.6 — Device validation and diagnostic evidence
+
+## Status
+
+Diagnostic instrumentation is committed. Physical-device validation is still pending and this phase must not be marked complete until the test matrix below is recorded from actual browsers.
+
+## Objective
+
+Make Phase 24.5 media-load failures easier to localize on iOS/WebKit and desktop browsers, without changing the media source strategy, measurement rules, scoring, sample count, or scene definitions.
+
+## Changes in this phase
+
+The local, user-triggered Phase 24 diagnostics JSON now includes:
+
+- `measurementReadiness`: the current measurement gate snapshot, including `allowed`, `reason`, `bothLoadsReady`, each media load-gate state, and whether each loaded media resource matches the currently selected file.
+- `mediaElements.reference` and `mediaElements.export`: element-level state for both video roles, including connection state, ready/network state and labels, MediaError code/message, dimensions, duration, paused/muted/playsInline/preload, presence of `src` / `currentSrc` / `srcObject`, srcObject type, and `canPlayType('video/mp4')`.
+
+The diagnostic snapshot records only whether source attributes/current sources exist; it does not include the actual media URL. The JSON continues to be generated locally after the user presses the diagnostics button. No selected video or diagnostic is automatically uploaded.
+
+## Device test procedure
+
+Use the deployed GitHub Pages build after a fresh reload. Do not rely on a tab that may still be running a cached build. Export a separate diagnostics JSON after each scenario and keep the browser, OS, build/commit, and scenario noted alongside it.
+
+1. Confirm reference/master initialization independently. Record whether size and SHA-256 verification pass, followed by video metadata and first-frame readiness.
+2. Select a known-good MP4 as the comparison video. Record original File.type, extension, size, and whether MIME normalization occurred.
+3. Repeat with an MP4 whose File.type is empty or generic, if available.
+4. Test cancelling the file picker and selecting a file again. Confirm stale attempts do not overwrite the newer selection.
+5. Repeat the comparison-video test after a page reload. Do not infer codec support from the extension or MIME label.
+
+## Browser matrix
+
+| Environment | Reference/master | Comparison/export | Status |
+|---|---|---|---|
+| iPadOS Safari | Cold and warm page load; verify bytes, SHA-256, metadata, first frame | Known-good MP4; empty/generic MIME MP4; cancel/reselect | Pending device evidence |
+| Chrome on iOS/iPadOS | Same reference checks | Same comparison scenarios; record WebKit-specific events | Pending device evidence |
+| macOS Safari | Reference baseline | Known-good and empty/generic MIME MP4 | Pending device evidence |
+| Desktop Chrome | Reference baseline | Known-good and empty/generic MIME MP4 | Pending device evidence |
+| Desktop Edge | Reference baseline | Known-good and empty/generic MIME MP4 | Pending device evidence |
+
+Chrome on iOS is a separate application test, but it uses Apple's WebKit browser engine; do not count it as a Blink-engine test.
+
+## Reading the diagnostics
+
+- `measurementReadiness.bothLoadsReady` should be `true` before measurement can start.
+- Each role must report a ready load gate, a connected element, readyState at least `HAVE_CURRENT_DATA` (2), positive width and height, finite positive duration, no MediaError, and a match with the currently selected File.
+- `mediaElements` and the event timeline should be read together. For example, a role that remains at `HAVE_NOTHING` / `NETWORK_EMPTY` with no current source points to source selection, while a role that reaches metadata but not current data points to first-frame readiness/decode.
+- `canPlayMp4: "maybe"` is not proof that the selected file's codecs can be decoded.
+- A playback/autoplay rejection is not itself a media-load failure. The loader must not depend on audible playback.
+- Reference and comparison results must be reviewed independently. Never substitute one media role for the other.
+
+## Acceptance criteria
+
+1. The reference and comparison roles are independently observable in the same diagnostic export.
+2. Both roles satisfy the existing fail-closed readiness contract before measurement.
+3. A failed role can be assigned to source selection, metadata, first-frame/decode, or a MediaError stage using the event timeline and element snapshot.
+4. Reselecting a file cannot allow a stale attempt to replace the current selection.
+5. The diagnostics contain no actual media URL and no automatic upload is introduced.
+6. The existing master size/SHA-256 checks, 256-sample / 16-scene configuration, and all scoring/measurement formulas remain unchanged.
+7. Actual browser-matrix evidence is recorded before Phase 24.6 is declared complete.
+
+## Current verification boundary
+
+The source code and diagnostics contract have been inspected and updated. This does not constitute a physical iPad/iPhone test, a desktop browser test, or proof that the GitHub Pages deployment has completed. Those results remain pending until exported diagnostics from the listed environments are reviewed.
