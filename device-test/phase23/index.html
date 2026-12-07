@@ -997,7 +997,8 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
 <div class="sectionhead"><div><h2>V39 / 編集ソフト・バージョン更新前後の比較</h2><div class="sub">同一ソフト・同一の厳密条件・同一測定設定を保つ記録だけを使い、登録時系列に沿って直近2バージョンを比較します。</div></div><span class="tag">VERSION LIFECYCLE</span></div>
 <div class="v39v45-controls"><div class="field"><label for="v39Metric">比較指標</label><select id="v39Metric"><option value="vmaf">VMAF</option><option value="psnrY">PSNR-Y</option><option value="msSsim">MS-SSIM</option><option value="pixelScore">画素忠実度</option><option value="exportSeconds">書き出し時間</option><option value="sizeMB">ファイル容量</option><option value="bitrate">実測ビットレート</option></select></div><div class="field"><label for="v39MinN">各バージョンの最低記録数</label><select id="v39MinN"><option value="1">1件（参考）</option><option selected="" value="2">2件</option><option value="3">3件</option><option value="5">5件</option></select></div><div class="field"><label for="v39Software">編集ソフト</label><select id="v39Software"><option value="ALL">全ソフト</option></select></div></div>
 <div class="v39v45-grid"><div class="metric"><b>比較ペア</b><strong id="v39Pairs">0</strong><small>同一厳密条件の旧版／新版</small></div><div class="metric"><b>改善候補</b><strong id="v39Improved">0</strong><small>指標の方向を考慮</small></div><div class="metric"><b>低下候補</b><strong id="v39Regressed">0</strong><small>自動で原因断定しない</small></div><div class="metric"><b>測定条件不足</b><strong id="v39Excluded">0</strong><small>比較から除外した記録</small></div></div>
-<div class="tablewrap"><table><thead><tr><th>ソフト</th><th>旧バージョン</th><th>新バージョン</th><th>旧中央値</th><th>新中央値</th><th>変化</th><th>件数</th><th>判定</th></tr></thead><tbody id="v39Rows"><tr><td colspan="8">バージョン比較を実行してください。</td></tr></tbody></table></div><div class="actions"><button class="primary" id="v39Refresh">バージョン比較</button><button id="v39Export">比較JSON</button></div><div class="v39v45-note">これは登録時系列上の前後比較です。ソフトの版番号を意味解析して大小比較するものではありません。測定条件・基準素材・指標モデル・測定モデル版が一致しない記録は比較しません。少数記録から因果や統計的有意差を判断しません。</div><div class="v39v45-status" id="v39Status">条件とモデル版が揃う記録のみ比較します。</div>
+<div class="tablewrap"><table><thead><tr><th>ソフト</th><th>旧バージョン</th><th>新バージョン</th><th>旧中央値</th><th>新中央値</th><th>変化</th><th>件数</th><th>判定</th></tr></thead><tbody id="v39Rows"><tr><td colspan="8">バージョン比較を実行してください。</td></tr></tbody></table></div>
+<div class="actions"><button class="primary" id="v39Refresh">バージョン比較</button><button id="v39Export">比較JSON</button></div><div class="v39v45-note">これは登録時系列上の前後比較です。ソフトの版番号を意味解析して大小比較するものではありません。測定条件・基準素材・指標モデル・測定モデル版が一致しない記録は比較しません。少数記録から因果や統計的有意差を判断しません。</div><div class="v39v45-status" id="v39Status">条件とモデル版が揃う記録のみ比較します。</div>
 </div>
 <div class="panel section" id="v40MultiSourcePanel">
 <div class="sectionhead"><div><h2>V40 / 複数基準素材の横断評価</h2><div class="sub">異なる基準素材を各素材内で相対正規化してからソフト別に集約します。素材の難易度差を単純な生値の平均で混ぜません。</div></div><span class="tag">CROSS-CONTENT AGGREGATION</span></div>
@@ -1996,7 +1997,8 @@ body.vebl-two-screen .vebl-analysis-launch-head {
   margin-bottom: 22px;
 }
 body.vebl-two-screen .vebl-analysis-launch h3 {
-  margin: 4px 0 0;  font-size: 21px;
+  margin: 4px 0 0;
+  font-size: 21px;
   line-height: 1.45;
 }
 body.vebl-two-screen .vebl-analysis-launch .actions {
@@ -2995,7 +2997,8 @@ body.vebl-two-screen.vebl-theme-dark .v6-result-card,
 body.vebl-two-screen.vebl-theme-dark .v7-card { background:#182321 !important;border-color:#354a43 !important;color:#e5eee9 !important; }
 body.vebl-two-screen.vebl-theme-dark canvas { color-scheme:dark; }
 
-/* Specificity bridge for the title screen's legacy !important card rules. */body.vebl-two-screen.vebl-theme-dark #veblTitleScreen .vebl-title-mode-card {
+/* Specificity bridge for the title screen's legacy !important card rules. */
+body.vebl-two-screen.vebl-theme-dark #veblTitleScreen .vebl-title-mode-card {
   background:#182321 !important;
   background-image:none !important;
   border-color:#354a43 !important;
@@ -3994,7 +3997,8 @@ function updateAnalyze(){
   else if(requestedStart>.12||Math.abs(requestedEnd-TOTAL_SECONDS)>=.55)reason='総合測定では開始0秒から終了110秒まで、全シーンを測定してください。部分測定は一般動画モードを使用してください。';
   else if(mode.mode==='easy'&&mode.scope==='overall'&&(typeof srcVideo.requestVideoFrameCallback!=='function'||typeof outVideo.requestVideoFrameCallback!=='function'))reason='厳密なフレーム照合に必要なAPIに対応していません。requestVideoFrameCallback対応ブラウザーで再実行してください。';
   else if(mode.mode==='easy'&&mode.scope==='overall'&&(srcVideo.videoWidth!==outVideo.videoWidth||srcVideo.videoHeight!==outVideo.videoHeight))reason='イージー×総合では、書き出し解像度を基準動画と揃えてください。';
-  else if(mode.mode==='easy'&&mode.scope==='overall'&&Math.abs(Number(cfg.offsetMs||0))>.001)reason='イージー×総合では時間オフセットを0 msにしてください。';  allowed=hasFiles&&!reason;
+  else if(mode.mode==='easy'&&mode.scope==='overall'&&Math.abs(Number(cfg.offsetMs||0))>.001)reason='イージー×総合では時間オフセットを0 msにしてください。';
+  allowed=hasFiles&&!reason;
  }
  const settingsValidation=window.__veblValidateMeasurementSettings?.()||{ok:true,issues:[]};
  if(!settingsValidation.ok){allowed=false;reason=settingsValidation.issues?.[0]?.message||'解析設定を確認してください。';}
@@ -4993,7 +4997,8 @@ function v7MeasureChroma(a,b,layout,raw){
  }else{
   const gp=layout.planes[0],bp=layout.planes[1],rp=layout.planes[2],w=layout.width,h=layout.height;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;const acb=a[bp.sampleOffset+i]-a[gp.sampleOffset+i],bcb=b[bp.sampleOffset+i]-b[gp.sampleOffset+i],acr=a[rp.sampleOffset+i]-a[gp.sampleOffset+i],bcr=b[rp.sampleOffset+i]-b[gp.sampleOffset+i];if(x+1<w){const j=i+1;const r=Math.abs(acb-(a[bp.sampleOffset+j]-a[gp.sampleOffset+j]))+Math.abs(acr-(a[rp.sampleOffset+j]-a[gp.sampleOffset+j]));const o=Math.abs(bcb-(b[bp.sampleOffset+j]-b[gp.sampleOffset+j]))+Math.abs(bcr-(b[rp.sampleOffset+j]-b[gp.sampleOffset+j]));raw.chromaRef+=r;raw.chromaLoss+=Math.max(0,r-o);}if(y+1<h){const j=i+w;const r=Math.abs(acb-(a[bp.sampleOffset+j]-a[gp.sampleOffset+j]))+Math.abs(acr-(a[rp.sampleOffset+j]-a[gp.sampleOffset+j]));const o=Math.abs(bcb-(b[bp.sampleOffset+j]-b[gp.sampleOffset+j]))+Math.abs(bcr-(b[rp.sampleOffset+j]-b[gp.sampleOffset+j]));raw.chromaRef+=r;raw.chromaLoss+=Math.max(0,r-o);}}
- }}
+ }
+}
 function v7MeasureFrame(refBuffer,outBuffer,layout,rangeInfo,tileCols,tileRows,blockMode){
  const a=v6ReadCodes(refBuffer,layout),b=v6ReadCodes(outBuffer,layout),w=layout.width,h=layout.height,max=layout.maxCode,raw=v7BlankRaw(),tiles=Array.from({length:tileCols*tileRows},()=>({bbE:0,bbN:0,bbC:0,boE:0,boC:0,blurL:0,blurR:0,blurC:0,ring:0,ringC:0,texL:0,texR:0,texC:0,clip:0,clipC:0}));
  const tileAt=(x,y)=>Math.min(tileRows-1,Math.floor(y*tileRows/h))*tileCols+Math.min(tileCols-1,Math.floor(x*tileCols/w));
@@ -5992,7 +5997,8 @@ async function v18CompareFrame(refBuffer,outBuffer,layout,scheduler,context={}){
   v18State.fallbackFrames++;v18UpdateWorkerUI();return v17CompareFrameFallback(refBuffer,outBuffer,layout,scheduler);
  }
  try{
-  const worker=v18EnsureWorker();if(!worker){v18State.fallbackFrames++;v18UpdateWorkerUI();return v17CompareFrameFallback(refBuffer,outBuffer,layout,scheduler);}  const result=await v18RunWorker(refBuffer,outBuffer,layout,(done,total)=>{
+  const worker=v18EnsureWorker();if(!worker){v18State.fallbackFrames++;v18UpdateWorkerUI();return v17CompareFrameFallback(refBuffer,outBuffer,layout,scheduler);}
+  const result=await v18RunWorker(refBuffer,outBuffer,layout,(done,total)=>{
    v18State.progress=total?done/total:0;
    const status=$('v18WorkerStatus');if(status)status.textContent=`Worker画素走査中 ${Math.min(100,Math.round(v18State.progress*100))}% · ${done.toLocaleString()} / ${total.toLocaleString()} サンプル`;
   });
@@ -6991,7 +6997,8 @@ Object.defineProperty(window, 'v12Queue', {configurable:true, get:()=>v12Queue, 
   commit:model=>call('__veblCommitResultSnapshot',model),
   clear:reason=>optional('__veblClearResultSnapshot',reason),
   isCurrent:()=>!!optional('__veblAreMeasurementInputsCurrent')
- }); const preview=Object.freeze({
+ });
+ const preview=Object.freeze({
   prepare:index=>{const ui=window.VEBL?.standaloneMeasurementUI;if(ui?.hasResult?.())return ui.preparePreview(index);return call('__veblPreparePreviewRow',index);}
  });
  const execution=Object.freeze({
@@ -7990,7 +7997,8 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
   };
   const closeAll=async()=>{for(const h of [...handles])await close(h);};
   return Object.freeze({contract:'vebl.media.html-video',version:VERSION,name:'HTMLVideoElement + Canvas2D',open,capture,captureFingerprint,capturePresentedFingerprint,analyzeContinuousTemporal,close,closeAll,validatePresentedFrame:validatePresented,getOpenHandleCount:()=>handles.size});
- } const api=Object.freeze({contract:'vebl.html-video-media-adapter',version:VERSION,create});
+ }
+ const api=Object.freeze({contract:'vebl.html-video-media-adapter',version:VERSION,create});
  Object.defineProperty(root,'htmlVideoMediaAdapter',{configurable:false,enumerable:true,writable:false,value:api});
  window.__VEBL_HTML_VIDEO_MEDIA_ADAPTER_V1=api;
 })();
@@ -8989,7 +8997,8 @@ function projectCondition(x){
  const rw=c.referenceWidth||c.sourceWidth||'',rh=c.referenceHeight||c.sourceHeight||'',ew=c.exportWidth||'',eh=c.exportHeight||'';
  const explicitSource=x.sourceId||c.sourceId||c.referenceFingerprint||(/^[a-f0-9]{64}$/i.test(String(c.sourceHash||''))?String(c.sourceHash):'');
  const metadataSource=c.referenceName&&c.referenceSizeBytes?`meta:${c.referenceName}|${c.referenceSizeBytes}|${c.referenceDuration||''}|${rw}x${rh}`:'';
- const source=explicitSource||metadataSource; const codec=x.codec||c.codec||(profile.match(/\b(h\.?264|h\.?265|hevc|av1|vp9|prores|dnxhr|dnxhd)\b/i)||[])[0]||'';
+ const source=explicitSource||metadataSource;
+ const codec=x.codec||c.codec||(profile.match(/\b(h\.?264|h\.?265|hevc|av1|vp9|prores|dnxhr|dnxhd)\b/i)||[])[0]||'';
  const model=[mv.pipeline||'',mv.scoreModel||'',mv.externalVmaf?.model||c.vmafModel||x.vmafModel||''].filter(Boolean).join('|');
  const finite=v=>v===null||v===undefined||v===''?null:(Number.isFinite(Number(v))?Number(v):null);
  const settings={scope:String(wf.scope||c.scope||x.mode||'unknown'),tests:Array.isArray(wf.tests)?wf.tests.map(String).sort():[],analysisMode:String(ws.analysisMode||c.analysisMode||'unknown'),samples:finite(ws.samples??c.sampleCount),scaleLimit:finite(ws.scaleLimit??c.scaleLimit),offsetMs:finite(ws.offsetMs??c.offsetMs)??0,startTime:finite(ws.startTime??c.startTime),endTime:finite(ws.endTime??c.endTime),analysisWidth:finite(c.analysisWidth??ws.analysisWidth),analysisHeight:finite(c.analysisHeight??ws.analysisHeight),referenceWidth:finite(rw),referenceHeight:finite(rh),exportWidth:finite(ew),exportHeight:finite(eh),exportDuration:finite(c.exportDuration)===null?null:Math.round(Number(c.exportDuration)*1000)/1000,pixelFormat:String(c.pixelFormat||c.pixFmt||''),bitDepth:finite(c.bitDepth),chroma:String(c.chroma||''),colorRange:String(c.colorRange||''),primaries:String(c.primaries||''),transfer:String(c.transfer||''),matrix:String(c.matrix||'')};
@@ -9988,6 +9997,7 @@ boot();
 
 </script>
 <script data-runtime-module="runtime/17_integrated_stability_runtime.js">
+
 (()=>{
  'use strict';
  const VERSION='VEBL-Integrated-Stability-V68-1.0';
@@ -10987,7 +10997,8 @@ function v72ParseVmaf(root,fileName){
   if(typeof VideoDecoder!=='function'||typeof VideoDecoder.isConfigSupported!=='function')return {status:'unavailable',detail:'VideoDecoder.isConfigSupportedがありません'};
   try{const r=await VideoDecoder.isConfigSupported({codec:'avc1.640029',codedWidth:1920,codedHeight:1080});return {status:r.supported?'pass':'unavailable',detail:`H.264 High Level 4.1 config query: ${r.supported?'supported':'not supported'} · ${r.config?.codec||'codec not returned'}`,codec:r.config?.codec||'avc1.640029',supported:!!r.supported};}
   catch(error){return {status:'warning',detail:`decoder config queryを完了できません：${error?.message||String(error)}`};}
- } async function run(options={}){
+ }
+ async function run(options={}){
   if(typeof options.createCanvas!=='function')throw new TypeError('V77 requires a createCanvas factory from the presentation adapter.');
   const capabilities=baseSnapshot(options.createCanvas),[canvas,videoFrameCopy,decoderConfig]=await Promise.all([testCanvas(options.createCanvas),testVideoFrameCopy(options.createCanvas),testDecoderConfig()]);
   const report={schema:'VEBL-V77-BrowserPipelineAudit-1.0',createdAt:new Date().toISOString(),userAgent:navigator.userAgent,capabilities,tests:{canvas,videoFrameCopy,decoderConfig},architectureDecision:{easyOverallCurrent:'HTMLVideoElement requestVideoFrameCallback -> Canvas2D drawImage -> getImageData; browser-decoded 8-bit RGB',keepCurrentScoreContinuity:true,webCodecs:'preferred research path for a separate native decoded-frame pipeline, but requires MP4 demuxer and actual decoder output format/plane layout validation',ffmpegWasm:'optional fallback/independent cross-check; use dedicated worker and verify a custom zscale-enabled core; multi-thread requires cross-origin isolation',externalFfmpeg:'retain as reference validation pipeline',nativeYuvPlaneUsed:false},limitations:['Canvas and VideoFrame canvas-source tests do not validate a demuxed source video frame.','VideoDecoder.isConfigSupported is a configuration capability query, not proof that the bundled master can be demuxed and decoded.','VideoFrame.copyTo RGBA test does not validate I420/I420P10/I422/I444 plane extraction.','The Easy × Overall scoring path is not color-normalized by V75 zscale; RGB values are browser-decoded Canvas readback.','The isolated browser harness is not a secure context; WebCodecs VideoDecoder must be retested on HTTPS / localhost.']};
@@ -11986,7 +11997,8 @@ function auditNativeReport(root){
  warnings.push(fail('SEPARATE_METRIC_AXIS','FFmpeg標準SSIM/PSNRは外部補助指標です。VMAF・MS-SSIM・CAMBIやVEBL総合スコアに混入させません。'));
  return{schema:'VEBL-V90-NativeMetric-Audit-1.0',status:errors.length?'FAIL':warnings.length?'PASS_WITH_WARNINGS':'PASS',errors,warnings,checks,frameCount:count,engine:root.engine||null,metrics:root.metrics||null,inputs:root.inputs||null,ptsAlignment:root.ptsAlignment||null};
 }
-function auditNativeManifest(manifest,reportSha,reportAudit){ const errors=[],warnings=[],checks=[];const check=(name,ok,code,message)=>{checks.push({name,status:ok?'PASS':'FAIL'});if(!ok)errors.push(fail(code,message));};
+function auditNativeManifest(manifest,reportSha,reportAudit){
+ const errors=[],warnings=[],checks=[];const check=(name,ok,code,message)=>{checks.push({name,status:ok?'PASS':'FAIL'});if(!ok)errors.push(fail(code,message));};
  check('schema',manifest?.schema===MANIFEST_SCHEMA,'MANIFEST_SCHEMA_INVALID','V90実行マニフェストではありません。');
  check('completed',manifest?.status==='completed','MANIFEST_NOT_COMPLETED','マニフェストの実行状態がcompletedではありません。');
  check('report SHA-256',/^[0-9a-f]{64}$/i.test(String(manifest?.report?.sha256||''))&&String(manifest.report.sha256).toLowerCase()===String(reportSha||'').toLowerCase(),'REPORT_HASH_MISMATCH','レポートJSONとマニフェストのSHA-256が一致しません。');
@@ -12985,6 +12997,7 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
 
 </script>
 <script data-runtime-module="runtime/42_spatial_quality_ui.js">
+
 /* V65 spatial-diagnostics presentation adapter. No metric calculation lives here. */
 (()=>{
  'use strict';
