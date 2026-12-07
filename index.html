@@ -4144,7 +4144,7 @@ let exportPickerGeneration=0;
 async function handleExportVideoSelection(file){
  if(!file){window.__veblRecordVideoLoadEvent?.({role:'export',event:'file-selection-empty',phase:'no-file-selected'});return null;}
  const generation=++exportPickerGeneration;
- const fileInfo={fileName:String(file.name||''),fileSize:Number(file.size)||0,fileType:String(file.type||''),lastModified:Number.isFinite(file.lastModified)?file.lastModified:null,fileExtension:(String(file.name||'').match(/\\.([^.]+)$/)?.[1]||'').toLowerCase()};
+ const fileInfo={fileName:String(file.name||''),fileSize:Number(file.size)||0,fileType:String(file.type||''),lastModified:Number.isFinite(file.lastModified)?file.lastModified:null,fileExtension:(String(file.name||'').match(/\.([^.]+)$/)?.[1]||'').toLowerCase()};
  window.__veblRecordVideoLoadEvent?.({role:'export',event:'file-selection-start',...fileInfo});
  invalidateMeasurementResult('新しい書き出し動画を読み込んでいます。2本の動画を選択したら分析を開始できます。');
  state.exportFile=file;resetVideoMeta('exportMeta',`読み込み中：${file.name}`);
@@ -9506,7 +9506,7 @@ boot();
   if(!Array.isArray(log.events))log.events=[];
   if(!log.lastByRole)log.lastByRole={};
   const row={at:new Date().toISOString(),elapsedSinceNavigationMs:Math.round(performance.now()),role:'master-fetch',online:window.navigator?.onLine??null,network:browserEnvironment().connection,...entry};
-  log.events.push(row);if(log.events.length>100)log.events.shift();log.lastByRole['master-fetch']=row;return row;
+  log.events.push(row);if(log.events.length>200)log.events.shift();log.lastByRole['master-fetch']=row;return row;
  }
  function collectLoadDiagnostics(){
   const log=window.VEBL?.engine?.master?.diagnostics||window.__VEBL_V82_LOAD_DIAGNOSTICS||{};
@@ -9515,7 +9515,7 @@ boot();
   const mediaSnapshot=window.__veblGetMediaSnapshot?.()||null;
   const selectedFiles=window.VEBL?.engine?.inputs?.files?.()||window.__veblGetMeasurementFiles?.()||{};
   const exportFile=selectedFiles.export||null,exportMedia=mediaSnapshot?.export||null;
-  const exportFileName=String(exportFile?.name||''),exportExtension=(exportFileName.match(/\\.([^.]+)$/)?.[1]||'').toLowerCase();
+  const exportFileName=String(exportFile?.name||''),exportExtension=(exportFileName.match(/\.([^.]+)$/)?.[1]||'').toLowerCase();
   return {
    schema:'VEBL-Phase24-LoadDiagnostics-1.0',exportedAt:new Date().toISOString(),
    note:'このファイルは診断目的で端末内に生成されます。自動送信は行いません。',
@@ -12995,7 +12995,7 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
   input.addEventListener('change',async event=>{
    const file=event.currentTarget?.files?.[0]||event.target?.files?.[0]||null;
    input.value='';if(!file){recordExportInputEvent('file-input-change-empty',{phase:'no-file-selected'});return;}
-   const fileName=String(file.name||''),fileExtension=(fileName.match(/\\.([^.]+)$/)?.[1]||'').toLowerCase();
+   const fileName=String(file.name||''),fileExtension=(fileName.match(/\.([^.]+)$/)?.[1]||'').toLowerCase();
    recordExportInputEvent('file-input-selected',{fileName,fileSize:Number(file.size)||0,fileType:String(file.type||''),fileExtension,lastModified:Number.isFinite(file.lastModified)?file.lastModified:null});
    renderLoadStatus({role:'export',phase:'loading',fileName:file.name,message:'読み込みを開始しています'});
    try{await api.inputs.loadExport(file);}catch(error){recordExportInputEvent('file-input-load-error',{fileName,fileSize:Number(file.size)||0,errorName:error?.name||'Error',code:error?.code||'UNKNOWN',stage:error?.stage||'unknown',message:error?.message||String(error),diagnostics:error?.diagnostics||null});renderLoadStatus({role:'export',phase:'error',fileName:file.name,error:error?.message||String(error)});}
