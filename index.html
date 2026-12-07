@@ -7951,6 +7951,20 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
     return handle;
    }catch(error){try{video.pause();video.removeAttribute('src');video.load();video.remove();}catch(_){}try{Url.revokeObjectURL(url);}catch(_){}handles.delete(handle);throw error;}
   };
+  const attach=async(video,{role='media',file=null,signal}={})=>{
+   assertActive(signal);
+   if(!video||typeof video.addEventListener!=='function')throw new TypeError(`${role}: an existing HTMLVideoElement is required.`);
+   if(file&&(!(typeof file.arrayBuffer==='function')||!(Number(file.size)>0)))throw new TypeError(`${role}: a non-empty Blob/File is required.`);
+   if(!video.isConnected)throw new Error(`${role}: existing video element is not connected to the document.`);
+   if(video.readyState<2||!(video.videoWidth>0&&video.videoHeight>0&&Number.isFinite(video.duration)&&video.duration>0)){
+    throw new Error(`${role}: existing video element is not decoded and ready (readyState=${video.readyState}, networkState=${video.networkState}).`);
+   }
+   if(!video.paused)throw new Error(`${role}: existing video element is playing; pause it before preparing a preview.`);
+   const metadata=Object.freeze({width:video.videoWidth,height:video.videoHeight,duration:video.duration,fps:null,codec:null,pixelFormat:null,bitDepth:null,colorSpace:null,transfer:null,range:null,rotation:0,decoder:'reused HTMLVideoElement',capabilities:{requestVideoFrameCallback:typeof video.requestVideoFrameCallback==='function',frameTimestampVerified:typeof video.requestVideoFrameCallback==='function',canvas2d:true,seekable:!!video.seekable?.length}});
+   const handle={role:String(role),file,url:null,video,canvas:null,context:null,closed:false,metadata,ownedVideo:false,restoreCurrentTime:Number(video.currentTime)||0};
+   handles.add(handle);
+   return handle;
+  };
   const ensureCanvas=(handle,width,height)=>{
    if(!handle.canvas){handle.canvas=doc.createElement('canvas');handle.context=handle.canvas.getContext('2d',{willReadFrequently:true,alpha:false});if(!handle.context)throw new Error('Canvas 2D context is unavailable.');}
    if(handle.canvas.width!==width)handle.canvas.width=width;if(handle.canvas.height!==height)handle.canvas.height=height;
@@ -8192,13 +8206,18 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
   };
   const close=async handle=>{
    if(!handle||handle.closed)return;handle.closed=true;handles.delete(handle);
+   if(handle.ownedVideo===false){
+    try{handle.video.pause();if(Number.isFinite(handle.restoreCurrentTime)&&handle.video.readyState>=1&&Math.abs(Number(handle.video.currentTime)-handle.restoreCurrentTime)>.002)await seekTo(handle.video,handle.restoreCurrentTime,null,captureTimeoutMs);}catch(_){}
+    try{handle.canvas&&(handle.canvas.width=1,handle.canvas.height=1);}catch(_){}
+    return;
+   }
    try{handle.video.pause();handle.video.removeAttribute('src');handle.video.load();}catch(_){}
    try{handle.canvas&&(handle.canvas.width=1,handle.canvas.height=1);}catch(_){}
    try{handle.video.remove();}catch(_){}
    try{Url.revokeObjectURL(handle.url);}catch(_){}
   };
   const closeAll=async()=>{for(const h of [...handles])await close(h);};
-  return Object.freeze({contract:'vebl.media.html-video',version:VERSION,name:'HTMLVideoElement + Canvas2D',open,capture,captureFingerprint,capturePresentedFingerprint,analyzeContinuousTemporal,close,closeAll,validatePresentedFrame:validatePresented,getOpenHandleCount:()=>handles.size});
+  return Object.freeze({contract:'vebl.media.html-video',version:VERSION,name:'HTMLVideoElement + Canvas2D',open,attach,capture,captureFingerprint,capturePresentedFingerprint,analyzeContinuousTemporal,close,closeAll,validatePresentedFrame:validatePresented,getOpenHandleCount:()=>handles.size});
  }
  const api=Object.freeze({contract:'vebl.html-video-media-adapter',version:VERSION,create});
  Object.defineProperty(root,'htmlVideoMediaAdapter',{configurable:false,enumerable:true,writable:false,value:api});
@@ -14166,7 +14185,12 @@ function install(){
   const row=last.result.measurements.rows[i],sample=last.result.sampling.samples[i],dim=last.result.measurements.dimensions.analysis;
   const session=root.measurementBrowser.configure();let ref=null,out=null;
   try{
-   ref=await session.media.open(last.request.files.reference,{role:'preview-reference'});out=await session.media.open(last.request.files.export,{role:'preview-export'});
+   const selectedFiles=root.media?.files?.()||{};
+   const referenceVideo=root.media?.video?.('reference'),exportVideo=root.media?.video?.('export');
+   if(selectedFiles.reference!==last.request.files.reference||selectedFiles.export!==last.request.files.export)throw new Error('現在読み込まれている動画とプレビュー対象が一致しません。動画を再選択してからプレビューしてください。');
+   if(typeof session.media.attach!=='function')throw new Error('既存動画を再利用するプレビュー機能が利用できません。ページを再読み込みしてください。');
+   ref=await session.media.attach(referenceVideo,{role:'preview-reference',file:last.request.files.reference});
+   out=await session.media.attach(exportVideo,{role:'preview-export',file:last.request.files.export});
    const strict=last.request.workflow.mode==='easy'||last.request.workflow.scope==='custom'||(last.request.settings.analysisMode==='standard'&&last.request.masterVerification?.status==='verified');
    const [a,b]=await Promise.all([session.media.capture(ref,row.t,{width:dim.width,height:dim.height,signal:null,sample,fps:last.result.sampling.fps,strictTimestamp:strict}),session.media.capture(out,row.te,{width:dim.width,height:dim.height,signal:null,sample,fps:last.result.sampling.fps,strictTimestamp:strict})]);
    return{sourceFrame:toImageData(a,dim.width,dim.height),exportFrame:toImageData(b,dim.width,dim.height),width:dim.width,height:dim.height,metrics:{...row,referenceTime:row.t,exportTime:row.te}};
