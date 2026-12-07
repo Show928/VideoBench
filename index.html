@@ -5540,12 +5540,12 @@ function v8RenderAlgorithmInference(report){
 }
 function v8BenchmarkRecordFromReport(report,fileName){
  const context=report?.comparisonContext||{};
- const ref=context.reference||{};
+ const ref=context.reference||report.reference||{};
  const categories=(report.categories||[]).map(x=>({key:String(x.key||''),label:String(x.label||x.key||''),score:Number.isFinite(x.score)?x.score:null,weight:Number.isFinite(x.weight)?x.weight:null}));
  const software=String(report.software||report.metadata?.software||'ツール名未記録');
  const profile=String(report.profile||report.metadata?.profile||'プロファイル未記録');
  const createdAt=String(report.createdAt||'日時未記録');
- const overall=report.summary?.overallScore;
+ const overall=Number.isFinite(report.summary?.overallScore)?report.summary.overallScore:report.overallScore;
  if(!Number.isFinite(overall)||overall<0||overall>100)throw new Error('総合スコアが0〜100の数値ではありません');
  if(!categories.length)throw new Error('部門別カテゴリがありません');
  const refName=String(ref.name||'');
@@ -5556,7 +5556,7 @@ function v8BenchmarkRecordFromReport(report,fileName){
  return{id,software,profile,createdAt,overallScore:overall,scoreModel:model,reference:{name:refName,size:refSize,sha256:refSha256},categories,importedFrom:String(fileName||'JSON')};
 }
 function v8ParseBenchmarkFile(parsed,fileName){
- const list=Array.isArray(parsed)?parsed:(Array.isArray(parsed?.reports)?parsed.reports:Array.isArray(parsed?.benchmarks)?parsed.benchmarks:[parsed]);
+ const list=Array.isArray(parsed)?parsed:(Array.isArray(parsed?.reports)?parsed.reports:Array.isArray(parsed?.benchmarks)?parsed.benchmarks:Array.isArray(parsed?.records)?parsed.records:[parsed]);
  const records=[];
  list.forEach(entry=>{const report=entry?.scoreReport||entry?.report?.scoreReport||entry?.report||entry;records.push(v8BenchmarkRecordFromReport(report,fileName));});
  return records;
