@@ -777,6 +777,8 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
 <div id="v8DegradationCards" class="v8-degradation-grid"></div>
 <h3 class="section">整合する演算法・処理特徴の候補</h3>
 <div id="v8AlgorithmCandidates" class="v8-algorithm-grid"></div>
+<h3 class="section">既知ツールの出力指紋との近さ</h3>
+<div id="v8ToolFingerprintMatches" class="v8-algorithm-grid"></div>
 <div class="notice warn">この推定は劣化シグネチャに基づく仮説です。特定ソフト名・コーデック・内部フィルターを断定する機能ではありません。同じ劣化は複数の処理経路で発生するため、実際のツール特定には同一素材・同一設定で作成した既知出力との指紋データベースが必要です。</div>
 </div>
 <div class="panel section">
@@ -5529,10 +5531,22 @@ function v8RenderDegradation(report){
   card.append(title,score,effect,meaning,meta);root.appendChild(card);
  });
 }
+function v8FindToolFingerprintMatches(report){
+ const currentRef=report?.comparisonContext?.reference;
+ if(!currentRef?.sha256)return[];
+ return (v8State.benchmarks||[]).filter(record=>v8SameBenchmarkContext({reference:currentRef,scoreModel:report.scoreModel},record)).map(record=>{
+  const pairs=(report.categories||[]).map(current=>{
+   const base=record.categories?.find(x=>x.key===current.key);
+   return Number.isFinite(current.score)&&Number.isFinite(base?.score)?{key:current.key,label:current.label,difference:Math.abs(current.score-base.score)}:null;
+  }).filter(Boolean);
+  const difference=pairs.length?pairs.reduce((sum,x)=>sum+x.difference,0)/pairs.length:null;
+  return{software:record.software,profile:record.profile,createdAt:record.createdAt,meanAbsoluteCategoryDifference:difference,comparedCategories:pairs.length};
+ }).filter(x=>x.comparedCategories>=4&&Number.isFinite(x.meanAbsoluteCategoryDifference)).sort((a,b)=>a.meanAbsoluteCategoryDifference-b.meanAbsoluteCategoryDifference).slice(0,5);
+}
 function v8RenderAlgorithmInference(report){
  const root=$('v8AlgorithmCandidates');if(!root)return;root.textContent='';
  const inference=report.algorithmInference||v8InferAlgorithmFamilies(report);
- if(!inference.candidates.length){const p=document.createElement('p');p.className='small';p.textContent='現在の測定値から、特定の処理系を示す明確な劣化シグネチャは見つかりませんでした。';root.appendChild(p);return;}
+ if(!inference.candidates.length){const p=document.createElement('p');p.className='small';p.textContent='現在の測定値から、特定の処理系を示す明確な劣化シグネチャは見つかりませんでした。';root.appendChild(p);}
  inference.candidates.forEach(candidate=>{
   const card=document.createElement('article');card.className='v8-algorithm-card';
   const badge=document.createElement('span');badge.className='v8-confidence';badge.textContent='候補の整合度：'+candidate.confidence;
@@ -5541,6 +5555,19 @@ function v8RenderAlgorithmInference(report){
   const evidence=document.createElement('div');evidence.className='v8-card-meta';evidence.textContent='根拠：'+candidate.evidence.map(x=>x.label+' '+x.score.toFixed(2)).join(' / ');
   card.append(badge,title,desc,evidence);root.appendChild(card);
  });
+ const matchesRoot=$('v8ToolFingerprintMatches');if(matchesRoot){
+  matchesRoot.textContent='';
+  const matches=v8FindToolFingerprintMatches(report);
+  if(!matches.length){const p=document.createElement('p');p.className='small';p.textContent='同じ基準素材SHA-256・採点モデルの比較レポートがありません。別ツールで出力したVEBL詳細JSONを読み込むと、部門スコアの近さを照合できます。';matchesRoot.appendChild(p);}
+  matches.forEach(match=>{
+   const card=document.createElement('article');card.className='v8-algorithm-card';
+   const badge=document.createElement('span');badge.className='v8-confidence';badge.textContent='部門スコア平均差 '+match.meanAbsoluteCategoryDifference.toFixed(2)+' 点';
+   const title=document.createElement('h4');title.textContent=match.software;
+   const desc=document.createElement('p');desc.textContent='既知レポートのうち、今回の6部門スコアに近い出力です。個別の演算法やソフトの同一性を示すものではありません。';
+   const evidence=document.createElement('div');evidence.className='v8-card-meta';evidence.textContent='プロファイル：'+match.profile+' · 比較カテゴリ '+match.comparedCategories+'/6 · '+match.createdAt;
+   card.append(badge,title,desc,evidence);matchesRoot.appendChild(card);
+  });
+ }
 }
 function v8BenchmarkRecordFromReport(report,fileName){
  const context=report?.comparisonContext||{};
