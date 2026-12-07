@@ -9580,7 +9580,7 @@ boot();
   const files=window.VEBL?.engine?.inputs?.files?.()||window.__veblGetMeasurementFiles?.()||{};
   const file=files.export||null;
   const media=window.__veblGetMediaSnapshot?.()?.export||null;
-  const fileName=String(file?.name||''),fileExtension=(fileName.match(/\\.([^.]+)$/)?.[1]||'').toLowerCase();
+  const fileName=String(file?.name||''),fileExtension=(fileName.match(/\.([^.]+)$/)?.[1]||'').toLowerCase();
   const gate=window.__veblGetMeasureGateState?.()||null;
   const events=(Array.isArray(log.events)?log.events:[]).slice(-500).map(redactExportDiagnosticUrls);
   const latestReady=[...events].reverse().find(row=>row.event==='file-selection-ready')||null;
