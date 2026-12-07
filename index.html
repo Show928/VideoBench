@@ -5550,9 +5550,10 @@ function v8BenchmarkRecordFromReport(report,fileName){
  if(!categories.length)throw new Error('部門別カテゴリがありません');
  const refName=String(ref.name||'');
  const refSize=Number.isFinite(ref.size)?ref.size:null;
+ const refSha256=String(ref.sha256||'').toLowerCase()||null;
  const model=String(report.scoreModel||'');
- const id=[software,profile,createdAt,model,refName,String(refSize),overall.toFixed(6)].join('|');
- return{id,software,profile,createdAt,overallScore:overall,scoreModel:model,reference:{name:refName,size:refSize},categories,importedFrom:String(fileName||'JSON')};
+ const id=[software,profile,createdAt,model,refName,String(refSize),String(refSha256||''),overall.toFixed(6)].join('|');
+ return{id,software,profile,createdAt,overallScore:overall,scoreModel:model,reference:{name:refName,size:refSize,sha256:refSha256},categories,importedFrom:String(fileName||'JSON')};
 }
 function v8ParseBenchmarkFile(parsed,fileName){
  const list=Array.isArray(parsed)?parsed:(Array.isArray(parsed?.reports)?parsed.reports:Array.isArray(parsed?.benchmarks)?parsed.benchmarks:[parsed]);
