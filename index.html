@@ -173,6 +173,32 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
   @media (prefers-reduced-motion: reduce) { #veblBootSplash .vebl-boot-spinner { animation:none; } }
 </style>
 
+
+<style id="vebl-export-picker-position-fix">
+/* Keep the export-video picker trigger explicitly anchored in its own file box.
+   The native iOS file chooser itself is positioned by iOS, not page CSS. */
+#tab-compare .vebl-export-filebox{
+  position:relative !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:stretch !important;
+}
+#tab-compare #veblSelectExportVideo{
+  position:relative !important;
+  inset:auto !important;
+  transform:none !important;
+  float:none !important;
+  display:block !important;
+  align-self:stretch !important;
+  order:0 !important;
+  width:100% !important;
+  max-width:100% !important;
+  margin:0 !important;
+  box-sizing:border-box !important;
+  z-index:1;
+}
+#tab-compare #exportFile[hidden]{display:none !important}
+</style>
 </head>
 <body class="vebl-redesigned vebl-two-screen vebl-booting">
 <div id="veblBootSplash" role="status" aria-live="polite" aria-label="VEBL 起動中">
