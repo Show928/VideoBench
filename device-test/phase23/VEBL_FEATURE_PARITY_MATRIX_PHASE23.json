@@ -1,0 +1,505 @@
+{
+  "schema": "VEBL-FeatureParityMatrix-Phase23-1.0",
+  "generatedAt": "2026-12-07T00:10:00+09:00",
+  "baseline": "V94 reference implementation included in runtime/01_legacy_measurement_engine.js and legacy workspace compatibility modules",
+  "currentBuild": {
+    "phase": "phase23-v64-runner-integration",
+    "runtimeModules": 89,
+    "legacyEnginePresent": true,
+    "legacyWorkspaceCompatibilityPresent": true,
+    "standaloneRunnerVersion": "vebl.measurement-runner@1.1.0"
+  },
+  "statusDefinitions": {
+    "integrated_verified": "Connected to the standalone runner and exercised in browser or regression tests; this does not imply complete V94 master parity unless explicitly stated.",
+    "integrated_partial": "Some standalone behavior exists, but full workflow or parity acceptance remains unverified.",
+    "core_available_not_integrated": "A reusable diagnostic/API exists in runtime modules but is not invoked as part of each standalone measurement run.",
+    "import_audit_only": "Input parsing, auditing, or manifest validation exists; the corresponding native/external computation is not performed by the standalone runner.",
+    "pending": "No end-to-end standalone implementation or verification is present.",
+    "legacy_dependent": "Current UI or compatibility behavior still relies on the V94 engine or old workspace DOM."
+  },
+  "features": [
+    {
+      "id": "two-video-input-and-metadata",
+      "feature": "2本の動画入力、メタデータ、ファイル管理",
+      "sourceModules": [
+        "runtime/00a_media_resource_adapter.js",
+        "runtime/01i_html_video_media_adapter.js",
+        "runtime/39_media_input_ui.js"
+      ],
+      "standaloneStatus": "integrated_verified",
+      "evidence": [
+        "Browser smoke loaded two H.264 File objects and reached the ready gate.",
+        "Manual Generic 32-sample browser run completed."
+      ],
+      "remaining": [
+        "The new UI bridge still uses existing upload/readiness DOM adapters.",
+        "Native demux metadata parity for codec profile, exact bit depth and chroma format is not guaranteed by HTMLVideoElement."
+      ]
+    },
+    {
+      "id": "sampling-plan-and-workflow-routing",
+      "feature": "Easy / Manual / Overall / Custom のサンプル計画とルーティング",
+      "sourceModules": [
+        "runtime/01f_measurement_contract.js",
+        "runtime/01g_sample_plan_core.js",
+        "runtime/12_analysis_launch_workflow.js",
+        "runtime/36_manual_domain_ui.js"
+      ],
+      "standaloneStatus": "integrated_partial",
+      "evidence": [
+        "258 legacy/new sample-plan comparisons pass across Standard, Custom and Uniform plans.",
+        "12 SHA-256 sample-plan golden vectors pass.",
+        "Easy Overall and Manual Custom policies fail closed unless the exact master is verified.",
+        "UI route tests: Easy Overall and Manual Custom selection."
+      ],
+      "remaining": [
+        "No official-master Easy Overall or Manual Custom E2E has run because the exact master asset is unavailable.",
+        "Manual Generic is the only video workflow exercised end-to-end in the current smoke tests."
+      ]
+    },
+    {
+      "id": "synchronization-and-frame-capture",
+      "feature": "時間範囲、オフセット、同期、フレーム取得",
+      "sourceModules": [
+        "runtime/01i_html_video_media_adapter.js",
+        "runtime/01k_visual_anchor_sync.js",
+        "runtime/01l_measurement_browser_bootstrap.js"
+      ],
+      "standaloneStatus": "integrated_partial",
+      "evidence": [
+        "Manual Generic 32-sample run completed.",
+        "The V94-derived sample timestamps match exactly in the Phase 19 synthetic pair comparison."
+      ],
+      "remaining": [
+        "Reference-master timestamp and visual-anchor calibration require standard-master acceptance.",
+        "Presented-frame timestamp verification is not established for the generic short-clip path."
+      ]
+    },
+    {
+      "id": "base-pixel-metrics",
+      "feature": "PSNR RGB / PSNR Y′ / SSIM / MAE / RMSE / exact-pixel rate / pixel score",
+      "sourceModules": [
+        "runtime/00b_pixel_measurement_core.js",
+        "runtime/01h_measurement_runner.js"
+      ],
+      "standaloneStatus": "integrated_verified",
+      "evidence": [
+        "Manual Overall Generic synthetic comparison: 32/32 rows and all seven compared metrics had maximum absolute difference 0 against V94.",
+        "Node metric and score parity tests pass."
+      ],
+      "remaining": [
+        "The above parity statement is limited to the listed base metrics and the 4-second synthetic fixture.",
+        "Official 110-second master parity remains pending."
+      ]
+    },
+    {
+      "id": "category-scene-overall-scoring",
+      "feature": "画質・色・圧縮・動き・総合のカテゴリ点、シーン別集計、Overall score",
+      "sourceModules": [
+        "runtime/00d_score_report_core.js",
+        "runtime/01d_measurement_result_model.js",
+        "runtime/01e_measurement_result_presentation.js"
+      ],
+      "standaloneStatus": "integrated_partial",
+      "evidence": [
+        "Score report core is called by the standalone runner.",
+        "Result presentation renders category and scene rows."
+      ],
+      "remaining": [
+        "Generic smoke runs do not produce standard weighted Overall scores.",
+        "The five-domain scoring parity and official-master 16-scene aggregation are not yet accepted."
+      ]
+    },
+    {
+      "id": "v64-continuous-temporal",
+      "feature": "V64 連続時間方向解析・全フレーム時間診断・CSV",
+      "sourceModules": [
+        "runtime/01m_continuous_temporal_core.js",
+        "runtime/01i_html_video_media_adapter.js",
+        "runtime/01h_measurement_runner.js",
+        "runtime/67_standalone_measurement_ui_bridge.js",
+        "runtime/66a_result_bundle_core.js"
+      ],
+      "standaloneStatus": "integrated_partial",
+      "evidence": [
+        "Standalone runner regression verifies that Easy Overall invokes V64 exactly once and Manual Overall Generic does not invoke V64.",
+        "Latest Chromium browser smoke captured 48/54 frames (88.89% coverage) from a real 30fps short MP4 fixture using requestVideoFrameCallback; temporal pairs: 43; capture errors: 0.",
+        "V64 frame CSV and scene CSV are conditionally included in result ZIP; result-bundle regression verifies the 9-entry archive when V64 frames exist.",
+        "V64 diagnostics remain outside the standard weighted score."
+      ],
+      "remaining": [
+        "Latest one-scene fixture run was partial due to presented-frame misses; full seven-motion-scene acceptance against the official 110-second master has not run.",
+        "Easy Overall standard-master end-to-end execution remains pending because the exact master asset is not present in the local browser test filesystem.",
+        "The 160x90 requestVideoFrameCallback capture is decoded/presented-frame supplementary analysis, not full encoded PTS stream analysis.",
+        "CSV download from a full standard-master Easy Overall run has not yet been exercised in-browser."
+      ]
+    },
+    {
+      "id": "v65-spatial-quality",
+      "feature": "V65 空間品質補助診断",
+      "sourceModules": [
+        "runtime/14_spatial_quality_diagnostics.js",
+        "runtime/66_standalone_measurement_diagnostics.js"
+      ],
+      "standaloneStatus": "integrated_verified",
+      "evidence": [
+        "Standalone per-frame diagnostic adapter calls V65 spatial core.",
+        "Diagnostic self-test 5/5 PASS and synthetic 32-sample runner smoke attaches V65 rows."
+      ],
+      "remaining": [
+        "V65 values themselves have not been cross-compared against V94 on the official master.",
+        "The VEBL multi-scale SSIM-like result is explicitly an approximation, not libvmaf parity."
+      ]
+    },
+    {
+      "id": "v66-color-banding",
+      "feature": "V66 色差・バンディング補助診断",
+      "sourceModules": [
+        "runtime/15_color_banding_diagnostics.js",
+        "runtime/66_standalone_measurement_diagnostics.js"
+      ],
+      "standaloneStatus": "integrated_verified",
+      "evidence": [
+        "Standalone per-frame adapter calls DeltaE00 and Scene 06 banding cores.",
+        "Diagnostic self-test 5/5 PASS and synthetic 32-sample runner smoke attaches V66 rows."
+      ],
+      "remaining": [
+        "Supplementary parity against V94 is not established on the official master.",
+        "Banding is applicable only to the designated gradient scene/ROI."
+      ]
+    },
+    {
+      "id": "v67-calibration",
+      "feature": "V67 検出器の合成劣化校正",
+      "sourceModules": [
+        "runtime/16_calibration_runtime.js",
+        "runtime/41_calibration_ui.js"
+      ],
+      "standaloneStatus": "core_available_not_integrated",
+      "evidence": [
+        "Synthetic blur, block, noise, banding and color-shift calibration code is present."
+      ],
+      "remaining": [
+        "Calibration is a separate tool, not a per-run standalone diagnostic result.",
+        "Synthetic detector sensitivity is not real-world accuracy validation."
+      ]
+    },
+    {
+      "id": "v68-integrity",
+      "feature": "V68 測定完全性・パイプライン安定性",
+      "sourceModules": [
+        "runtime/17_integrated_stability_runtime.js",
+        "runtime/45_pipeline_integrity_ui.js"
+      ],
+      "standaloneStatus": "integrated_partial",
+      "evidence": [
+        "Integrity assessment APIs and presentation hooks are present; smoke result displayed V68 integrity schema."
+      ],
+      "remaining": [
+        "Currently patched into existing result presentation/legacy engine context rather than owned entirely by the standalone runner.",
+        "Master and complete temporal coverage checks await acceptance fixtures."
+      ]
+    },
+    {
+      "id": "v69-v71-reproducibility",
+      "feature": "V69〜V71 再現性、指紋、環境記録",
+      "sourceModules": [
+        "runtime/18_reproducibility_audit.js",
+        "runtime/01j_file_fingerprint.js",
+        "runtime/46_reproducibility_ui.js"
+      ],
+      "standaloneStatus": "integrated_partial",
+      "evidence": [
+        "Standalone runner records runtime/decoder provenance and supports master-gated SHA-256 verification.",
+        "Reproducibility and hash APIs are present."
+      ],
+      "remaining": [
+        "Generic runs do not automatically hash both inputs by default.",
+        "Full reproducibility assessment is not called as a required runner stage for every run."
+      ]
+    },
+    {
+      "id": "v72-external-metric-audit",
+      "feature": "V72 VMAF JSON / ffprobe 外部指標・メタデータ監査",
+      "sourceModules": [
+        "runtime/52_external_metric_core.js",
+        "runtime/19_external_metric_audit.js"
+      ],
+      "standaloneStatus": "import_audit_only",
+      "evidence": [
+        "Parser, pooled/per-frame metric mapping, ffprobe metadata comparison and self-tests exist."
+      ],
+      "remaining": [
+        "Standalone runner does not execute FFmpeg/libvmaf or automatically import external results."
+      ]
+    },
+    {
+      "id": "v73-pts-audit",
+      "feature": "V73 PTS / フレーム時刻監査",
+      "sourceModules": [
+        "runtime/20_pts_frame_audit.js",
+        "runtime/49_pts_frame_ui.js"
+      ],
+      "standaloneStatus": "core_available_not_integrated",
+      "evidence": [
+        "PTS/frame parsing and comparison API exists."
+      ],
+      "remaining": [
+        "Not run by the standalone measurement runner; Canvas capture timestamps are not a full encoded PTS audit."
+      ]
+    },
+    {
+      "id": "v75-v76-color-signal",
+      "feature": "V75 色信号正規化 / V76 カラーパッチ校正",
+      "sourceModules": [
+        "runtime/21_color_signal_normalization.js",
+        "runtime/22_color_signal_calibration.js",
+        "runtime/50_color_patch_ui.js"
+      ],
+      "standaloneStatus": "core_available_not_integrated",
+      "evidence": [
+        "Color signal filter planning and patch expectation/calibration APIs are present."
+      ],
+      "remaining": [
+        "No native decode/normalize stage is wired into the standalone frame pipeline.",
+        "Color patch validation has not been run as part of each measurement."
+      ]
+    },
+    {
+      "id": "v77-v79-browser-native-frame-pipeline",
+      "feature": "V77〜V79 ブラウザーパイプライン監査、MP4/WebCodecs、YUV形式解析",
+      "sourceModules": [
+        "runtime/23_browser_pipeline_audit.js",
+        "runtime/24_browser_frame_pipeline.js",
+        "runtime/25_yuv_format_analysis.js"
+      ],
+      "standaloneStatus": "integrated_partial",
+      "evidence": [
+        "Browser capability and frame-pipeline cores are present.",
+        "Current standalone media adapter uses HTMLVideoElement + Canvas2D."
+      ],
+      "remaining": [
+        "The WebCodecs/MP4 and native YUV APIs are not selected as the standalone runner's active media backend.",
+        "Browser audit outputs are not attached to every standalone result."
+      ]
+    },
+    {
+      "id": "v80-v81-native-yuv-import",
+      "feature": "V80 外部メトリクス分類 / V81 ネイティブYUV補助分析",
+      "sourceModules": [
+        "runtime/56_v80_browser_validation_core.js",
+        "runtime/57_v81_native_yuv_core.js",
+        "runtime/26_external_metric_importer.js",
+        "runtime/27_native_yuv_supplement.js"
+      ],
+      "standaloneStatus": "import_audit_only",
+      "evidence": [
+        "Import classification and native YUV analysis APIs are present."
+      ],
+      "remaining": [
+        "No native YUV frame decoder/measurement backend is connected to the standalone runner."
+      ]
+    },
+    {
+      "id": "v87-raw-signal",
+      "feature": "V87 RAW byte / code-range audit and manifest",
+      "sourceModules": [
+        "runtime/58_v87_native_signal_core.js",
+        "runtime/28_raw_byte_audit.js"
+      ],
+      "standaloneStatus": "import_audit_only",
+      "evidence": [
+        "RAW byte/code-range analysis and manifest builder APIs exist."
+      ],
+      "remaining": [
+        "Not invoked from the standalone run pipeline; no native YUV input stream is produced by the browser runner."
+      ]
+    },
+    {
+      "id": "v88-v89-external-metric-integrity",
+      "feature": "V88/V89 libvmaf 結果・実行マニフェスト整合性監査",
+      "sourceModules": [
+        "runtime/59_v88_v89_external_metric_core.js"
+      ],
+      "standaloneStatus": "import_audit_only",
+      "evidence": [
+        "libvmaf report audit and run-manifest audit functions are present."
+      ],
+      "remaining": [
+        "No FFmpeg/libvmaf execution is bundled or invoked by standalone runner."
+      ]
+    },
+    {
+      "id": "v90-native-metric-integrity",
+      "feature": "V90 ネイティブ指標レポート・マニフェスト検証",
+      "sourceModules": [
+        "runtime/60_v90_native_metric_core.js"
+      ],
+      "standaloneStatus": "import_audit_only",
+      "evidence": [
+        "Native metric report/manifest audit functions are present."
+      ],
+      "remaining": [
+        "No native metric runner is wired in; imported files are audited rather than computed."
+      ]
+    },
+    {
+      "id": "hdr10-generation",
+      "feature": "HDR10 PQ / BT.2020 / 10-bit テスト素材生成",
+      "sourceModules": [
+        "runtime/31_hdr10_test_source_generator.js",
+        "runtime/47_hdr10_source_ui.js"
+      ],
+      "standaloneStatus": "integrated_partial",
+      "evidence": [
+        "DOM-free source generator API and generator unit tests exist."
+      ],
+      "remaining": [
+        "Generated raw/test source is not yet encoded and verified end-to-end as HEVC Main10 with FFmpeg/ffprobe.",
+        "Not a mode of the standard browser measurement runner."
+      ]
+    },
+    {
+      "id": "csv-json-result-export",
+      "feature": "サンプルCSV / スコアCSV / 結果JSON",
+      "sourceModules": [
+        "runtime/00e_export_payload_core.js",
+        "runtime/67_standalone_measurement_ui_bridge.js"
+      ],
+      "standaloneStatus": "integrated_verified",
+      "evidence": [
+        "Browser test downloaded sample CSV, score CSV and report JSON from a standalone measurement result."
+      ],
+      "remaining": []
+    },
+    {
+      "id": "result-bundle-zip",
+      "feature": "測定結果一式ZIP",
+      "sourceModules": [
+        "runtime/66a_result_bundle_core.js",
+        "runtime/67_standalone_measurement_ui_bridge.js"
+      ],
+      "standaloneStatus": "integrated_verified",
+      "evidence": [
+        "Browser test downloaded a ZIP containing README, report JSON, raw measurement result JSON, samples CSV, scores CSV, provenance JSON and bundle manifest.",
+        "Python zipfile.testzip returned no CRC error.",
+        "ZIP core unit/self-test: 8/8 PASS."
+      ],
+      "remaining": [
+        "The archive contains results and provenance, not the original large input video assets."
+      ]
+    },
+    {
+      "id": "session-history",
+      "feature": "日時・動画名ベースのセッション履歴と永続化",
+      "sourceModules": [
+        "runtime/00f_session_history_core.js",
+        "runtime/00g_session_history_presentation.js",
+        "runtime/00h_session_history_fallback_store.js",
+        "runtime/33_session_history.js"
+      ],
+      "standaloneStatus": "integrated_partial",
+      "evidence": [
+        "History core, presentation and fallback storage modules exist."
+      ],
+      "remaining": [
+        "The synthetic browser run did not create a persisted history entry (historyCount 0).",
+        "IndexedDB and restart/restore behavior require a normal served-origin acceptance test."
+      ]
+    },
+    {
+      "id": "legacy-engine-removal",
+      "feature": "旧V94エンジン・旧互換DOMの撤去",
+      "sourceModules": [
+        "runtime/01_legacy_measurement_engine.js",
+        "runtime/09_legacy_workspace_compatibility.js"
+      ],
+      "standaloneStatus": "legacy_dependent",
+      "evidence": [
+        "The 608,970-byte legacy measurement engine and 122,012-byte compatibility module remain in the runtime manifest and are loaded."
+      ],
+      "remaining": [
+        "Old globals and DOM adapters remain; the current product is not yet a legacy-free standalone build."
+      ]
+    }
+  ],
+  "acceptanceBlockers": [
+    {
+      "id": "official-master",
+      "asset": "VEBL_Universal_Test_Master_1080p30_SDR_v2.mp4",
+      "bytes": 23192943,
+      "sha256": "6dadb504ff3886050e5b9a4f8c1c308608b62a61f47e5a5625804ece238eed37",
+      "status": "present-in-github-root-hash-verified-not-materialized-locally",
+      "blocks": [
+        "Easy Overall standard 256-sample V94 parity",
+        "Manual Custom standard-master parity",
+        "16-scene score/report acceptance"
+      ],
+      "note": "Phase 21 audit verified the exact SHA-256 and PTS; the GitHub connector cannot materialize the binary to the local browser test filesystem."
+    },
+    {
+      "id": "external-runner",
+      "status": "not-implemented",
+      "blocks": [
+        "VMAF",
+        "float_ms_ssim",
+        "CAMBI",
+        "FFmpeg native metric execution",
+        "HEVC Main10 HDR10 encode and ffprobe verification"
+      ]
+    },
+    {
+      "id": "persistent-origin-validation",
+      "status": "not-verified",
+      "blocks": [
+        "IndexedDB persistence and restore after reload/restart"
+      ]
+    }
+  ],
+  "phase20Change": {
+    "addedModule": "runtime/66a_result_bundle_core.js",
+    "newModuleCount": 88,
+    "zipEntries": [
+      "README.txt",
+      "report.json",
+      "measurement-result.json",
+      "samples.csv",
+      "scores.csv",
+      "provenance.json",
+      "bundle-manifest.json"
+    ],
+    "browserAcceptance": "PASS",
+    "nodeRegression": "44/44 PASS",
+    "runtimeSyntax": "88/88 PASS",
+    "singleFileInlineScripts": "88/88"
+  },
+  "phase22Change": {
+    "addedModule": "runtime/01m_continuous_temporal_core.js",
+    "runtimeModules": 89,
+    "newNodeTest": "test_continuous_temporal_core.js",
+    "coreSelfTest": "10/10 PASS",
+    "nodeRegression": "45/45 PASS",
+    "browserRegression": "23/23 PASS",
+    "legacyV64ApiPreserved": true,
+    "standaloneV64CaptureIntegrated": false,
+    "reportedAssertions": 1089
+  },
+  "phase23Change": {
+    "runnerVersion": "vebl.measurement-runner@1.1.0",
+    "mediaAdapterVersion": "vebl.html-video-media-adapter@1.1.0",
+    "uiBridgeVersion": "1.1.0",
+    "v64RunnerIntegration": "Easy Overall only",
+    "v64Capture": "requestVideoFrameCallback / 160x90 Rec.709 luma",
+    "v64ScorePolicy": "supplementary only; excluded from weighted overall score",
+    "resultBundleEntriesWithV64": 9,
+    "nodeRegression": "45/45 PASS",
+    "browserRegression": "24/24 PASS",
+    "latestBrowserV64Capture": {
+      "matchedFrames": 48,
+      "expectedFrames": 54,
+      "coverageRate": 88.88888888888889,
+      "status": "partial",
+      "temporalPairs": 43
+    }
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "schema": "VEBL-Phase23-Verification-1.0",
+  "phase": "phase23-v64-runner-integration",
+  "date": "2026-12-07",
+  "status": "PASS_WITH_OFFICIAL_MASTER_E2E_PENDING",
+  "changes": {
+    "v64StandaloneRunnerIntegration": true,
+    "v64Workflow": "Easy Overall only",
+    "v64Capture": "requestVideoFrameCallback",
+    "captureSize": {
+      "width": 160,
+      "height": 90
+    },
+    "diagnosticsExcludedFromWeightedScore": true,
+    "resultEnvelopeCarriesContinuousTemporal": true,
+    "standaloneCsvExportEnabledWhenFramesExist": true,
+    "resultZipIncludesFrameAndSceneCsvWhenFramesExist": true,
+    "runnerVersion": "vebl.measurement-runner@1.1.0",
+    "mediaAdapterVersion": "vebl.html-video-media-adapter@1.1.0",
+    "uiBridgeVersion": "1.1.0",
+    "githubWrites": false
+  },
+  "tests": {
+    "nodeRegression": {
+      "passedFiles": 45,
+      "totalFiles": 45,
+      "status": "PASS",
+      "runnerCoverage": "Easy Overall invokes V64 once; Manual Overall Generic does not invoke V64.",
+      "bundleCoverage": "V64 result bundle has 9 entries including continuous-temporal-frames.csv and continuous-temporal-scenes.csv."
+    },
+    "browserRegression": {
+      "passedChecks": 24,
+      "totalChecks": 24,
+      "pageErrors": 0,
+      "consoleErrors": 1,
+      "status": "PASS",
+      "consoleErrorContext": "Expected IndexedDB SecurityError from the opaque-origin page.set_content test harness. Durable storage must be tested on HTTPS or localhost."
+    },
+    "v64BrowserCapture": {
+      "fixture": "test_fixtures/standalone_probe_4s.mp4",
+      "captureMode": "requestVideoFrameCallback",
+      "status": "partial",
+      "matchedFrames": 48,
+      "expectedFrames": 54,
+      "coverageRate": 88.88888888888889,
+      "temporalPairs": 43,
+      "captureErrors": [],
+      "scope": "one short motion-scene fixture only; not official-master E2E"
+    },
+    "runtimeSyntax": {
+      "passed": 89,
+      "total": 89,
+      "errors": []
+    },
+    "staticPackagingAudit": {
+      "runtimeModules": 89,
+      "splitScriptReferences": {
+        "matchedManifestOrder": true,
+        "count": 89
+      },
+      "standaloneInlineScripts": {
+        "matchedManifestOrder": true,
+        "count": 89
+      },
+      "htmlIds": 884,
+      "uniqueHtmlIds": 884,
+      "duplicateHtmlIds": {},
+      "cssBlocks": 32,
+      "cssParseErrors": [],
+      "status": "PASS"
+    }
+  },
+  "officialMaster": {
+    "file": "VEBL_Universal_Test_Master_1080p30_SDR_v2.mp4",
+    "bytes": 23192943,
+    "sha256": "6dadb504ff3886050e5b9a4f8c1c308608b62a61f47e5a5625804ece238eed37",
+    "identityVerifiedThroughGitHubAudit": true,
+    "materializedLocally": false,
+    "newEngineMasterE2E": "NOT_RUN",
+    "blocks": [
+      "Easy Overall 256-sample end-to-end parity",
+      "Seven-scene V64 acceptance against the official master",
+      "Manual Custom master calibration"
+    ]
+  },
+  "remaining": [
+    "Run Easy Overall and Manual Custom with the exact official 110-second master in a local browser or secure served origin.",
+    "Verify V64 capture across all seven motion scenes and exercise CSV download from a completed standard run.",
+    "Verify IndexedDB persistence and restore over HTTPS or localhost after reload/restart.",
+    "Integrate V67-V90 diagnostics and native YUV / FFmpeg metrics; VMAF, float_ms_ssim and CAMBI are not computed by this phase.",
+    "Remove the legacy V94 measurement engine and compatibility DOM only after full parity acceptance."
+  ],
+  "repositoryStatus": {
+    "repo": "Show928/VideoBench",
+    "branch": "main",
+    "writes": false,
+    "commits": false,
+    "pushes": false
+  }
+}
