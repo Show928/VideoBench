@@ -244,6 +244,35 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
   display:block;margin-top:8px;color:#65758a;font-size:11px;line-height:1.5;
 }
 </style>
+
+<style id="v8-enhanced-report-ui">
+.v8-radar-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(220px,.8fr);gap:18px;align-items:center;margin-top:12px}
+#v8RadarCanvas{display:block;width:100%;height:auto;max-height:520px;background:#0a111a;border:1px solid #29374b;border-radius:12px}
+.v8-radar-legend{display:grid;gap:8px}
+.v8-radar-key{display:flex;justify-content:space-between;gap:12px;padding:9px 10px;border:1px solid #29374b;border-radius:9px;background:#0d1520;font-size:12px}
+.v8-radar-key strong{font-variant-numeric:tabular-nums}
+.v8-benchmark-import{padding:12px;border:1px solid #29374b;border-radius:12px;background:#0d1520;margin:12px 0}
+.v8-benchmark-import label{display:block;color:#aebbd0;font-size:12px;margin-bottom:7px}
+.v8-benchmark-import input{width:100%;color:#aebbd0}
+.v8-major-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.v8-major-tool{padding:10px;border:1px solid #29374b;border-radius:10px;background:#0d1520;min-width:0}
+.v8-major-tool b{display:block;font-size:12px;overflow-wrap:anywhere}
+.v8-major-tool small{display:block;margin-top:5px;color:#9aa8bc;font-size:10px}
+.v8-benchmark-chart-wrap{margin-top:12px;padding:10px;border:1px solid #29374b;border-radius:12px;background:#0a111a}
+#v8BenchmarkChart{display:block;width:100%;height:auto;min-height:180px}
+.v8-degradation-grid,.v8-algorithm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.v8-degradation-card,.v8-algorithm-card{background:#0d1520;border:1px solid #29374b;border-radius:11px;padding:12px;min-width:0}
+.v8-degradation-card h4,.v8-algorithm-card h4{font-size:13px;margin:0 0 6px}
+.v8-degradation-card p,.v8-algorithm-card p{font-size:11px;color:#b9c7da;line-height:1.55;margin:5px 0}
+.v8-degradation-card .v8-card-meta,.v8-algorithm-card .v8-card-meta{font-size:10px;color:#8fa0b7;margin-top:8px;overflow-wrap:anywhere}
+.v8-tier-minor{border-left:3px solid #6b9c85}
+.v8-tier-moderate{border-left:3px solid #d0ae62}
+.v8-tier-major{border-left:3px solid #c87979}
+.v8-tier-severe{border-left:3px solid #e06b6b}
+.v8-algorithm-card .v8-confidence{display:inline-block;padding:3px 7px;border:1px solid #405573;border-radius:999px;font-size:10px;color:#c8d7ec;margin-bottom:5px}
+@media(max-width:900px){.v8-major-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.v8-radar-layout{grid-template-columns:1fr}}
+@media(max-width:560px){.v8-degradation-grid,.v8-algorithm-grid{grid-template-columns:1fr}.v8-major-tools{grid-template-columns:1fr 1fr}}
+</style>
 </head>
 <body class="vebl-redesigned vebl-two-screen vebl-booting">
 <div id="veblBootSplash" role="status" aria-live="polite" aria-label="VEBL 起動中">
@@ -679,7 +708,7 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
 <section class="hidden" id="tab-scoremodel">
 <div class="panel">
 <div class="sectionhead">
-<div><h2>V8 / スコア校正・総合評価エンジン</h2><div class="sub">人工劣化の回帰テスト、誤反応の可視化、16項目・6カテゴリ・総合スコアを統合します。</div></div>
+<div><h2>V8 / スコア校正・総合評価エンジン</h2><div class="sub">人工劣化の回帰テスト、誤反応の可視化、19項目・6カテゴリ・総合スコアを統合します。</div></div>
 <span class="v6-badge">SCORING &amp; CALIBRATION</span>
 </div>
 <div class="notice warn"><b>校正の扱い：</b>このページの人工劣化テストは検出器の回帰・感度確認です。人間の視覚評価を用いた主観校正や、業界共通の点数基準を確立したものではありません。初期係数は暫定モデルとして明示し、実測データと主観評価で後から更新できるようにします。</div>
@@ -711,8 +740,47 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
 <div class="v7-kpis" id="v8CategoryCards"></div>
 <div class="notice" id="v8ScoreNote"></div>
 </div>
+<div class="panel section" id="v8RadarPanel">
+<h2>03 / 部門別レーダーチャート</h2>
+<div class="sub">空間画質・時間品質・色階調・幾何精度・信号忠実度・ストリーム整合の6部門を0〜100点で表示します。N/A部門は欠測として扱います。</div>
+<div class="v8-radar-layout">
+  <canvas id="v8RadarCanvas" width="760" height="520" aria-label="6部門の品質レーダーチャート"></canvas>
+  <div id="v8RadarLegend" class="v8-radar-legend"></div>
+</div>
+</div>
+<div class="panel section" id="v8BenchmarkPanel">
+<h2>04 / 主要な書き出しツールとのスコア比較</h2>
+<div class="sub">他ツールのVEBL詳細JSONを読み込み、同じ基準素材・同じ採点モデルのデータを優先して比較します。</div>
+<div class="v8-benchmark-import">
+  <label for="v8BenchmarkFiles">比較レポートJSON（複数選択可）</label>
+  <input id="v8BenchmarkFiles" type="file" accept=".json,application/json" multiple>
+  <div class="actions">
+    <button id="v8ExportBenchmarkData">比較データを書き出す</button>
+    <button id="v8ClearBenchmarkData" class="subtle">登録データを削除</button>
+  </div>
+  <div class="small" id="v8BenchmarkImportStatus">比較データはこのブラウザー内に保存されます。外部送信は行いません。</div>
+</div>
+<div class="v8-major-tools" id="v8MajorToolList"></div>
+<div class="v8-benchmark-chart-wrap">
+  <canvas id="v8BenchmarkChart" width="1100" height="260" aria-label="同条件の総合品質スコア比較"></canvas>
+  <div class="small" id="v8BenchmarkChartNote"></div>
+</div>
+<div class="tablewrap section">
+<table><thead><tr><th>書き出しツール</th><th>プロファイル</th><th>総合</th><th>空間</th><th>時間</th><th>色・階調</th><th>幾何</th><th>信号</th><th>ストリーム</th><th>比較条件</th></tr></thead><tbody id="v8BenchmarkBody"></tbody></table>
+</div>
+<div class="notice warn">比較点はVEBL独自モデルの実測値です。未登録のツールに仮の点数は割り当てません。基準素材名・サイズ、採点モデルが一致しないデータは参考表示にとどめ、同条件チャートから除外します。</div>
+</div>
+<div class="panel section" id="v8DegradationPanel">
+<h2>05 / 劣化状態の説明と演算法の特徴推定</h2>
+<div class="sub">検出スコアの低い項目から、画面上で起こり得る見え方と処理系の候補を説明します。</div>
+<h3 class="section">検出された劣化</h3>
+<div id="v8DegradationCards" class="v8-degradation-grid"></div>
+<h3 class="section">整合する演算法・処理特徴の候補</h3>
+<div id="v8AlgorithmCandidates" class="v8-algorithm-grid"></div>
+<div class="notice warn">この推定は劣化シグネチャに基づく仮説です。特定ソフト名・コーデック・内部フィルターを断定する機能ではありません。同じ劣化は複数の処理経路で発生するため、実際のツール特定には同一素材・同一設定で作成した既知出力との指紋データベースが必要です。</div>
+</div>
 <div class="panel section">
-<h2>03 / 16項目の個別スコア</h2>
+<h2>06 / 19項目の個別スコア</h2>
 <div class="sub">測定値・対象数・算出状態を保持します。N/Aは対応信号やメタデータがなく測定できない項目であり、100点ではありません。</div>
 <div class="tablewrap section"><table><thead><tr><th>#</th><th>カテゴリ</th><th>検査項目</th><th>スコア</th><th>実測severity / 値</th><th>測定状態</th></tr></thead><tbody id="v8ItemBody"></tbody></table></div>
 </div>
@@ -5289,7 +5357,7 @@ $('v7Csv').addEventListener('click',()=>{const r=v7State.lastReport;if(!r)return
 $('v7Json').addEventListener('click',()=>{if(!v7State.lastReport)return;v6Download(new Blob([JSON.stringify(v7State.lastReport,null,2)],{type:'application/json'}),'VEBL_v7_degradation_report.json');});
 
 // V8 / synthetic regression calibration and 16-item scoring model.
-const v8State={calibration:null,scoreReport:null};
+const v8State={calibration:null,scoreReport:null,benchmarks:[]};
 const v9State={running:false,cancel:false,lastReport:null,selfTest:null};
 const V8_CATEGORY_WEIGHTS={spatial:.28,temporal:.22,color:.20,geometry:.10,rendering:.10,stream:.10};
 const V8_CATEGORY_LABELS={spatial:'空間画質',temporal:'時間方向品質',color:'色・階調',geometry:'解像度・幾何精度',rendering:'信号忠実度',stream:'ファイル・ストリーム整合性'};
@@ -5338,13 +5406,271 @@ function v8BuildScoreReport(){
  const categories=Object.keys(V8_CATEGORY_WEIGHTS).map(key=>{const groups=groupMap[key].map(g=>{const vals=g.keys.map(k=>items.find(x=>x.key===k)).filter(x=>x&&Number.isFinite(x.score));if(!vals.length)return{label:g.label,score:null,items:g.keys};const score=g.mode==='minimum'?Math.min(...vals.map(x=>x.score)):v8WeightedGeo(vals.map(x=>({score:x.score,weight:1})));return{label:g.label,score,items:g.keys,measured:vals.length};}).filter(x=>Number.isFinite(x.score));const score=v8Geo(groups.map(x=>({score:x.score})));return{key,label:V8_CATEGORY_LABELS[key],weight:V8_CATEGORY_WEIGHTS[key],score,groups,applicableGroups:groups.length};});
  const overall=v8WeightedGeo(categories.map(c=>({score:c.score,weight:c.weight})));const applicableCats=categories.filter(c=>Number.isFinite(c.score));
  const report={schema:v9State.lastReport?'VEBL-V9-TemporalScoringExtension-1.0':'VEBL-V8-ScoringCalibration-1.0',createdAt:new Date().toISOString(),scoreModel:v9State.lastReport?'VEBL-WeightedGeo-CorrelationGroups-1.1':'VEBL-WeightedGeo-CorrelationGroups-1.0',detectorModel:d.detectorModel,software:p.software,profile:p.profile,summary:{overallScore:overall,pixelFidelityScore:p.summary.signalScore,applicableCategories:applicableCats.length,totalCategories:6,applicableItems:items.filter(x=>Number.isFinite(x.score)).length,totalItems:V8_ITEM_DEFS.length,frameCoverage:timeline.matchCoverage,temporalExtensionApplied:!!v9State.lastReport},categoryWeights:V8_CATEGORY_WEIGHTS,categories,items,correlationPolicy:{spatial:'blur and texture use the lower of the two scores as one correlated family',temporal:'flicker and pumping use the lower score as one correlated family',other:'independent groups use geometric aggregation'},source:{v6Schema:p.schema,v7Schema:d.schema,matchedFrames:timeline.matchedFrames,referenceFrames:timeline.referenceFrames,exportFrames:timeline.exportFrames,missingReference:timeline.missingReference,extraExport:timeline.extraExport,ptsDriftMs:timeline.maxAbsPtsDriftMs},limitations:['V7/V9 severity-to-score gains are provisional and have not been calibrated against a formal subjective panel.','Synthetic regression tests validate code-path sensitivity and monotonicity, not human perceptual equivalence.','Unsupported/N/A items are excluded and applicable category weights are renormalized.','Frame rate and color metadata checks are technical conformance scores, not subjective visual quality.']};
+ report.comparisonContext={
+  reference:{name:String(state.sourceFile?.name||''),size:Number(state.sourceFile?.size)||null},
+  output:{name:String(state.exportFile?.name||''),size:Number(state.exportFile?.size)||null},
+  streams:{
+   reference:{codec:String(refMeta.codec_name||''),pixelFormat:String(refMeta.pix_fmt||''),width:rw||null,height:rh||null,fps:rf},
+   output:{codec:String(outMeta.codec_name||''),pixelFormat:String(outMeta.pix_fmt||''),width:ow||null,height:oh||null,fps:of}
+  }
+ };
+ report.algorithmInference=v8InferAlgorithmFamilies(report);
  v8State.scoreReport=report;v8RenderScoreReport(report);return report;
 }
+
+const V8_BENCHMARK_STORAGE_KEY='vebl_v8_benchmark_records_v1';
+const V8_DEGRADATION_GUIDANCE={
+ blocking:{effect:'均一な面や細かな模様に、格子状・ブロック状の境界が現れる可能性があります。',meaning:'変換ブロック境界での誤差が、周辺の境界より増えているかを検出します。'},
+ blur:{effect:'細い文字、輪郭、微細な模様が弱くなり、映像が柔らかく見える可能性があります。',meaning:'基準映像に比べて輝度エッジの強さが失われているかを見ます。'},
+ ringing:{effect:'強い輪郭の周囲に、明暗の縁取りや波紋のようなオーバーシュートが出る可能性があります。',meaning:'局所的な輝度範囲を超える輪郭値を検出します。'},
+ banding:{effect:'空や壁のグラデーションなど、滑らかな階調に段差が出る可能性があります。',meaning:'単調な階調区間で隣接ステップが消失しているかを見ます。'},
+ chroma:{effect:'赤・青など色の境界がにじみ、細い色付きの線が弱くなる可能性があります。',meaning:'Cb/Crなど色差成分のエッジ保持を評価します。'},
+ texture:{effect:'草木、髪、布、粒状表現などの細かな質感が弱くなる可能性があります。',meaning:'高周波のテクスチャ成分が基準からどれだけ失われたかを見ます。'},
+ clipping:{effect:'暗部や明部の細かな階調が黒・白の端に張り付き、情報が失われる可能性があります。',meaning:'基準にない黒端・白端コードの新規発生を検出します。'},
+ flicker:{effect:'動きの中で、基準との差がフレームごとに変化し、ちらつきにつながる可能性があります。',meaning:'隣接フレーム間で符号付き残差が変動する量を見ます。'},
+ duplicate:{effect:'動いている場面で同じフレームが繰り返され、動きがカクつく可能性があります。',meaning:'基準側の動きに対して出力側のフレーム変化が止まる割合を見ます。'},
+ pumping:{effect:'場面の中で細部やノイズ量が周期的に変わり、品質が揺れて見える可能性があります。',meaning:'フレーム誤差がシーン内中央値から変動する量を見ます。'},
+ frameContinuity:{effect:'対応付けできないフレームがあり、フレームの欠落・追加・タイミング差が疑われます。',meaning:'PTSで一対一に対応付けられたフレームの割合です。'},
+ resolution:{effect:'基準映像と出力映像で画素寸法が異なります。拡大・縮小が行われた可能性があります。',meaning:'幅と高さの一致を確認します。'},
+ frameRate:{effect:'基準映像と出力映像のフレームレートが異なり、変換・間引き・重複が起きた可能性があります。',meaning:'ffprobeのフレームレート値を有理数として比較します。'},
+ colorMetadata:{effect:'色域、レンジ、伝達特性などのタグが一致していません。再生側の色解釈に差が出る可能性があります。',meaning:'range / matrix / transfer / primaries のメタデータを比較します。'},
+ sampleIntegrity:{effect:'RAWサンプルまたはコード値の整合性に問題が見つかっています。',meaning:'範囲外コード値やデコードRAWの整合性を確認します。'},
+ ghosting:{effect:'動く被写体の後ろに残像が重なるような時間ブレンドの疑いがあります。',meaning:'出力残差と参照フレームの時間差分の相関から算出した疑い指標です。'},
+ floating:{effect:'動きのある領域で、細かなテクスチャが被写体の動きに追従せず揺れる疑いがあります。',meaning:'局所動きベクトルの基準・出力間の差を見ます。'},
+ mosquito:{effect:'輪郭の周囲に細かなノイズが現れ、フレーム間でちらつく可能性があります。',meaning:'輪郭付近の高周波残差の時間変動を見ます。'},
+ pixelFidelity:{effect:'復号した画素信号が基準と一致していません。差の大きさはMAE/RMSEなどで確認できます。',meaning:'全プレーンのRAWコード値を直接比較します。'}
+};
+const V8_MAJOR_TOOLS=[
+ {label:'Adobe Premiere Pro',aliases:['adobe premiere','premiere pro','premiere']},
+ {label:'DaVinci Resolve',aliases:['davinci resolve','resolve']},
+ {label:'Final Cut Pro',aliases:['final cut','finalcut','fcp']},
+ {label:'HandBrake',aliases:['handbrake']},
+ {label:'FFmpeg',aliases:['ffmpeg']},
+ {label:'CapCut',aliases:['capcut']},
+ {label:'iMovie',aliases:['imovie']},
+ {label:'その他・独自ツール',aliases:[]}
+];
+function v8ReportItem(report,key){return (report?.items||[]).find(x=>x.key===key)||null;}
+function v8ItemScore(report,key){const item=v8ReportItem(report,key);return item&&Number.isFinite(item.score)?item.score:null;}
+function v8ScoreBand(score){
+ if(!Number.isFinite(score))return{label:'N/A',tier:'minor',description:'測定対象外'};
+ if(score>=99.5)return{label:'差はごく小さい',tier:'minor',description:'この採点モデル上の差は小さい'};
+ if(score>=97)return{label:'軽度の差',tier:'minor',description:'小さな差が検出されている'};
+ if(score>=90)return{label:'中程度の差',tier:'moderate',description:'複数の場面で確認を推奨'};
+ if(score>=75)return{label:'大きな差',tier:'major',description:'優先して確認したい差'};
+ return{label:'非常に大きな差',tier:'severe',description:'強い差が検出されている'};
+}
+function v8InferAlgorithmFamilies(report){
+ const s=key=>v8ItemScore(report,key);
+ const low=(key,limit=97)=>Number.isFinite(s(key))&&s(key)<limit;
+ const high=(key,limit=98)=>Number.isFinite(s(key))&&s(key)>=limit;
+ const evidence=keys=>keys.filter(key=>Number.isFinite(s(key))).map(key=>({key,label:v8ReportItem(report,key)?.label||key,score:s(key)}));
+ const candidates=[];
+ const add=(id,label,description,keys)=>{
+  const ev=evidence(keys);
+  if(!ev.length)return;
+  candidates.push({id,label,description,evidence:ev,confidence:ev.length>=2?'中':'低'});
+ };
+ if(low('blur',97)&&low('texture',97))add('spatial-smoothing','空間ローパス／ノイズ除去／平滑化','エッジと高周波テクスチャが同時に弱くなっています。ノイズ除去、平滑化、縮小時のフィルターなど複数の処理が候補です。',['blur','texture']);
+ if(low('ringing',96)&&(high('blur',97)||high('texture',97)))add('edge-enhancement','輪郭強調またはリンギングを伴うリサンプリング','細部保持は比較的高い一方、輪郭オーバーシュートが検出されています。シャープ化やスケーリングフィルターが候補です。',['ringing','blur','texture']);
+ if(low('blocking',97)&&(low('mosquito',97)||low('banding',97)))add('transform-quantization','ブロック変換圧縮の強い量子化／低ビットレート傾向','ブロック境界と輪郭周辺・階調の劣化が組み合わさっています。ブロック変換系圧縮の量子化やビットレート制約が候補ですが、コーデック名までは特定できません。',['blocking','mosquito','banding']);
+ if(low('chroma',97)){
+  const refFmt=String(report?.comparisonContext?.streams?.reference?.pixelFormat||'').toLowerCase();
+  const outFmt=String(report?.comparisonContext?.streams?.output?.pixelFormat||'').toLowerCase();
+  const formatEvidence=!!outFmt&&outFmt.includes('420')&&!!refFmt&&!refFmt.includes('420');
+  add('chroma-resampling',formatEvidence?'4:2:0クロマサブサンプリング／色差リサンプリング':'色差サブサンプリング／色差リサンプリング','色差エッジが失われています。色差サブサンプリング、色差再構成フィルター、色差解像度の変更などが候補です。'+(formatEvidence?'ストリームのpixel formatにも4:2:0化が記録されています。':''),['chroma']);
+ }
+ if(low('banding',97))add('quantization-dither','階調量子化／ビット深度低下／ディザ不足','階調ステップの消失が検出されています。ビット深度変換、量子化、ディザ処理などを確認してください。',['banding']);
+ const frameKeys=['duplicate','frameContinuity','frameRate'].filter(k=>low(k,k==='frameContinuity'?99.5:97));
+ if(frameKeys.length)add('cadence-conversion','フレームレート変換・重複／間引き処理','フレームレート、PTS対応、または重複フレームのいずれかに差があります。フレームレート変換やタイムライン変換を確認してください。',frameKeys);
+ const temporalKeys=['ghosting','floating'].filter(k=>low(k,97));
+ const confidenceValues=temporalKeys.map(k=>{const d=String(v8ReportItem(report,k)?.detail||'').match(/confidence\s*=\s*([0-9.]+)/i);return d?Number(d[1]):null;}).filter(Number.isFinite);
+ if(temporalKeys.length&&(!confidenceValues.length||confidenceValues.some(v=>v>=0.25)))add('temporal-motion-processing','時間方向ノイズ除去／動き補償／フレームブレンド','時間ブレンドまたは動き推定の不整合と整合する特徴があります。時間方向ノイズ除去・動き補償・フレームブレンドなど複数の処理が候補です。',['ghosting','floating']);
+ if(low('resolution',99.999))add('scaling','拡大縮小・リサイズ処理','基準と出力の画素寸法が異なります。リサイズ処理または異なる書き出し解像度が関係しています。',['resolution']);
+ if(low('clipping',97)||low('colorMetadata',99.999))add('color-transform','レンジ変換／色変換／トーンマッピング','黒白端への新規張り付き、または色メタデータの差があります。レンジ変換・色空間変換・トーンマッピングを確認してください。',['clipping','colorMetadata']);
+ candidates.sort((a,b)=>b.evidence.length-a.evidence.length);
+ return{schema:'VEBL-Algorithm-Family-Inference-1.0',method:'heuristic-signature-rules',candidates,limitations:['劣化指標は処理結果の特徴を示すもので、内部アルゴリズムの実行ログではありません。','同じ特徴は異なるソフト・コーデック・設定でも発生します。','confidenceは候補を説明するための低／中の相対区分で、統計的な確率ではありません。','ソフト名・バージョン・個別フィルターの特定には、既知の設定で作成した対照出力が必要です。']};
+}
+function v8RenderRadar(report){
+ const canvas=$('v8RadarCanvas');if(!canvas)return;
+ const ctx=canvas.getContext('2d');if(!ctx)return;
+ const w=canvas.width,h=canvas.height,cx=w/2,cy=h/2+8,r=158,n=report.categories.length;
+ ctx.clearRect(0,0,w,h);ctx.fillStyle='#0a111a';ctx.fillRect(0,0,w,h);
+ const pointAt=(i,value)=>{const a=-Math.PI/2+i*2*Math.PI/n,rr=r*value/100;return{x:cx+Math.cos(a)*rr,y:cy+Math.sin(a)*rr};};
+ ctx.strokeStyle='#29394f';ctx.lineWidth=1;
+ for(let level=20;level<=100;level+=20){ctx.beginPath();for(let i=0;i<n;i++){const p=pointAt(i,level);if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}ctx.closePath();ctx.stroke();ctx.fillStyle='#75869d';ctx.font='10px system-ui';ctx.fillText(String(level),cx+5,cy-r*level/100-4);}
+ for(let i=0;i<n;i++){const p=pointAt(i,100);ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(p.x,p.y);ctx.stroke();const a=-Math.PI/2+i*2*Math.PI/n,lp=pointAt(i,119);ctx.fillStyle='#c3cee0';ctx.font='12px system-ui';ctx.textAlign=Math.cos(a)>.25?'left':Math.cos(a)<-.25?'right':'center';ctx.textBaseline=Math.sin(a)>.3?'top':Math.sin(a)<-.3?'bottom':'middle';ctx.fillText(report.categories[i].label,lp.x,lp.y);}
+ const vals=report.categories.map(x=>Number.isFinite(x.score)?x.score:null);
+ if(vals.every(Number.isFinite)){
+  ctx.beginPath();vals.forEach((v,i)=>{const p=pointAt(i,v);if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});ctx.closePath();ctx.fillStyle='rgba(106,164,235,.22)';ctx.fill();ctx.strokeStyle='#80b5ff';ctx.lineWidth=3;ctx.stroke();
+ }else{
+  for(let i=0;i<n;i++){const next=(i+1)%n;if(vals[i]==null||vals[next]==null)continue;const a=pointAt(i,vals[i]),b=pointAt(next,vals[next]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle='#80b5ff';ctx.lineWidth=3;ctx.stroke();}
+ }
+ vals.forEach((v,i)=>{if(v==null)return;const p=pointAt(i,v);ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fillStyle='#b8d6ff';ctx.fill();ctx.strokeStyle='#0a111a';ctx.lineWidth=2;ctx.stroke();});
+ const legend=$('v8RadarLegend');legend.textContent='';
+ report.categories.forEach(cat=>{const row=document.createElement('div');row.className='v8-radar-key';const name=document.createElement('span');name.textContent=cat.label+' · '+Math.round(cat.weight*100)+'%';const score=document.createElement('strong');score.textContent=Number.isFinite(cat.score)?cat.score.toFixed(2)+'点':'N/A';row.append(name,score);legend.appendChild(row);});
+}
+function v8RenderDegradation(report){
+ const root=$('v8DegradationCards');if(!root)return;root.textContent='';
+ const items=(report.items||[]).filter(x=>Number.isFinite(x.score)&&x.score<99.5).sort((a,b)=>a.score-b.score).slice(0,8);
+ if(!items.length){const p=document.createElement('p');p.className='small';p.textContent='この採点モデルの表示閾値を超える明確な劣化項目はありません。N/A項目は良好判定ではなく未測定です。';root.appendChild(p);return;}
+ items.forEach(item=>{
+  const band=v8ScoreBand(item.score),guide=V8_DEGRADATION_GUIDANCE[item.key]||{effect:item.desc||'基準映像との差が検出されました。',meaning:item.desc||''};
+  const card=document.createElement('article');card.className='v8-degradation-card v8-tier-'+band.tier;
+  const title=document.createElement('h4');title.textContent=item.label+' · '+band.label;
+  const score=document.createElement('p');score.textContent='スコア '+item.score.toFixed(3)+' / 100';
+  const effect=document.createElement('p');effect.textContent='見え方の可能性：'+guide.effect;
+  const meaning=document.createElement('p');meaning.textContent='検出内容：'+guide.meaning;
+  const meta=document.createElement('div');meta.className='v8-card-meta';meta.textContent=item.detail||item.status||'';
+  card.append(title,score,effect,meaning,meta);root.appendChild(card);
+ });
+}
+function v8RenderAlgorithmInference(report){
+ const root=$('v8AlgorithmCandidates');if(!root)return;root.textContent='';
+ const inference=report.algorithmInference||v8InferAlgorithmFamilies(report);
+ if(!inference.candidates.length){const p=document.createElement('p');p.className='small';p.textContent='現在の測定値から、特定の処理系を示す明確な劣化シグネチャは見つかりませんでした。';root.appendChild(p);return;}
+ inference.candidates.forEach(candidate=>{
+  const card=document.createElement('article');card.className='v8-algorithm-card';
+  const badge=document.createElement('span');badge.className='v8-confidence';badge.textContent='候補の整合度：'+candidate.confidence;
+  const title=document.createElement('h4');title.textContent=candidate.label;
+  const desc=document.createElement('p');desc.textContent=candidate.description;
+  const evidence=document.createElement('div');evidence.className='v8-card-meta';evidence.textContent='根拠：'+candidate.evidence.map(x=>x.label+' '+x.score.toFixed(2)).join(' / ');
+  card.append(badge,title,desc,evidence);root.appendChild(card);
+ });
+}
+function v8BenchmarkRecordFromReport(report,fileName){
+ const context=report?.comparisonContext||{};
+ const ref=context.reference||{};
+ const categories=(report.categories||[]).map(x=>({key:String(x.key||''),label:String(x.label||x.key||''),score:Number.isFinite(x.score)?x.score:null,weight:Number.isFinite(x.weight)?x.weight:null}));
+ const software=String(report.software||report.metadata?.software||'ツール名未記録');
+ const profile=String(report.profile||report.metadata?.profile||'プロファイル未記録');
+ const createdAt=String(report.createdAt||'日時未記録');
+ const overall=report.summary?.overallScore;
+ if(!Number.isFinite(overall)||overall<0||overall>100)throw new Error('総合スコアが0〜100の数値ではありません');
+ if(!categories.length)throw new Error('部門別カテゴリがありません');
+ const refName=String(ref.name||'');
+ const refSize=Number.isFinite(ref.size)?ref.size:null;
+ const model=String(report.scoreModel||'');
+ const id=[software,profile,createdAt,model,refName,String(refSize),overall.toFixed(6)].join('|');
+ return{id,software,profile,createdAt,overallScore:overall,scoreModel:model,reference:{name:refName,size:refSize},categories,importedFrom:String(fileName||'JSON')};
+}
+function v8ParseBenchmarkFile(parsed,fileName){
+ const list=Array.isArray(parsed)?parsed:(Array.isArray(parsed?.reports)?parsed.reports:Array.isArray(parsed?.benchmarks)?parsed.benchmarks:[parsed]);
+ const records=[];
+ list.forEach(entry=>{const report=entry?.scoreReport||entry?.report?.scoreReport||entry?.report||entry;records.push(v8BenchmarkRecordFromReport(report,fileName));});
+ return records;
+}
+function v8LoadBenchmarkStore(){
+ try{const saved=JSON.parse(localStorage.getItem(V8_BENCHMARK_STORAGE_KEY)||'[]');v8State.benchmarks=Array.isArray(saved)?saved:[];}
+ catch(_){v8State.benchmarks=[];}
+}
+function v8SaveBenchmarkStore(){
+ try{localStorage.setItem(V8_BENCHMARK_STORAGE_KEY,JSON.stringify(v8State.benchmarks.slice(-100)));return true;}
+ catch(_){return false;}
+}
+function v8NormalizeToolName(name){
+ const s=String(name||'').toLowerCase().replace(/[^a-z0-9]+/g,' ');
+ return s.trim();
+}
+function v8ToolMatches(record,tool){
+ const name=v8NormalizeToolName(record.software);
+ return tool.aliases.some(alias=>name.includes(v8NormalizeToolName(alias)));
+}
+function v8SameBenchmarkContext(a,b){
+ const ar=a?.reference,br=b?.reference;
+ return !!(ar?.name&&br?.name&&Number.isFinite(ar.size)&&Number.isFinite(br.size)&&ar.name===br.name&&ar.size===br.size&&a.scoreModel&&a.scoreModel===b.scoreModel);
+}
+function v8RenderBenchmarkComparison(report){
+ const tools=$('v8MajorToolList'),body=$('v8BenchmarkBody'),chart=$('v8BenchmarkChart');
+ if(!tools||!body||!chart)return;
+ tools.textContent='';body.textContent='';
+ const imported=Array.isArray(v8State.benchmarks)?v8State.benchmarks:[];
+ V8_MAJOR_TOOLS.forEach(tool=>{
+  const matches=imported.filter(x=>tool.aliases.length?v8ToolMatches(x,tool):!V8_MAJOR_TOOLS.slice(0,-1).some(t=>v8ToolMatches(x,t)));
+  const compatible=report?matches.filter(x=>v8SameBenchmarkContext({reference:report.comparisonContext?.reference,scoreModel:report.scoreModel},x)):matches;
+  const card=document.createElement('div');card.className='v8-major-tool';
+  const name=document.createElement('b');name.textContent=tool.label;
+  const meta=document.createElement('small');meta.textContent=matches.length+'件登録 · 同条件 '+compatible.length+'件';
+  card.append(name,meta);tools.appendChild(card);
+ });
+ const current=report?{
+  software:String(report.software||'今回の出力'),
+  profile:String(report.profile||'—'),
+  overallScore:report.summary?.overallScore,
+  scoreModel:report.scoreModel,
+  reference:report.comparisonContext?.reference||{},
+  categories:report.categories||[],
+  isCurrent:true
+ }:null;
+ const rows=current?[current,...imported]:imported.slice();
+ rows.forEach(record=>{
+  const tr=document.createElement('tr');
+  const refCheck=record.isCurrent?'今回の測定':!report?'—':v8SameBenchmarkContext({reference:report.comparisonContext?.reference,scoreModel:report.scoreModel},record)?'同条件':'条件未一致／未確認';
+  const cat=key=>record.categories?.find(x=>x.key===key)?.score;
+  const vals=[record.software,record.profile,Number.isFinite(record.overallScore)?record.overallScore.toFixed(3):'N/A',
+   ...['spatial','temporal','color','geometry','rendering','stream'].map(k=>Number.isFinite(cat(k))?cat(k).toFixed(2):'N/A'),refCheck];
+  vals.forEach((value,i)=>{const td=document.createElement('td');td.textContent=String(value);if(i===2)td.className='v8-item-score';tr.appendChild(td);});
+  body.appendChild(tr);
+ });
+ const compatible=report?imported.filter(x=>v8SameBenchmarkContext({reference:report.comparisonContext?.reference,scoreModel:report.scoreModel},x)):[];
+ const chartRows=current?[current,...compatible]:compatible;
+ const ctx=chart.getContext('2d');
+ if(ctx){
+  const rowH=42;chart.width=1100;chart.height=Math.max(190,chartRows.length*rowH+62);ctx.clearRect(0,0,chart.width,chart.height);ctx.fillStyle='#0a111a';ctx.fillRect(0,0,chart.width,chart.height);
+  ctx.font='12px system-ui';ctx.textBaseline='middle';
+  if(!chartRows.length){ctx.fillStyle='#aebbd0';ctx.fillText('比較レポートがありません。VEBL詳細JSONを読み込んでください。',24,48);}
+  else{
+   const left=270,top=30,barW=720;
+   for(let tick=0;tick<=100;tick+=20){const x=left+barW*tick/100;ctx.strokeStyle='#29394f';ctx.beginPath();ctx.moveTo(x,top-8);ctx.lineTo(x,chart.height-18);ctx.stroke();ctx.fillStyle='#8494aa';ctx.textAlign='center';ctx.fillText(String(tick),x,chart.height-9);}
+   chartRows.forEach((row,i)=>{
+    const y=top+i*rowH+12;ctx.textAlign='right';ctx.fillStyle=row.isCurrent?'#d8e8ff':'#aebbd0';ctx.fillText((row.isCurrent?'今回：':'')+String(row.software).slice(0,34),left-14,y+9);
+    const value=Number.isFinite(row.overallScore)?Math.max(0,Math.min(100,row.overallScore)):0;
+    ctx.fillStyle=row.isCurrent?'#4d8fe0':'#547e74';ctx.fillRect(left,y,barW*value/100,18);
+    ctx.textAlign='left';ctx.fillStyle='#edf2fa';ctx.fillText(Number.isFinite(row.overallScore)?value.toFixed(2):'N/A',left+barW*value/100+8,y+9);
+   });
+  }
+ }
+ const note=$('v8BenchmarkChartNote');
+ if(note)note.textContent=report?(compatible.length?'同じ基準素材名・サイズと採点モデルが一致する比較データ '+compatible.length+' 件を表示しています。':'同条件の比較データはありません。今回の出力のみ表示しています。'):'スコア算出後に今回の出力と比較対象を表示します。';
+}
+function v8RenderEnhancedReport(report){
+ v8RenderRadar(report);v8RenderDegradation(report);v8RenderAlgorithmInference(report);v8RenderBenchmarkComparison(report);
+}
+async function v8ImportBenchmarkFiles(fileList){
+ const files=Array.from(fileList||[]);let added=0,failed=[];
+ for(const file of files){
+  try{
+   if(file.size>10*1024*1024)throw new Error('JSONが10 MBを超えています');
+   const parsed=JSON.parse(await file.text());
+   const records=v8ParseBenchmarkFile(parsed,file.name);
+   records.forEach(record=>{if(!v8State.benchmarks.some(x=>x.id===record.id)){v8State.benchmarks.push(record);added++;}});
+  }catch(error){failed.push(file.name+': '+(error?.message||String(error)));}
+ }
+ const saved=v8SaveBenchmarkStore();
+ const status=$('v8BenchmarkImportStatus');
+ if(status)status.textContent='追加 '+added+' 件 / 登録済み '+v8State.benchmarks.length+' 件'+(saved?'（ブラウザー内に保存）':'（保存できませんでした）')+(failed.length?' · 読込失敗：'+failed.join(' / '):'');
+ v8RenderBenchmarkComparison(v8State.scoreReport);
+}
+function v8InitEnhancedReportUI(){
+ v8LoadBenchmarkStore();v8RenderBenchmarkComparison(v8State.scoreReport);
+ $('v8BenchmarkFiles')?.addEventListener('change',event=>{v8ImportBenchmarkFiles(event.target.files);event.target.value='';});
+ $('v8ClearBenchmarkData')?.addEventListener('click',()=>{
+  if(!confirm('登録済みの比較データを削除しますか？'))return;
+  v8State.benchmarks=[];v8SaveBenchmarkStore();v8RenderBenchmarkComparison(v8State.scoreReport);
+  const status=$('v8BenchmarkImportStatus');if(status)status.textContent='比較データを削除しました。';
+ });
+ $('v8ExportBenchmarkData')?.addEventListener('click',()=>{
+  const payload={schema:'VEBL-Benchmark-Collection-1.0',createdAt:new Date().toISOString(),records:v8State.benchmarks};
+  v6Download(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),'VEBL_benchmark_collection.json');
+ });
+}
+
 function v8RenderScoreReport(r){$('v8ScoreResults').classList.remove('hidden');$('v8OverallScore').textContent=r.summary.overallScore==null?'N/A':r.summary.overallScore.toFixed(9);$('v8OverallMeta').textContent=`適用カテゴリ ${r.summary.applicableCategories}/6 · 測定項目 ${r.summary.applicableItems}/${r.summary.totalItems} · フレーム照合率 ${r.summary.frameCoverage.toFixed(6)}% · V9時間分析 ${r.summary.temporalExtensionApplied?'適用':'未実行'}`;
  const cc=$('v8CategoryCards');cc.innerHTML='';r.categories.forEach(c=>{const el=document.createElement('div');el.className='v7-card';el.innerHTML=`<div class="k">${c.label} · ${(c.weight*100).toFixed(0)}%</div><div class="v">${c.score==null?'N/A':c.score.toFixed(6)}${c.score==null?'':' <small>/100</small>'}</div><div class="v7-scorebar"><i style="width:${c.score==null?0:c.score}%"></i></div><div class="h">適用グループ ${c.applicableGroups}</div>`;cc.appendChild(el);});
  const body=$('v8ItemBody');body.innerHTML='';r.items.forEach(x=>{const tr=document.createElement('tr');const vals=[String(x.n).padStart(2,'0'),V8_CATEGORY_LABELS[x.cat],x.label,x.score==null?'N/A':x.score.toFixed(9),x.detail||'—',x.status];vals.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===3)td.className='v8-item-score';tr.appendChild(td);});body.appendChild(tr);});
  $('v8ScoreNote').textContent=`採点モデル ${r.scoreModel}。完全一致の信号忠実度は100点。1コード値以上の差はV6のMAE/RMSEにより減点します。相関のある blur/texture と flicker/pumping は同一グループ内で重複加算しません。${r.summary.temporalExtensionApplied?'V9の全フレーム時間分析によるフリッカー・重複・ポンピング・ゴースティング疑い・フローティング疑い・モスキート変動を反映しています。':'V9は未実行のため、時間方向はV7値を使用し、V9追加項目はN/Aです。'} N/A項目は0点とせず除外し、適用可能なカテゴリのウェイトを再正規化します。`;
  $('v8MethodDetails').innerHTML=`<p><b>カテゴリ配点：</b>空間28% / 時間22% / 色20% / 幾何10% / 信号忠実度10% / ストリーム10%。一部カテゴリがN/Aの場合、残りのカテゴリウェイトを合計100%に再正規化します。</p><p><b>カテゴリ内：</b>各グループを幾何平均で統合。blurとtexture、flickerとpumpingは相関グループとして最も低いスコアを採用し、同じ傾向を二重に大きく減点しないようにします。</p><p><b>総合点：</b>有効カテゴリを固定ウェイトによる加重幾何平均で統合します。カテゴリの重みが大きいほど総合点への影響が強くなります。</p><p><b>V9拡張：</b>V9を実行した場合、フリッカー・重複・ポンピングはV9の時間方向解析値で置き換え、ゴースティング疑い・テクスチャフローティング疑い・モスキートノイズ時間変動を追加します。V9を実行していない場合、追加3項目はN/Aとして除外します。</p><p><b>注意：</b>この総合点はVEBL独自モデルです。人間の主観品質や他社製品の公的評価尺度と同一ではありません。V7検出器のgain係数はまだ主観校正されていないため、現時点では「暫定スコア」として扱います。</p>`;
+ v8RenderEnhancedReport(r);
 }
 function v8CalibrationFrame(layout,kind='base'){
  const a=new Uint16Array(layout.frameSamples),w=layout.width,h=layout.height,max=layout.maxCode,yp=layout.planes[0],up=layout.planes[1],vp=layout.planes[2];
@@ -5508,6 +5834,7 @@ $('v8RunCalibration').addEventListener('click',()=>{try{v8RunCalibration();}catc
 $('v8BuildScores').addEventListener('click',()=>{try{const r=v8BuildScoreReport();$('v8Status').textContent=`総合品質スコアを算出しました：${r.summary.overallScore?.toFixed(9)??'N/A'}点 · ${r.summary.applicableItems}/${r.summary.totalItems}項目`;$('v8Status').className='status v6-status-good';}catch(e){$('v8Status').textContent=e.message;$('v8Status').className='status v6-status-bad';}});
 $('v8SelfTest').addEventListener('click',v8SelfTest);
 $('v8CalibrationJson').addEventListener('click',()=>{if(!v8State.calibration)return;v6Download(new Blob([JSON.stringify(v8State.calibration,null,2)],{type:'application/json'}),'VEBL_v8_synthetic_calibration.json');});
+v8InitEnhancedReportUI();
 $('v8Reset').addEventListener('click',()=>{v8State.calibration=null;v8State.scoreReport=null;$('v8CalibrationResults').classList.add('hidden');$('v8ScoreResults').classList.add('hidden');$('v8Status').textContent='V8結果をリセットしました。';$('v8Status').className='status';});
 $('v8Csv').addEventListener('click',()=>{const r=v8State.scoreReport;if(!r)return;const rows=[['type','key','label','category','weight','score','detail','status']];rows.push(['overall','overall','総合品質','','',r.summary.overallScore,'','']);r.categories.forEach(c=>rows.push(['category',c.key,c.label,c.key,c.weight,c.score,`groups=${c.applicableGroups}`,'']));r.items.forEach(x=>rows.push(['item',x.key,x.label,x.cat,'',x.score,x.detail,x.status]));v6Download(new Blob([v6Csv(rows)],{type:'text/csv;charset=utf-8'}),'VEBL_v8_score_report.csv');});
 $('v8Json').addEventListener('click',()=>{if(!v8State.scoreReport)return;const payload={scoreReport:v8State.scoreReport,calibration:v8State.calibration};v6Download(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),'VEBL_v8_scoring_calibration_report.json');});
