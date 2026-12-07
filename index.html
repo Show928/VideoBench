@@ -3986,6 +3986,7 @@ function invalidateMeasurementResult(message='入力動画が変更されまし�
  window.__veblUpdateMeasureStatus?.();
 }
 window.__veblInvalidateMeasurementResult=invalidateMeasurementResult;
+const v82LoadedMediaFile={source:null,export:null};
 function isDecodedMediaReady(video){
  try{
   return !!(video&&video.isConnected&&video.readyState>=HTMLMediaElement.HAVE_CURRENT_DATA&&video.videoWidth>0&&video.videoHeight>0&&Number.isFinite(video.duration)&&video.duration>0&&!video.error);
@@ -3993,17 +3994,17 @@ function isDecodedMediaReady(video){
 }
 function getVideoLoadReadiness(){
  const loadGate=window.__veblVideoLoadGate;
- const sourceElementReady=isDecodedMediaReady(srcVideo);
- const exportElementReady=isDecodedMediaReady(outVideo);
+ const sourceElementReady=isDecodedMediaReady(srcVideo)&&v82LoadedMediaFile.source===state.sourceFile;
+ const exportElementReady=isDecodedMediaReady(outVideo)&&v82LoadedMediaFile.export===state.exportFile;
  const sourceReady=!!loadGate&&loadGate.source==='ready'&&sourceElementReady;
  const exportReady=!!loadGate&&loadGate.export==='ready'&&exportElementReady;
  let reason='';
  if(!loadGate)reason='動画の読み込み状態を確認できません。ページを再読み込みしてください。';
  else if(loadGate.source!=='ready')reason=loadGate.source==='error'?'基準動画の読み込みに失敗しています。再読み込みまたは再選択してください。':'基準動画の読み込み完了を待っています。';
- else if(!sourceElementReady)reason='基準動画のデコード済みフレームを確認できません。再読み込みしてください。';
+ else if(!sourceElementReady)reason='基準動画のデコード済みフレーム、または現在選択中のファイルとの一致を確認できません。再読み込みしてください。';
  else if(loadGate.export!=='ready')reason=loadGate.export==='error'?'書き出し動画の読み込みに失敗しています。再選択してください。':'書き出し動画の読み込み完了を待っています。';
- else if(!exportElementReady)reason='書き出し動画のデコード済みフレームを確認できません。再選択してください。';
- return{sourceReady,exportReady,bothReady:sourceReady&&exportReady,reason,loadGate:loadGate?{...loadGate}:null,media:{source:{readyState:srcVideo?.readyState??0,width:srcVideo?.videoWidth??0,height:srcVideo?.videoHeight??0,duration:Number.isFinite(srcVideo?.duration)?srcVideo.duration:null},export:{readyState:outVideo?.readyState??0,width:outVideo?.videoWidth??0,height:outVideo?.videoHeight??0,duration:Number.isFinite(outVideo?.duration)?outVideo.duration:null}}};
+ else if(!exportElementReady)reason='比較動画のデコード済みフレーム、または現在選択中のファイルとの一致を確認できません。再選択してください。';
+ return{sourceReady,exportReady,bothReady:sourceReady&&exportReady,reason,loadGate:loadGate?{...loadGate}:null,media:{source:{readyState:srcVideo?.readyState??0,width:srcVideo?.videoWidth??0,height:srcVideo?.videoHeight??0,duration:Number.isFinite(srcVideo?.duration)?srcVideo.duration:null,selectedFileMatches:v82LoadedMediaFile.source===state.sourceFile},export:{readyState:outVideo?.readyState??0,width:outVideo?.videoWidth??0,height:outVideo?.videoHeight??0,duration:Number.isFinite(outVideo?.duration)?outVideo.duration:null,selectedFileMatches:v82LoadedMediaFile.export===state.exportFile}}};
 }
 function updateAnalyze(){
  const hasFiles=!!(state.sourceFile&&state.exportFile&&!state.busy);const videoReadiness=getVideoLoadReadiness();const loadGate=window.__veblVideoLoadGate;const bothLoadsReady=videoReadiness.bothReady;let allowed=hasFiles&&bothLoadsReady,reason='';
@@ -4037,7 +4038,7 @@ window.__veblLoadReferenceFile=async function(file){
  catch(error){if(state.sourceFile===file){state.sourceFile=null;updateAnalyze();}if(error?.name==='AbortError')return null;throw error;}
 };
 const v68VideoLoadGeneration={source:0,export:0},v68PendingVideoLoad={source:null,export:null};
- const V82_VIDEO_LOAD_LIMITS={metadataMs:30000,firstFrameMs:20000,totalMs:60000,maxAttempts:2};
+ const V82_VIDEO_LOAD_LIMITS={selectionMs:8000,metadataMs:30000,firstFrameMs:20000,totalMs:60000,maxAttempts:2};
  const v82LoadDiagnostics={schema:'VEBL-V82-VideoLoadDiagnostics-1.0',events:[],lastByRole:{}};
  window.__VEBL_V82_LOAD_DIAGNOSTICS=v82LoadDiagnostics;
  window.__veblVideoLoadGate={source:'idle',export:'idle'};
@@ -4047,68 +4048,82 @@ const v68VideoLoadGeneration={source:0,export:0},v68PendingVideoLoad={source:nul
   window.dispatchEvent(new CustomEvent('vebl:video-load-progress',{detail:{which,...detail,at:Date.now()}}));
  };
  function v82RecordLoadEvent(entry){const row={at:new Date().toISOString(),...entry};v82LoadDiagnostics.events.push(row);if(v82LoadDiagnostics.events.length>100)v82LoadDiagnostics.events.shift();if(entry.role)v82LoadDiagnostics.lastByRole[entry.role]=row;return row;}
+ function v82PrepareLoadFile(which,file){
+  const fileName=String(file?.name||''),fileType=String(file?.type||''),normalizedType=fileType.trim().toLowerCase(),fileExtension=(fileName.match(/\.([^.]+)$/)?.[1]||'').toLowerCase();
+  const genericMime=!normalizedType||['application/octet-stream','binary/octet-stream','application/x-octet-stream'].includes(normalizedType);
+  let mediaFile=file,mimeNormalized=false,mimeNormalizationError='';
+  if(which==='export'&&fileExtension==='mp4'&&genericMime){
+   try{if(typeof File!=='function')throw new Error('File constructor unavailable');mediaFile=new File([file],fileName,{type:'video/mp4',lastModified:Number.isFinite(file?.lastModified)?file.lastModified:Date.now()});mimeNormalized=String(mediaFile.type||'').toLowerCase()==='video/mp4';if(!mimeNormalized)mediaFile=file;}
+   catch(error){mediaFile=file;mimeNormalizationError=error?.message||String(error);}
+  }
+  return{mediaFile,diagnostics:{fileName,fileSize:file?.size??null,fileType,mediaFileType:String(mediaFile?.type||''),fileExtension,lastModified:Number.isFinite(file?.lastModified)?file.lastModified:null,mimeNormalized,mimeNormalizationError}};
+ }
  function v82LoadError(code,stage,message,v,extra={}){const error=new Error(message);error.code=code;error.stage=stage;error.diagnostics={readyState:v?.readyState??null,networkState:v?.networkState??null,mediaErrorCode:v?.error?.code??null,videoWidth:v?.videoWidth??null,videoHeight:v?.videoHeight??null,duration:Number.isFinite(v?.duration)?v.duration:null,srcAttribute:v?.getAttribute?.('src')??null,currentSrc:v?.currentSrc||null,srcObjectType:v?.srcObject?.constructor?.name||null,srcObjectIsBlob:typeof Blob!=='undefined'&&v?.srcObject instanceof Blob,isConnected:v?.isConnected??null,className:String(v?.className||''),preload:v?.preload||null,canPlayMp4:v?.canPlayType?.('video/mp4')||'',...extra};error.diagnostics.fileType=String(extra.fileType??'');return error;}
  function v82ClassifyMediaError(v,stage){const code=v?.error?.code; if(code===1)return ['ABORTED','読み込みが中断されました。'];if(code===2)return ['NETWORK','動画データの取得に失敗しました。'];if(code===3)return ['DECODE','動画をデコードできません。ファイル破損またはコーデック互換性を確認してください。'];if(code===4)return ['UNSUPPORTED','この動画形式またはコーデックには対応していません。'];return ['UNKNOWN',`動画の読み込みに失敗しました（stage=${stage}）。`];}
  function v82Wait(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
  function loadVideo(which,file){
+  const preparedLoad=v82PrepareLoadFile(which,file),mediaFile=preparedLoad.mediaFile,fileDiagnostics=preparedLoad.diagnostics;
   const v=which==='source'?srcVideo:outVideo,key=which==='source'?'sourceUrl':'exportUrl',meta=which==='source'?'sourceMeta':'exportMeta',role=which==='source'?'reference':'export';
+  v82LoadedMediaFile[which]=null;
   const generation=++v68VideoLoadGeneration[which],previous=v68PendingVideoLoad[which];if(previous)previous.cancel();
   const nav=window.navigator||{},ua=String(nav.userAgent||''),platform=String(nav.platform||'');
   const isAppleMobileWebKit=/iPad|iPhone|iPod|CriOS|FxiOS/i.test(ua)||/iPad|iPhone|iPod/i.test(platform)||(platform==='MacIntel'&&Number(nav.maxTouchPoints)>1);
   if(isAppleMobileWebKit){v.classList.remove('hidden');v.classList.add('vebl-media-engine-surface');v.setAttribute('aria-hidden','true');v.tabIndex=-1;}
   window.__veblNotifyVideoLoad?.(which,{phase:'loading',step:'metadata',progress:which==='source'?40:24,message:which==='source'?'基準動画を読み込み中':'比較動画を読み込み中',fileName:file?.name||''});
-  const previousUrl=state[key];try{v.pause();if('srcObject' in v)v.srcObject=null;v.removeAttribute('src');v.load();}catch(_){}if(previousUrl){state[key]=null;}
+  const previousUrl=state[key];try{v.pause();if('srcObject' in v)v.srcObject=null;v.removeAttribute('src');v.load();}catch(_){}if(previousUrl){state[key]=null;try{URL.revokeObjectURL(previousUrl);}catch(_){}}
   let activeFinish=null,cancelled=false;
   const pending={generation,cancel:()=>{if(cancelled)return;cancelled=true;v82RecordLoadEvent({role,event:'load-cancelled',generation,reason:'superseded-by-new-selection'});activeFinish?.(Object.assign(new Error('新しい動画の読み込みに置き換えられました。'),{name:'AbortError',code:'ABORTED'}));}};
   v68PendingVideoLoad[which]=pending;
-  const isCurrent=()=>generation===v68VideoLoadGeneration[which]&&!cancelled;
-  const detach=(url)=>{try{v.pause();if('srcObject' in v)v.srcObject=null;v.removeAttribute('src');v.load();}catch(_){}if(state[key]===url)state[key]=null;};
+  const isCurrent=()=>generation===v68VideoLoadGeneration[which]&&!cancelled&&(which==='source'?state.sourceFile:state.exportFile)===file;
+  const detach=(url)=>{try{v.pause();if('srcObject' in v)v.srcObject=null;v.removeAttribute('src');v.load();}catch(_){}if(state[key]===url)state[key]=null;if(url&&String(url).startsWith('blob:'))try{URL.revokeObjectURL(url);}catch(_){}};
   const runAttempt=(attempt)=>new Promise((resolve,reject)=>{
-   const sourceMode=isAppleMobileWebKit?(attempt===1?'object-url':('srcObject' in v?'srcObject-blob':'object-url')):'object-url';
-   const url=sourceMode==='srcObject-blob'?null:URL.createObjectURL(file);state[key]=url;let settled=false,stage='metadata',stageTimer=null,totalTimer=null,selectionTimer=null,forceLoadTimer=null,stalledCount=0;
-   v82RecordLoadEvent({role,attempt,event:'load-attempt-start',sourceMode,fileName:file?.name||null,fileSize:file?.size||null,fileType:String(file?.type||''),readyState:v.readyState,networkState:v.networkState,preload:v.preload,isConnected:v.isConnected,className:String(v.className||''),srcAttribute:v.getAttribute('src'),currentSrc:v.currentSrc||null,canPlayMp4:v.canPlayType('video/mp4')});
+   const sourceMode=attempt===1?'object-url':((isAppleMobileWebKit||which==='export')&&('srcObject' in v)?'srcObject-blob':'object-url');
+   const url=sourceMode==='srcObject-blob'?null:URL.createObjectURL(mediaFile);state[key]=url;let settled=false,stage='metadata',stageTimer=null,totalTimer=null,selectionTimer=null,forceLoadTimer=null,stalledCount=0;
+   v82RecordLoadEvent({role,attempt,event:'load-attempt-start',sourceMode,...fileDiagnostics,readyState:v.readyState,networkState:v.networkState,preload:v.preload,isConnected:v.isConnected,className:String(v.className||''),srcAttribute:v.getAttribute('src'),currentSrc:v.currentSrc||null,canPlayMp4:v.canPlayType('video/mp4')});
    const cleanup=()=>{clearTimeout(stageTimer);clearTimeout(totalTimer);clearTimeout(selectionTimer);clearTimeout(forceLoadTimer);for(const [name,fn] of listeners)v.removeEventListener(name,fn);if(activeFinish===finish)activeFinish=null;};
+   const loadFailure=(code,failedStage,message,extra={})=>v82LoadError(code,failedStage,message,v,{...fileDiagnostics,attempt,sourceMode,...extra});
    const finish=(error)=>{if(settled)return;settled=true;cleanup();if(!isCurrent()){resolve({stale:true,generation,url});return;}if(error)reject(Object.assign(error,{loadUrl:url}));else resolve({stale:false,generation,url,stage,readyState:v.readyState,networkState:v.networkState});};
-   const setStage=(next,ms,code)=>{stage=next;window.__veblNotifyVideoLoad?.(which,{phase:'loading',step:next,progress:next==='metadata'?42:82,message:next==='metadata'?'動画情報を取得中':'先頭フレームを確認中'});clearTimeout(stageTimer);stageTimer=setTimeout(()=>finish(v82LoadError(code,next,next==='metadata'?'動画メタデータの取得がタイムアウトしました。': '最初の動画フレームのデコードがタイムアウトしました。',v,{attempt,timeoutMs:ms,sourceMode})),ms);};
-   const checkCurrent=()=>{if(!isCurrent()){finish(Object.assign(new Error('読み込み処理が新しい操作に置き換えられました。'),{name:'AbortError',code:'ABORTED'}));return false;}if(sourceMode==='srcObject-blob'){if(v.srcObject!==file)return false;}else if(v.currentSrc&&v.currentSrc!==url)return false;return true;};
-   const onMetadata=()=>{if(!checkCurrent())return;v82RecordLoadEvent({role,attempt,event:'metadata-ready',sourceMode,duration:Number.isFinite(v.duration)?v.duration:null,width:v.videoWidth||null,height:v.videoHeight||null,readyState:v.readyState,networkState:v.networkState});if(!Number.isFinite(v.duration)||v.duration<=0||!v.videoWidth||!v.videoHeight){finish(v82LoadError('INVALID_METADATA','metadata','動画メタデータに有効な尺・解像度がありません。',v,{attempt,sourceMode}));return;}setStage('first-frame',V82_VIDEO_LOAD_LIMITS.firstFrameMs,'TIMEOUT_FIRST_FRAME');if(v.readyState>=HTMLMediaElement.HAVE_CURRENT_DATA)onFirstFrame();};
-   const onFirstFrame=()=>{if(!checkCurrent())return;if(v.readyState<HTMLMediaElement.HAVE_CURRENT_DATA||!v.videoWidth||!v.videoHeight)return;try{const canvas=document.createElement('canvas');canvas.width=canvas.height=1;const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)throw new Error('Canvas 2D context unavailable');ctx.drawImage(v,0,0,1,1);ctx.getImageData(0,0,1,1);try{v.pause();}catch(_){}finish(null);}catch(error){finish(v82LoadError('CANVAS','first-frame',`最初の動画フレームをCanvasで確認できません：${error?.message||String(error)}`,v,{attempt,sourceMode}));}};
-   const onError=()=>{if(!checkCurrent())return;const [code,message]=v82ClassifyMediaError(v,stage);v82RecordLoadEvent({role,attempt,event:'media-element-error',sourceMode,stage,mediaErrorCode:v?.error?.code??null,readyState:v.readyState,networkState:v.networkState});finish(v82LoadError(code,stage,message,v,{attempt,sourceMode}));};
-   const onAbort=()=>{if(!checkCurrent())return;finish(v82LoadError('ABORTED',stage,'動画の読み込みが中断されました。',v,{attempt}));};
+   const setStage=(next,ms,code)=>{stage=next;window.__veblNotifyVideoLoad?.(which,{phase:'loading',step:next,progress:next==='metadata'?42:82,message:next==='metadata'?'動画情報を取得中':'先頭フレームを確認中'});clearTimeout(stageTimer);stageTimer=setTimeout(()=>finish(loadFailure(code,next,next==='metadata'?'動画メタデータの取得がタイムアウトしました。': '最初の動画フレームのデコードがタイムアウトしました。',{timeoutMs:ms,stalledCount})),ms);};
+   const checkCurrent=()=>{if(!isCurrent()){finish(Object.assign(new Error('読み込み処理が新しい操作に置き換えられました。'),{name:'AbortError',code:'ABORTED'}));return false;}if(sourceMode==='srcObject-blob'){if(v.srcObject!==mediaFile)return false;}else if(v.currentSrc&&v.currentSrc!==url)return false;return true;};
+   const onMetadata=()=>{if(!checkCurrent())return;v82RecordLoadEvent({role,attempt,event:'metadata-ready',sourceMode,duration:Number.isFinite(v.duration)?v.duration:null,width:v.videoWidth||null,height:v.videoHeight||null,readyState:v.readyState,networkState:v.networkState});if(!Number.isFinite(v.duration)||v.duration<=0||!v.videoWidth||!v.videoHeight){finish(loadFailure('INVALID_METADATA','metadata','動画メタデータに有効な尺・解像度がありません。'));return;}setStage('first-frame',V82_VIDEO_LOAD_LIMITS.firstFrameMs,'TIMEOUT_FIRST_FRAME');if(v.readyState>=HTMLMediaElement.HAVE_CURRENT_DATA)onFirstFrame();};
+   const onFirstFrame=()=>{if(!checkCurrent())return;if(v.readyState<HTMLMediaElement.HAVE_CURRENT_DATA||!v.videoWidth||!v.videoHeight)return;try{const canvas=document.createElement('canvas');canvas.width=canvas.height=1;const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)throw new Error('Canvas 2D context unavailable');ctx.drawImage(v,0,0,1,1);ctx.getImageData(0,0,1,1);try{v.pause();}catch(_){}finish(null);}catch(error){finish(loadFailure('CANVAS','first-frame',`最初の動画フレームをCanvasで確認できません：${error?.message||String(error)}`));}};
+   const onError=()=>{if(!checkCurrent())return;const [code,message]=v82ClassifyMediaError(v,stage);v82RecordLoadEvent({role,attempt,event:'media-element-error',sourceMode,stage,...fileDiagnostics,mediaErrorCode:v?.error?.code??null,readyState:v.readyState,networkState:v.networkState});finish(loadFailure(code,stage,message));};
+   const onAbort=()=>{if(!checkCurrent())return;finish(loadFailure('ABORTED',stage,'動画の読み込みが中断されました。'));};
    const onStalled=()=>{stalledCount++;v82RecordLoadEvent({role,attempt,event:'stalled',stage,sourceMode,readyState:v.readyState,networkState:v.networkState});};
-   const onMediaEvent=name=>()=>v82RecordLoadEvent({role,attempt,event:`media-${name}`,sourceMode,stage,readyState:v.readyState,networkState:v.networkState,duration:Number.isFinite(v.duration)?v.duration:null,videoWidth:v.videoWidth||null,videoHeight:v.videoHeight||null});
-   const listeners=[['loadstart',onMediaEvent('loadstart')],['progress',onMediaEvent('progress')],['durationchange',onMediaEvent('durationchange')],['suspend',onMediaEvent('suspend')],['emptied',onMediaEvent('emptied')],['loadedmetadata',onMetadata],['loadeddata',onFirstFrame],['canplay',onFirstFrame],['playing',onMediaEvent('playing')],['error',onError],['abort',onAbort],['stalled',onStalled]];
+   const onMediaEvent=name=>()=>v82RecordLoadEvent({role,attempt,event:`media-${name}`,sourceMode,...fileDiagnostics,stage,readyState:v.readyState,networkState:v.networkState,duration:Number.isFinite(v.duration)?v.duration:null,videoWidth:v.videoWidth||null,videoHeight:v.videoHeight||null});
+   const listeners=[['loadstart',onMediaEvent('loadstart')],['progress',onMediaEvent('progress')],['durationchange',onMediaEvent('durationchange')],['suspend',onMediaEvent('suspend')],['emptied',onMediaEvent('emptied')],['loadedmetadata',onMetadata],['loadeddata',onFirstFrame],['canplay',onFirstFrame],['canplaythrough',onMediaEvent('canplaythrough')],['waiting',onMediaEvent('waiting')],['playing',onMediaEvent('playing')],['error',onError],['abort',onAbort],['stalled',onStalled]];
    activeFinish=finish;listeners.forEach(([name,fn])=>v.addEventListener(name,fn));
-   totalTimer=setTimeout(()=>finish(v82LoadError('TIMEOUT_TOTAL','total',`動画の読み込み全体が${V82_VIDEO_LOAD_LIMITS.totalMs/1000}秒でタイムアウトしました。`,v,{attempt,stalledCount,sourceMode})),V82_VIDEO_LOAD_LIMITS.totalMs);
+   totalTimer=setTimeout(()=>finish(loadFailure('TIMEOUT_TOTAL','total',`動画の読み込み全体が${V82_VIDEO_LOAD_LIMITS.totalMs/1000}秒でタイムアウトしました。`,{stalledCount})),V82_VIDEO_LOAD_LIMITS.totalMs);
    setStage('metadata',V82_VIDEO_LOAD_LIMITS.metadataMs,'TIMEOUT_METADATA');
    try{
     v.preload=isAppleMobileWebKit?'metadata':'auto';v.muted=true;v.playsInline=true;
-    if(sourceMode==='srcObject-blob'){v.removeAttribute('src');v.srcObject=file;}
+    if(sourceMode==='srcObject-blob'){v.removeAttribute('src');v.srcObject=mediaFile;}
     else{if('srcObject' in v)v.srcObject=null;v.src=url;}
-    v82RecordLoadEvent({role,attempt,event:'source-attached',sourceMode,srcAttribute:v.getAttribute('src'),currentSrc:v.currentSrc||null,srcObjectType:v.srcObject?.constructor?.name||null,srcObjectIsBlob:typeof Blob!=='undefined'&&v.srcObject instanceof Blob,fileType:String(file?.type||''),isConnected:v.isConnected,readyState:v.readyState,networkState:v.networkState,preload:v.preload});
+    v82RecordLoadEvent({role,attempt,event:'source-attached',sourceMode,...fileDiagnostics,srcAttribute:v.getAttribute('src'),currentSrc:v.currentSrc||null,srcObjectType:v.srcObject?.constructor?.name||null,srcObjectIsBlob:typeof Blob!=='undefined'&&v.srcObject instanceof Blob,isConnected:v.isConnected,readyState:v.readyState,networkState:v.networkState,preload:v.preload});
+    if(!isAppleMobileWebKit){selectionTimer=setTimeout(()=>{const noSelectedSource=v.readyState===HTMLMediaElement.HAVE_NOTHING&&!v.currentSrc&&(v.networkState===HTMLMediaElement.NETWORK_EMPTY||v.networkState===HTMLMediaElement.NETWORK_NO_SOURCE);if(!settled&&noSelectedSource)finish(loadFailure('RESOURCE_NOT_SELECTED','source-selection','動画要素がメディアソースを選択できませんでした。',{selectionTimeoutMs:V82_VIDEO_LOAD_LIMITS.selectionMs}));},V82_VIDEO_LOAD_LIMITS.selectionMs);}
     if(!isAppleMobileWebKit)v.load();
     else{
      forceLoadTimer=setTimeout(()=>{
       if(settled||!isCurrent())return;
       if(v.readyState===HTMLMediaElement.HAVE_NOTHING&&v.networkState===HTMLMediaElement.NETWORK_EMPTY){
-       v82RecordLoadEvent({role,attempt,event:'ios-forced-load',sourceMode,reason:'source-remained-unselected-after-300ms',fileType:String(file?.type||''),srcAttribute:v.getAttribute('src'),srcObjectType:v.srcObject?.constructor?.name||null});
+       v82RecordLoadEvent({role,attempt,event:'ios-forced-load',sourceMode,reason:'source-remained-unselected-after-300ms',...fileDiagnostics,srcAttribute:v.getAttribute('src'),srcObjectType:v.srcObject?.constructor?.name||null});
        try{v.load();if(v.readyState>=HTMLMediaElement.HAVE_METADATA)onMetadata();if(v.readyState>=HTMLMediaElement.HAVE_CURRENT_DATA)onFirstFrame();}
        catch(error){v82RecordLoadEvent({role,attempt,event:'ios-forced-load-threw',sourceMode,errorName:error?.name||null,message:error?.message||String(error)});}
       }
      },300);
-     selectionTimer=setTimeout(()=>{if(v.readyState===HTMLMediaElement.HAVE_NOTHING&&v.networkState===HTMLMediaElement.NETWORK_EMPTY)finish(v82LoadError('RESOURCE_NOT_SELECTED','source-selection','動画要素がメディアソースを選択できませんでした。',v,{attempt,sourceMode,selectionTimeoutMs:8000,fileType:String(file?.type||'')}));},8000);
+     
     }
     if(v.readyState>=HTMLMediaElement.HAVE_METADATA)onMetadata();if(v.readyState>=HTMLMediaElement.HAVE_CURRENT_DATA)onFirstFrame();
-   }catch(error){finish(v82LoadError('NETWORK','metadata',`動画ソースを設定できません：${error?.message||String(error)}`,v,{attempt,sourceMode}));}
+   }catch(error){finish(loadFailure('NETWORK','metadata',`動画ソースを設定できません：${error?.message||String(error)}`));}
   });
   return (async()=>{
    let lastError=null;
    for(let attempt=1;attempt<=V82_VIDEO_LOAD_LIMITS.maxAttempts;attempt++){
     if(!isCurrent())return{stale:true,generation};
-    v82RecordLoadEvent({role,attempt,event:'load-start',fileName:file?.name||null,fileSize:file?.size||null});
+    v82RecordLoadEvent({role,attempt,event:'load-start',...fileDiagnostics});
     try{
      const result=await runAttempt(attempt);if(result.stale||!isCurrent()){if(v68PendingVideoLoad[which]?.generation===generation)v68PendingVideoLoad[which]=null;return{stale:true,generation};}
-     setMeta(meta,file,v);window.__veblNotifyVideoLoad?.(which,which==='source'?{phase:'loading',step:'integrity',progress:94,message:'動画デコード完了・整合性を確認中',fileName:file?.name||''}:{phase:'ready',step:'complete',progress:100,message:'読み込み完了',fileName:file?.name||''});v82RecordLoadEvent({role,attempt,event:'load-ready',duration:v.duration,width:v.videoWidth,height:v.videoHeight,readyState:v.readyState,networkState:v.networkState});
+     v82LoadedMediaFile[which]=file;setMeta(meta,file,v);window.__veblNotifyVideoLoad?.(which,which==='source'?{phase:'loading',step:'integrity',progress:94,message:'動画デコード完了・整合性を確認中',fileName:file?.name||''}:{phase:'ready',step:'complete',progress:100,message:'読み込み完了',fileName:file?.name||''});v82RecordLoadEvent({role,attempt,event:'load-ready',...fileDiagnostics,duration:v.duration,width:v.videoWidth,height:v.videoHeight,readyState:v.readyState,networkState:v.networkState});
      if(v68PendingVideoLoad[which]?.generation===generation)v68PendingVideoLoad[which]=null;
      return{stale:false,generation,attempts:attempt,firstFrameVerified:true};
     }catch(error){lastError=error;if(error?.name==='AbortError'||!isCurrent()){if(v68PendingVideoLoad[which]?.generation===generation)v68PendingVideoLoad[which]=null;return{stale:true,generation};}
