@@ -224,15 +224,15 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
 }
  
 /* iOS/WebKit media activation: use an actual visible inline player, not a 2px surface. */
-#veblExportMediaPreview{
+#veblExportMediaPreview,#veblReferenceMediaPreview{
   display:none;width:100%;margin-top:12px;padding:10px;
   border:1px solid #d7e2ef;border-radius:12px;background:#f7f9fc;
 }
-#veblExportMediaPreview[data-active="true"]{display:block}
-#veblExportMediaPreview .vebl-export-preview-title{
+#veblExportMediaPreview[data-active="true"],#veblReferenceMediaPreview[data-active="true"]{display:block}
+#veblExportMediaPreview .vebl-export-preview-title,#veblReferenceMediaPreview .vebl-export-preview-title{
   margin:0 0 7px;color:#31435d;font-size:12px;font-weight:750;
 }
-#veblExportMediaPreview video{
+#veblExportMediaPreview video,#veblReferenceMediaPreview video{
   display:block!important;position:relative!important;inset:auto!important;
   width:100%!important;max-width:100%!important;height:auto!important;
   min-height:160px;max-height:360px;aspect-ratio:16/9;
@@ -240,7 +240,7 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
   pointer-events:auto!important;object-fit:contain;background:#080d14;
   border-radius:8px;z-index:auto!important;
 }
-#veblExportMediaPreview .vebl-export-preview-hint{
+#veblExportMediaPreview .vebl-export-preview-hint,#veblReferenceMediaPreview .vebl-export-preview-hint{
   display:block;margin-top:8px;color:#65758a;font-size:11px;line-height:1.5;
 }
 </style>
@@ -4162,31 +4162,34 @@ const v68VideoLoadGeneration={source:0,export:0},v68PendingVideoLoad={source:nul
   const generation=++v68VideoLoadGeneration[which],previous=v68PendingVideoLoad[which];if(previous)previous.cancel();
   const nav=window.navigator||{},ua=String(nav.userAgent||''),platform=String(nav.platform||'');
   const isAppleMobileWebKit=/iPad|iPhone|iPod|CriOS|FxiOS/i.test(ua)||/iPad|iPhone|iPod/i.test(platform)||(platform==='MacIntel'&&Number(nav.maxTouchPoints)>1);
-  if(isAppleMobileWebKit&&which==='export'){
-   const preview=document.getElementById('veblExportMediaPreview'),pickerAnchor=document.getElementById('veblSelectExportVideo');
+  if(isAppleMobileWebKit){
+   const isExport=which==='export';
+   const previewId=isExport?'veblExportMediaPreview':'veblReferenceMediaPreview';
+   const pickerId=isExport?'veblSelectExportVideo':'veblSelectUniversalMaster';
+   let preview=document.getElementById(previewId);
+   const pickerAnchor=document.getElementById(pickerId);
+   if(!preview){
+    preview=document.createElement('div');preview.id=previewId;
+    preview.innerHTML=isExport
+     ?'<p class="vebl-export-preview-title">動画プレビュー</p><small class="vebl-export-preview-hint">読み込みは自動で行われます。再生操作は不要です。プレビューは停止状態で表示されます。</small>'
+     :'<p class="vebl-export-preview-title">基準動画プレビュー</p><small class="vebl-export-preview-hint">検証済み動画を停止状態で読み込みます。再生操作は不要です。</small>';
+    const badge=document.getElementById(isExport?'veblExportLoadBadge':'veblSourceLoadBadge');
+    const anchor=badge||pickerAnchor;
+    anchor?.insertAdjacentElement('afterend',preview);
+   }
    v.classList.remove('hidden','vebl-media-engine-surface');v.removeAttribute('aria-hidden');v.removeAttribute('tabindex');
    ['left','top','right','bottom','position','width','height','min-width','min-height','max-width','max-height','opacity','overflow','pointer-events','z-index','transform'].forEach(name=>v.style.removeProperty(name));
    if(preview){preview.dataset.active='true';preview.appendChild(v);}
-   v.controls=true;v.autoplay=false;v.muted=true;v.playsInline=true;v.preload='auto';
-   v.setAttribute('controls','');v.removeAttribute('autoplay');v.setAttribute('muted','');v.setAttribute('playsinline','');
+   v.controls=isExport;v.autoplay=false;v.muted=true;v.playsInline=true;v.preload='auto';
+   if(isExport)v.setAttribute('controls','');else v.removeAttribute('controls');
+   v.removeAttribute('autoplay');v.setAttribute('muted','');v.setAttribute('playsinline','');
    v.style.setProperty('display','block','important');v.style.setProperty('position','relative','important');
    v.style.setProperty('width','100%','important');v.style.setProperty('height','auto','important');
    v.style.setProperty('max-height','360px','important');v.style.setProperty('opacity','1','important');
    v.style.setProperty('visibility','visible','important');v.style.setProperty('pointer-events','auto','important');
    v.style.setProperty('aspect-ratio','16 / 9','important');v.style.setProperty('object-fit','contain','important');
    const previewRect=preview?.getBoundingClientRect?.(),anchorRect=pickerAnchor?.getBoundingClientRect?.();
-   v82RecordLoadEvent({role,event:'media-surface-promoted-to-visible-player',playbackPolicy:'manual-only',automaticPlaybackRequested:false,anchorId:pickerAnchor?.id||null,anchorRect:anchorRect?{x:anchorRect.x,y:anchorRect.y,width:anchorRect.width,height:anchorRect.height}:null,previewRect:previewRect?{x:previewRect.x,y:previewRect.y,width:previewRect.width,height:previewRect.height}:null,videoRect:(()=>{const r=v.getBoundingClientRect();return{x:r.x,y:r.y,width:r.width,height:r.height};})(),controls:v.controls,autoplay:v.autoplay,muted:v.muted,playsInline:v.playsInline,preload:v.preload});
-  }else if(isAppleMobileWebKit){
-   v.classList.remove('hidden');v.classList.add('vebl-media-engine-surface');v.setAttribute('aria-hidden','true');v.tabIndex=-1;
-   const pickerAnchor=document.getElementById('veblSelectUniversalMaster'),anchorRect=pickerAnchor?.getBoundingClientRect?.();
-   if(anchorRect&&anchorRect.width>0&&anchorRect.height>0){
-    const left=Math.max(0,Math.min(Math.max(0,window.innerWidth-2),Math.round(anchorRect.left)));
-    const top=Math.max(0,Math.min(Math.max(0,window.innerHeight-2),Math.round(anchorRect.bottom+6)));
-    v.style.setProperty('left',left+'px','important');v.style.setProperty('top',top+'px','important');
-    v82RecordLoadEvent({role,event:'media-surface-positioned',anchorId:pickerAnchor.id,anchorRect:{x:anchorRect.x,y:anchorRect.y,width:anchorRect.width,height:anchorRect.height},surfaceRect:{left,top,width:2,height:2},positioning:'below-file-picker-anchor'});
-   }else{
-    v82RecordLoadEvent({role,event:'media-surface-anchor-unavailable',anchorId:pickerAnchor?.id||null,reason:'picker-anchor-not-rendered'});
-   }
+   v82RecordLoadEvent({role,event:'media-surface-promoted-to-visible-player',playbackPolicy:'manual-only',automaticPlaybackRequested:false,previewId,previewConnected:!!preview?.isConnected,anchorId:pickerAnchor?.id||null,anchorRect:anchorRect?{x:anchorRect.x,y:anchorRect.y,width:anchorRect.width,height:anchorRect.height}:null,previewRect:previewRect?{x:previewRect.x,y:previewRect.y,width:previewRect.width,height:previewRect.height}:null,videoRect:(()=>{const r=v.getBoundingClientRect();return{x:r.x,y:r.y,width:r.width,height:r.height};})(),controls:v.controls,autoplay:v.autoplay,muted:v.muted,playsInline:v.playsInline,preload:v.preload});
   }
   window.__veblNotifyVideoLoad?.(which,{phase:'loading',step:'metadata',progress:which==='source'?40:24,message:which==='source'?'基準動画を読み込み中':'比較動画を読み込み中',fileName:file?.name||''});
   const previousUrl=state[key];try{v.pause();if('srcObject' in v)v.srcObject=null;v.removeAttribute('src');v.load();}catch(_){}if(previousUrl){state[key]=null;try{URL.revokeObjectURL(previousUrl);}catch(_){}}
@@ -4217,12 +4220,12 @@ const v68VideoLoadGeneration={source:0,export:0},v68PendingVideoLoad={source:nul
    totalTimer=setTimeout(()=>finish(loadFailure('TIMEOUT_TOTAL','total',`動画の読み込み全体が${V82_VIDEO_LOAD_LIMITS.totalMs/1000}秒でタイムアウトしました。`,{stalledCount})),V82_VIDEO_LOAD_LIMITS.totalMs);
    setStage('metadata',V82_VIDEO_LOAD_LIMITS.metadataMs,'TIMEOUT_METADATA');
    try{
-    v.preload=(isAppleMobileWebKit&&which!=='export')?'metadata':'auto';v.autoplay=false;v.removeAttribute('autoplay');v.muted=true;v.playsInline=true;
+    v.preload='auto';v.autoplay=false;v.removeAttribute('autoplay');v.muted=true;v.playsInline=true;
     if(sourceMode==='srcObject-blob'){v.removeAttribute('src');v.srcObject=mediaFile;}
     else{if('srcObject' in v)v.srcObject=null;v.src=url;}
     v82RecordLoadEvent({role,attempt,event:'source-attached',sourceMode,...fileDiagnostics,srcAttribute:v.getAttribute('src'),currentSrc:v.currentSrc||null,srcObjectType:v.srcObject?.constructor?.name||null,srcObjectIsBlob:typeof Blob!=='undefined'&&v.srcObject instanceof Blob,isConnected:v.isConnected,readyState:v.readyState,networkState:v.networkState,preload:v.preload});
-    const selectionTimeoutMs=isAppleMobileWebKit&&which==='export'?25000:V82_VIDEO_LOAD_LIMITS.selectionMs;
-    selectionTimer=setTimeout(()=>{const noSelectedSource=v.readyState===HTMLMediaElement.HAVE_NOTHING&&!v.currentSrc&&(v.networkState===HTMLMediaElement.NETWORK_EMPTY||v.networkState===HTMLMediaElement.NETWORK_NO_SOURCE);if(!settled&&noSelectedSource)finish(loadFailure('RESOURCE_NOT_SELECTED','source-selection','動画要素がメディアソースを選択できませんでした。',{selectionTimeoutMs,visiblePlayer:!!v.closest('#veblExportMediaPreview')}));},selectionTimeoutMs);
+    const selectionTimeoutMs=isAppleMobileWebKit?25000:V82_VIDEO_LOAD_LIMITS.selectionMs;
+    selectionTimer=setTimeout(()=>{const noSelectedSource=v.readyState===HTMLMediaElement.HAVE_NOTHING&&!v.currentSrc&&(v.networkState===HTMLMediaElement.NETWORK_EMPTY||v.networkState===HTMLMediaElement.NETWORK_NO_SOURCE);if(!settled&&noSelectedSource)finish(loadFailure('RESOURCE_NOT_SELECTED','source-selection','動画要素がメディアソースを選択できませんでした。',{selectionTimeoutMs,visiblePlayer:!!v.closest('#veblExportMediaPreview,#veblReferenceMediaPreview')}));},selectionTimeoutMs);
     if(sourceMode==='verified-http-url'){
      v82RecordLoadEvent({role,attempt,event:'verified-http-load-called',sourceMode,reason:'blob-source-attempts-failed-and-fetch-hash-matched',...fileDiagnostics,readyState:v.readyState,networkState:v.networkState});
      callMediaLoad('verified-http-source-attached');
@@ -12951,7 +12954,7 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
   if(grid){
    grid.id='veblVideoPairGrid';
    const cards=[...grid.children];
-   if(cards[0]){const h=cards[0].querySelector('h2');if(h)h.textContent='基準動画';const s=cards[0].querySelector(':scope > .sub');if(s)s.remove();const b=cards[0].querySelector('.filebox>b');if(b)b.textContent='VEBLチェック動画';$('veblSelectUniversalMaster')?.setAttribute('aria-label','基準動画を読み込む');if($('veblSelectUniversalMaster'))$('veblSelectUniversalMaster').textContent='基準動画を読み込む';const meta=$('sourceMeta');if(meta)meta.style.display='none';const oldStatus=$('veblMasterStatus');if(oldStatus)oldStatus.style.display='none';const oldHelp=cards[0].querySelector('.vebl-reference-help');if(oldHelp)oldHelp.style.display='none';if(! $('veblSourceLoadBadge')){const badge=document.createElement('div');badge.id='veblSourceLoadBadge';badge.className='vebl-load-state';badge.innerHTML='<div class="vebl-load-state-head"><span data-load-message>未読み込み</span><b data-load-percent>—</b></div><div class="vebl-load-state-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i data-load-bar></i></div><small data-load-file></small>';$('veblSelectUniversalMaster')?.insertAdjacentElement('afterend',badge);}if(!$('veblMasterFallbackHelp')){const help=document.createElement('div');help.id='veblMasterFallbackHelp';help.className='vebl-master-fallback-help';help.hidden=true;help.setAttribute('role','status');help.setAttribute('aria-live','polite');help.innerHTML='<strong>基準動画を自動取得できませんでした。</strong><span>「基準動画を読み込む」から、PCに保存した <code>VEBL_Universal_Test_Master_1080p30_SDR_v2.mp4</code> を選択してください。</span>';$('veblSourceLoadBadge')?.insertAdjacentElement('afterend',help);}}
+   if(cards[0]){const h=cards[0].querySelector('h2');if(h)h.textContent='基準動画';const s=cards[0].querySelector(':scope > .sub');if(s)s.remove();const b=cards[0].querySelector('.filebox>b');if(b)b.textContent='VEBLチェック動画';$('veblSelectUniversalMaster')?.setAttribute('aria-label','基準動画を読み込む');if($('veblSelectUniversalMaster'))$('veblSelectUniversalMaster').textContent='基準動画を読み込む';const meta=$('sourceMeta');if(meta)meta.style.display='none';const oldStatus=$('veblMasterStatus');if(oldStatus)oldStatus.style.display='none';const oldHelp=cards[0].querySelector('.vebl-reference-help');if(oldHelp)oldHelp.style.display='none';if(! $('veblSourceLoadBadge')){const badge=document.createElement('div');badge.id='veblSourceLoadBadge';badge.className='vebl-load-state';badge.innerHTML='<div class="vebl-load-state-head"><span data-load-message>未読み込み</span><b data-load-percent>—</b></div><div class="vebl-load-state-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i data-load-bar></i></div><small data-load-file></small>';$('veblSelectUniversalMaster')?.insertAdjacentElement('afterend',badge);}if(!$('veblMasterFallbackHelp')){const help=document.createElement('div');help.id='veblMasterFallbackHelp';help.className='vebl-master-fallback-help';help.hidden=true;help.setAttribute('role','status');help.setAttribute('aria-live','polite');help.innerHTML='<strong>基準動画を自動取得できませんでした。</strong><span>「基準動画を読み込む」から、PCに保存した <code>VEBL_Universal_Test_Master_1080p30_SDR_v2.mp4</code> を選択してください。</span>';$('veblSourceLoadBadge')?.insertAdjacentElement('afterend',help);}if(!$('veblReferenceMediaPreview')){const preview=document.createElement('div');preview.id='veblReferenceMediaPreview';preview.innerHTML='<p class="vebl-export-preview-title">基準動画プレビュー</p><small class="vebl-export-preview-hint">検証済み動画を停止状態で読み込みます。再生操作は不要です。</small>';const anchor=$('veblMasterFallbackHelp')||$('veblSourceLoadBadge')||$('veblSelectUniversalMaster');anchor?.insertAdjacentElement('afterend',preview);}}
    if(cards[1]){const h=cards[1].querySelector('h2');if(h)h.textContent='比較動画';const s=cards[1].querySelector(':scope > .sub');if(s)s.remove();const b=cards[1].querySelector('.filebox>b');if(b)b.textContent='書き出し動画';if($('veblSelectExportVideo'))$('veblSelectExportVideo').textContent='比較動画を読み込む';const meta=$('exportMeta');if(meta)meta.style.display='none';const oldStatus=$('veblExportLoadStatus');if(oldStatus)oldStatus.style.display='none';if(!$('veblExportLoadBadge')){const badge=document.createElement('div');badge.id='veblExportLoadBadge';badge.className='vebl-load-state';badge.innerHTML='<div class="vebl-load-state-head"><span data-load-message>未読み込み</span><b data-load-percent>—</b></div><div class="vebl-load-state-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i data-load-bar></i></div><small data-load-file></small>';const picker=$('veblSelectExportVideo');const pickerAnchor=picker?.closest('.vebl-export-picker-anchor')||picker;pickerAnchor?.insertAdjacentElement('afterend',badge);}if(!$('veblExportMediaPreview')){const preview=document.createElement('div');preview.id='veblExportMediaPreview';preview.innerHTML='<p class="vebl-export-preview-title">動画プレビュー（iOS読み込み補助）</p><small class="vebl-export-preview-hint">自動読み込みが始まらない場合は、動画内の再生ボタンをタップしてください。音声はミュートです。</small>';const badge=$('veblExportLoadBadge');(badge||$('veblSelectExportVideo')?.closest('.vebl-export-picker-anchor'))?.insertAdjacentElement('afterend',preview);}}
    pane.append(grid);
   }
