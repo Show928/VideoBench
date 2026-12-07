@@ -1,0 +1,29 @@
+{
+  "schema": "VEBL-PHASE24-STATIC-VERIFICATION-1.0",
+  "generatedAt": "2026-12-07",
+  "baseCommit": "a930ff08fe23dd7a7290c0ca12c390a73e3b2283",
+  "baseIndexBlob": "bc133482d3cb2619b5c7eab2ed5cf01d230ae160",
+  "finalIndexBlob": "02bb4f45fc4db0a726e202e38abceb2ce521ca42",
+  "inlineJavaScriptScripts": 89,
+  "checks": {
+    "masterShaUnchanged": true,
+    "firstHashGatePresent": true,
+    "secondHashGatePresent": true,
+    "easyOverall256": true,
+    "sceneCount16": true,
+    "v82LimitsUnchanged": true,
+    "fetchFailureClassified": true,
+    "blobMismatchClassified": true,
+    "decodeDiagnosticsIncluded": true,
+    "exportFunctionPresent": true,
+    "buttonPresent": true,
+    "externalUploadAbsent": true
+  },
+  "scope": {
+    "changed": "master-load diagnostics and diagnostics export UI only",
+    "scoringLogicModified": false,
+    "measurementRulesModified": false,
+    "manualMasterVerificationPreserved": true
+  },
+  "limitation": "No real GitHub Pages cold-cache or device/network end-to-end test was performed."
+}
