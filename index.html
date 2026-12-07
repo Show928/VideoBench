@@ -5388,7 +5388,7 @@ function v8WeightedGeo(entries){const valid=entries.filter(x=>Number.isFinite(x.
 function v8ScoreFromSeverity(severity,gain){if(severity==null||!Number.isFinite(severity))return null;const raw=100*Math.exp(-Math.max(0,severity)*gain);return severity>0&&raw===100?99.99999999999999:v8Clamp(raw);}
 function v8RateParse(value){if(value==null||value==='—')return null;const s=String(value).trim();if(!s)return null;const m=s.match(/^\s*(-?\d+(?:\.\d+)?)\s*\/\s*(-?\d+(?:\.\d+)?)\s*$/);if(m){const den=Number(m[2]);return den===0?null:Number(m[1])/den;}const n=Number(s);return Number.isFinite(n)?n:null;}
 function v8MakeItem(key,score,detail,status='測定済み'){const d=V8_ITEM_DEFS.find(x=>x.key===key);return{...d,score:Number.isFinite(score)?v8Clamp(score):null,detail,status};}
-function v8BuildScoreReport(){
+async function v8BuildScoreReport(){
  const p=v6State.lastReport,d=v7State.lastReport;if(!p||!d)throw new Error('先にV6精密解析とV7専用劣化検出を完了してください。');
  const m=Object.fromEntries(V7_DETECTORS.map(x=>[x.key,d.overall[x.key]])),timeline=p.timeline,streams=p.streams||{},rs=streams.reference||{},os=streams.export||{},refMeta=rs.stream||rs,outMeta=os.stream||os;
  if(v9State.lastReport){for(const key of ['flicker','duplicate','pumping']){const z=v9State.lastReport.overall[key];if(z&&Number.isFinite(z.score))m[key]={...z,gain:z.gain??'V9'};}}
@@ -5407,13 +5407,17 @@ function v8BuildScoreReport(){
  const overall=v8WeightedGeo(categories.map(c=>({score:c.score,weight:c.weight})));const applicableCats=categories.filter(c=>Number.isFinite(c.score));
  const report={schema:v9State.lastReport?'VEBL-V9-TemporalScoringExtension-1.0':'VEBL-V8-ScoringCalibration-1.0',createdAt:new Date().toISOString(),scoreModel:v9State.lastReport?'VEBL-WeightedGeo-CorrelationGroups-1.1':'VEBL-WeightedGeo-CorrelationGroups-1.0',detectorModel:d.detectorModel,software:p.software,profile:p.profile,summary:{overallScore:overall,pixelFidelityScore:p.summary.signalScore,applicableCategories:applicableCats.length,totalCategories:6,applicableItems:items.filter(x=>Number.isFinite(x.score)).length,totalItems:V8_ITEM_DEFS.length,frameCoverage:timeline.matchCoverage,temporalExtensionApplied:!!v9State.lastReport},categoryWeights:V8_CATEGORY_WEIGHTS,categories,items,correlationPolicy:{spatial:'blur and texture use the lower of the two scores as one correlated family',temporal:'flicker and pumping use the lower score as one correlated family',other:'independent groups use geometric aggregation'},source:{v6Schema:p.schema,v7Schema:d.schema,matchedFrames:timeline.matchedFrames,referenceFrames:timeline.referenceFrames,exportFrames:timeline.exportFrames,missingReference:timeline.missingReference,extraExport:timeline.extraExport,ptsDriftMs:timeline.maxAbsPtsDriftMs},limitations:['V7/V9 severity-to-score gains are provisional and have not been calibrated against a formal subjective panel.','Synthetic regression tests validate code-path sensitivity and monotonicity, not human perceptual equivalence.','Unsupported/N/A items are excluded and applicable category weights are renormalized.','Frame rate and color metadata checks are technical conformance scores, not subjective visual quality.']};
  report.comparisonContext={
-  reference:{name:String(state.sourceFile?.name||''),size:Number(state.sourceFile?.size)||null,sha256:String(window.__VEBL_UNIVERSAL_MASTER_INFO?.sha256||'').toLowerCase()||null},
+  reference:{name:String(state.sourceFile?.name||''),size:Number(state.sourceFile?.size)||null,sha256:null},
   output:{name:String(state.exportFile?.name||''),size:Number(state.exportFile?.size)||null},
   streams:{
    reference:{codec:String(refMeta.codec_name||''),pixelFormat:String(refMeta.pix_fmt||''),width:rw||null,height:rh||null,fps:rf},
    output:{codec:String(outMeta.codec_name||''),pixelFormat:String(outMeta.pix_fmt||''),width:ow||null,height:oh||null,fps:of}
   }
  };
+ try{
+  const referenceFingerprint=await window.__veblV69HashFile?.(state.sourceFile);
+  if(referenceFingerprint?.status==='verified'&&referenceFingerprint.sha256)report.comparisonContext.reference.sha256=String(referenceFingerprint.sha256).toLowerCase();
+ }catch(_){report.comparisonContext.reference.sha256=null;}
  report.algorithmInference=v8InferAlgorithmFamilies(report);
  v8State.scoreReport=report;v8RenderScoreReport(report);return report;
 }
@@ -5832,7 +5836,7 @@ $('v9Analyze').addEventListener('click',v9Analyze);$('v9Cancel').addEventListene
 $('v9SelfTest').setAttribute('title','V9時間解析の人工データ自己診断');
 
 $('v8RunCalibration').addEventListener('click',()=>{try{v8RunCalibration();}catch(e){$('v8Status').textContent='校正テスト失敗：'+e.message;$('v8Status').className='status v6-status-bad';}});
-$('v8BuildScores').addEventListener('click',()=>{try{const r=v8BuildScoreReport();$('v8Status').textContent=`総合品質スコアを算出しました：${r.summary.overallScore?.toFixed(9)??'N/A'}点 · ${r.summary.applicableItems}/${r.summary.totalItems}項目`;$('v8Status').className='status v6-status-good';}catch(e){$('v8Status').textContent=e.message;$('v8Status').className='status v6-status-bad';}});
+$('v8BuildScores').addEventListener('click',async()=>{try{$('v8Status').textContent='基準素材のSHA-256を確認し、スコアを算出しています…';const r=await v8BuildScoreReport();$('v8Status').textContent=`総合品質スコアを算出しました：${r.summary.overallScore?.toFixed(9)??'N/A'}点 · ${r.summary.applicableItems}/${r.summary.totalItems}項目`;$('v8Status').className='status v6-status-good';}catch(e){$('v8Status').textContent=e.message;$('v8Status').className='status v6-status-bad';}});
 $('v8SelfTest').addEventListener('click',v8SelfTest);
 $('v8CalibrationJson').addEventListener('click',()=>{if(!v8State.calibration)return;v6Download(new Blob([JSON.stringify(v8State.calibration,null,2)],{type:'application/json'}),'VEBL_v8_synthetic_calibration.json');});
 v8InitEnhancedReportUI();
