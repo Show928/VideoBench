@@ -175,13 +175,22 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
 
 
 <style id="vebl-export-picker-position-fix">
-/* Keep the export-video picker trigger explicitly anchored in its own file box.
-   The native iOS file chooser itself is positioned by iOS, not page CSS. */
+/* The file input remains rendered and shares the visible button's exact anchor box.
+   This gives iOS/WebKit a meaningful on-screen origin for its native picker. */
 #tab-compare .vebl-export-filebox{
   position:relative !important;
   display:flex !important;
   flex-direction:column !important;
   align-items:stretch !important;
+}
+#tab-compare .vebl-export-picker-anchor{
+  position:relative !important;
+  display:block !important;
+  width:100% !important;
+  min-width:0 !important;
+  margin:0 !important;
+  padding:0 !important;
+  isolation:isolate;
 }
 #tab-compare #veblSelectExportVideo{
   position:relative !important;
@@ -189,15 +198,30 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
   transform:none !important;
   float:none !important;
   display:block !important;
-  align-self:stretch !important;
-  order:0 !important;
   width:100% !important;
   max-width:100% !important;
+  min-height:46px;
   margin:0 !important;
   box-sizing:border-box !important;
-  z-index:1;
+  z-index:1 !important;
 }
-#tab-compare #exportFile[hidden]{display:none !important}
+#tab-compare .vebl-export-picker-anchor #exportFile{
+  display:block !important;
+  visibility:visible !important;
+  position:absolute !important;
+  inset:0 !important;
+  width:100% !important;
+  height:100% !important;
+  min-width:100% !important;
+  max-width:100% !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  opacity:0 !important;
+  pointer-events:none !important;
+  z-index:2 !important;
+  box-sizing:border-box !important;
+}
 </style>
 </head>
 <body class="vebl-redesigned vebl-two-screen vebl-booting">
@@ -276,7 +300,7 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
 <section class="hidden" id="tab-compare">
 <div class="grid2">
 <div class="panel"><h2>01 / アプリ内蔵の基準動画</h2><div class="sub">アプリ内蔵の万能チェック動画を自動で基準に設定します。</div><div class="filebox"><b>アプリ内蔵の基準動画</b><input accept="video/*" aria-hidden="true" disabled="" id="sourceFile" tabindex="-1" type="file"/></div><div class="meta" id="sourceMeta"><div><b>ファイル</b><span>未選択</span></div><div><b>解像度</b><span>—</span></div><div><b>長さ</b><span>—</span></div><div><b>容量</b><span>—</span></div><div><b>平均ビットレート概算</b><span>—</span></div><div><b>フレームレート</b><span>メタデータ未解析</span></div></div></div>
-<div class="panel"><h2>書き出し動画</h2><div class="sub">万能チェック動画を対象ソフトから書き出した動画を選択します。</div><div class="filebox vebl-export-filebox"><b>書き出し動画</b><button aria-controls="exportFile" aria-describedby="veblExportLoadStatus" class="primary vebl-export-picker" id="veblSelectExportVideo" type="button">動画ファイルを選択</button><input accept="video/*" aria-label="分析する書き出し動画を選択" hidden="" id="exportFile" type="file"/><small aria-live="polite" id="veblExportLoadStatus" role="status">動画ファイルを選択してください。</small><button class="vebl-secondary" id="veblDownloadExportLoadDiagnostics" type="button">比較動画の診断ログを保存</button><small aria-live="polite" id="veblExportDiagnosticsStatus">選択・読み込みの履歴を端末内に保存します。自動送信はしません。</small></div><div class="meta" id="exportMeta"><div><b>ファイル</b><span>未選択</span></div><div><b>解像度</b><span>—</span></div><div><b>長さ</b><span>—</span></div><div><b>容量</b><span>—</span></div><div><b>平均ビットレート概算</b><span>—</span></div><div><b>フレームレート</b><span>メタデータ未解析</span></div></div></div>
+<div class="panel"><h2>書き出し動画</h2><div class="sub">万能チェック動画を対象ソフトから書き出した動画を選択します。</div><div class="filebox vebl-export-filebox"><b>書き出し動画</b><div class="vebl-export-picker-anchor"><button aria-controls="exportFile" aria-describedby="veblExportLoadStatus" class="primary vebl-export-picker" id="veblSelectExportVideo" type="button">動画ファイルを選択</button><input accept="video/*" aria-label="分析する書き出し動画を選択" id="exportFile" type="file" tabindex="-1"/></div><small aria-live="polite" id="veblExportLoadStatus" role="status">動画ファイルを選択してください。</small><button class="vebl-secondary" id="veblDownloadExportLoadDiagnostics" type="button">比較動画の診断ログを保存</button><small aria-live="polite" id="veblExportDiagnosticsStatus">選択・読み込みの履歴を端末内に保存します。自動送信はしません。</small></div><div class="meta" id="exportMeta"><div><b>ファイル</b><span>未選択</span></div><div><b>解像度</b><span>—</span></div><div><b>長さ</b><span>—</span></div><div><b>容量</b><span>—</span></div><div><b>平均ビットレート概算</b><span>—</span></div><div><b>フレームレート</b><span>メタデータ未解析</span></div></div></div>
 </div>
 <div class="panel section"><h2>03 / 比較条件</h2><div class="controls">
 <div class="field"><label for="analysisMode">分析モード</label><select id="analysisMode"><option selected="" value="standard">標準16シーン（110秒）</option><option value="generic">一般動画（画素忠実度のみ）</option></select><small>標準マスターを使うとカテゴリ別採点を実行</small></div>
@@ -4104,7 +4128,19 @@ const v68VideoLoadGeneration={source:0,export:0},v68PendingVideoLoad={source:nul
   const generation=++v68VideoLoadGeneration[which],previous=v68PendingVideoLoad[which];if(previous)previous.cancel();
   const nav=window.navigator||{},ua=String(nav.userAgent||''),platform=String(nav.platform||'');
   const isAppleMobileWebKit=/iPad|iPhone|iPod|CriOS|FxiOS/i.test(ua)||/iPad|iPhone|iPod/i.test(platform)||(platform==='MacIntel'&&Number(nav.maxTouchPoints)>1);
-  if(isAppleMobileWebKit){v.classList.remove('hidden');v.classList.add('vebl-media-engine-surface');v.setAttribute('aria-hidden','true');v.tabIndex=-1;}
+  if(isAppleMobileWebKit){
+   v.classList.remove('hidden');v.classList.add('vebl-media-engine-surface');v.setAttribute('aria-hidden','true');v.tabIndex=-1;
+   const pickerAnchor=document.getElementById(which==='export'?'veblSelectExportVideo':'veblSelectUniversalMaster');
+   const anchorRect=pickerAnchor?.getBoundingClientRect?.();
+   if(anchorRect&&anchorRect.width>0&&anchorRect.height>0){
+    const left=Math.max(0,Math.min(Math.max(0,window.innerWidth-2),Math.round(anchorRect.left)));
+    const top=Math.max(0,Math.min(Math.max(0,window.innerHeight-2),Math.round(anchorRect.bottom+6)));
+    v.style.setProperty('left',left+'px','important');v.style.setProperty('top',top+'px','important');
+    v82RecordLoadEvent({role,event:'media-surface-positioned',anchorId:pickerAnchor.id,anchorRect:{x:anchorRect.x,y:anchorRect.y,width:anchorRect.width,height:anchorRect.height},surfaceRect:{left,top,width:2,height:2},positioning:'below-file-picker-anchor'});
+   }else{
+    v82RecordLoadEvent({role,event:'media-surface-anchor-unavailable',anchorId:pickerAnchor?.id||null,reason:'picker-anchor-not-rendered'});
+   }
+  }
   window.__veblNotifyVideoLoad?.(which,{phase:'loading',step:'metadata',progress:which==='source'?40:24,message:which==='source'?'基準動画を読み込み中':'比較動画を読み込み中',fileName:file?.name||''});
   const previousUrl=state[key];try{v.pause();if('srcObject' in v)v.srcObject=null;v.removeAttribute('src');v.load();}catch(_){}if(previousUrl){state[key]=null;try{URL.revokeObjectURL(previousUrl);}catch(_){}}
   let activeFinish=null,cancelled=false;
@@ -13098,10 +13134,17 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
   const exportDiagnosticsButton=$('veblDownloadExportLoadDiagnostics');
   if(exportDiagnosticsButton)exportDiagnosticsButton.addEventListener('click',()=>{try{window.__VEBL_EXPORT_COMPARISON_LOAD_DIAGNOSTICS?.();}catch(error){const status=$('veblExportDiagnosticsStatus');if(status)status.textContent=`診断ログの保存に失敗しました：${error?.message||String(error)}`;}});
   const recordExportInputEvent=(eventName,detail={})=>window.__veblRecordVideoLoadEvent?.({role:'export',event:eventName,...detail});
+  const pickerAnchorSnapshot=()=>{
+   const buttonRect=picker.getBoundingClientRect(),inputRect=input.getBoundingClientRect(),style=window.getComputedStyle(input);
+   const rect=r=>({x:Math.round(r.x*100)/100,y:Math.round(r.y*100)/100,width:Math.round(r.width*100)/100,height:Math.round(r.height*100)/100,top:Math.round(r.top*100)/100,right:Math.round(r.right*100)/100,bottom:Math.round(r.bottom*100)/100,left:Math.round(r.left*100)/100});
+   return{buttonRect:rect(buttonRect),inputRect:rect(inputRect),inputDisplay:style.display,inputVisibility:style.visibility,inputPosition:style.position,inputOpacity:style.opacity,anchorConnected:input.isConnected,rectsMatch:Math.abs(buttonRect.left-inputRect.left)<1&&Math.abs(buttonRect.top-inputRect.top)<1&&Math.abs(buttonRect.width-inputRect.width)<1&&Math.abs(buttonRect.height-inputRect.height)<1};
+  };
   picker.addEventListener('click',event=>{
-   event.preventDefault();if(picker.disabled)return;input.value='';recordExportInputEvent('file-picker-open-requested',{picker:'veblSelectExportVideo'});recordExportInputEvent('file-picker-opened',{picker:'veblSelectExportVideo'});
-   try{if(typeof input.showPicker==='function'){input.showPicker();return;}}catch(error){recordExportInputEvent('file-picker-showPicker-fallback',{errorName:error?.name||null,message:error?.message||String(error)});}
-   input.click();
+   event.preventDefault();if(picker.disabled)return;input.value='';
+   recordExportInputEvent('file-picker-open-requested',{picker:'veblSelectExportVideo',anchor:pickerAnchorSnapshot()});
+   recordExportInputEvent('file-picker-opened',{picker:'veblSelectExportVideo'});
+   try{if(typeof input.showPicker==='function'){input.showPicker();recordExportInputEvent('file-picker-showPicker-called',{anchor:pickerAnchorSnapshot()});return;}}catch(error){recordExportInputEvent('file-picker-showPicker-fallback',{errorName:error?.name||null,message:error?.message||String(error),anchor:pickerAnchorSnapshot()});}
+   input.click();recordExportInputEvent('file-picker-click-fallback-called',{anchor:pickerAnchorSnapshot()});
   });
   input.addEventListener('cancel',()=>recordExportInputEvent('file-picker-cancelled',{phase:'selection-cancelled'}));
   input.addEventListener('change',async event=>{
