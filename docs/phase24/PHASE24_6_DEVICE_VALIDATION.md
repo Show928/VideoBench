@@ -86,3 +86,20 @@ After the evidence above, the automatic reference-master path gained one additio
 The new attempt is recorded as `sourceMode: "verified-http-url"` and `event: "verified-http-load-called"`. This is a targeted compatibility fallback, not yet a proven fix. The next real-device run must confirm whether it reaches `loadstart`, `loadedmetadata`, and `first-frame-ready`.
 
 Manual reference-file selection and the comparison/export loader do not receive this HTTPS fallback because they do not have a corresponding hash-verified same-origin asset URL.
+
+
+## Comparison-video diagnostics UI added
+
+The comparison-video card now has its own **「比較動画の診断ログを保存」** button. Its JSON is separate from the master-load diagnostics and contains an independent rolling buffer of up to 500 `role: "export"` events, so reference/master activity cannot evict the comparison-video event timeline.
+
+The export-specific timeline includes:
+
+- Picker open request, picker invocation, cancel, and empty-selection events.
+- Selected file name, extension, File.type, byte size, and lastModified.
+- Loader attempt number, source mode, MIME normalization details, media events, ready/network states, dimensions, duration, and MediaError.
+- Final first-frame readiness, selected-file identity, load gate, and stage-specific failure.
+- A compact snapshot of the comparison video element and its measurement-readiness contribution.
+
+The dedicated export JSON omits actual `src`, `currentSrc`, Blob URL, and load URL values; it records only whether those sources are present. It is generated on-device only after the user clicks the comparison diagnostics button. No file or diagnostic is automatically uploaded.
+
+The separate export diagnostics can be saved even when no comparison file has been selected or when loading fails. This is intentional: picker cancellation and no-file states are useful evidence too.
