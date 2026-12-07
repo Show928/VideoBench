@@ -1,0 +1,24 @@
+{
+  "schema": "VEBL-PHASE24_1-STATIC-VERIFICATION-1.0",
+  "generatedAt": "2026-12-07",
+  "baseCommit": "af3a4a131197bbf34657fd293757f205bf42f7e9",
+  "finalIndexBlob": "be882a7643c509d984697932c1534ab67e45ee5f",
+  "inlineJavaScriptScripts": 89,
+  "checks": {
+    "syntax89Scripts": true,
+    "retryHelperPrivateToLoader": true,
+    "mediaFailureDoesNotRefetch": true,
+    "networkRetryRestricted": true,
+    "iosWebKitSrcObjectBlobAttempt": true,
+    "objectUrlFallback": true,
+    "srcObjectResetOnCleanup": true,
+    "referenceAndExportDiagnosticsIncluded": true,
+    "mediaLifecycleEventsRecorded": true,
+    "officialMasterSha256Unchanged": true,
+    "easyOverall256Unchanged": true,
+    "sceneCount16Unchanged": true,
+    "scoringLogicChanged": false,
+    "externalUploadAdded": false
+  },
+  "limitation": "Static validation only. No physical iPad/WebKit browser E2E test was run."
+}
