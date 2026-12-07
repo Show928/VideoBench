@@ -8,9 +8,9 @@
 V8の6カテゴリ（空間画質、時間方向品質、色・階調、解像度・幾何精度、信号忠実度、ファイル・ストリーム整合性）を0〜100点で可視化する。カテゴリがN/Aの場合は0点に置き換えず、欠測として表示する。
 
 ### 2. 主要書き出しツールとの比較
-Adobe Premiere Pro、DaVinci Resolve、Final Cut Pro、HandBrake、FFmpeg、CapCut、iMovieなどの比較枠を追加した。
+Adobe Premiere Pro、Adobe Media Encoder、DaVinci Resolve、Final Cut Pro、Apple Compressor、Avid Media Composer、VEGAS Pro、HandBrake、FFmpeg、CapCut、Shotcut、iMovieなどの比較枠を追加した。
 
-他の環境で算出したVEBL「詳細JSON」を複数読み込むと、比較データをブラウザー内へ保存する。登録されていないツールにはスコアを補完しない。各レポートの総合点と6部門の点数を一覧表示する。
+他の環境で算出したVEBL「詳細JSON」を複数読み込むと、比較データをブラウザー内へ保存する。登録されていないツールにはスコアを補完しない。各レポートの総合点と6部門の点数、プロファイル、実出力のコーデック・pixel format・解像度・fps・ビットレートを一覧表示する。
 
 同条件チャートへ含める条件:
 - 基準素材名が一致
@@ -59,3 +59,13 @@ Adobe Premiere Pro、DaVinci Resolve、Final Cut Pro、HandBrake、FFmpeg、CapC
 ## 残る検証
 
 ブラウザー実機での描画確認、複数の実測JSON取り込み、同条件比較の実データ検証は、実際のGitHub Pages配信環境で確認する必要がある。
+
+
+## 静的検証結果（2026-12-08）
+
+- インラインJavaScript 89本：すべて構文検査PASS。
+- HTML IDの重複：なし。
+- 比較レポートJSONの取り込み・コレクション形式の再取り込み：テスト済み。
+- SHA-256一致条件の比較制御：テスト済み。
+- 完全一致レポートでの誤ったアルゴリズム候補非表示、blur/texture低下からの平滑化候補検出：テスト済み。
+- 実ブラウザーでの描画・実際の複数ソフトのスコア比較は未実施。
