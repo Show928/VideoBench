@@ -663,7 +663,7 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
 <div><h2>V7 / 専用劣化検出エンジン</h2><div class="sub">V6で読み込んだ全フレームRAWとPTS照合結果を再利用し、圧縮・階調・色・時間方向の異常を個別検出します。</div></div>
 <span class="v6-badge">DEGRADATION DETECTORS</span>
 </div>
-<div class="notice warn"><b>実行条件：</b>先に「精密解析」タブで基準RAW・書き出しRAW・両方のffprobe JSONを読み込み、「全フレーム精密比較」を完了してください。V7は同じデータを再走査します。検出器のスコア係数は初期校正値であり、V8の人工劣化回帰テストで検出感度を確認します。人間の視覚評価による主観校正は別途必要です。V8タブでは、V6の信号忠実度とV7検出値を別の16項目へ統合し、相関グループを抑制した暫定総合点を算出できます。</div>
+<div class="notice warn"><b>実行条件：</b>先に「精密解析」タブで基準RAW・書き出しRAW・両方のffprobe JSONを読み込み、「全フレーム精密比較」を完了してください。V7は同じデータを再走査します。検出器のスコア係数は初期校正値であり、V8の人工劣化回帰テストで検出感度を確認します。人間の視覚評価による主観校正は別途必要です。V8タブでは、V6の信号忠実度とV7検出値から16の基礎項目を統合します。V9を実行した場合は、ゴースティング・フローティング・モスキート変動の3項目を追加し、最大19項目になります。相関グループを抑制した暫定総合点を算出します。</div>
 <div class="v7-grid section">
 <div class="v7-note"><b>空間検出</b><br/>ブロック境界、ぼけ・細部損失、リンギング、バンディング、テクスチャ損失、クリッピングを全フレームから検出します。</div>
 <div class="v7-note"><b>色・時間検出</b><br/>色差エッジの損失、フレーム間の残差変動、重複フレーム兆候、シーン内の品質変動を測定します。</div>
@@ -1408,7 +1408,7 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
 <div class="notice warn"><b>比較上の注意：</b>同じ「H.264 / 20 Mbps」と表示されていても、実際の平均ビットレート、VBV、GOP、プロファイル、Bフレーム、レート制御、色変換、スケーラーが違う場合があります。出力ファイルの実メタデータを別途確認してください。</div>
 </div>
 <div class="panel section"><h2>16種類の検査内容</h2><div class="tablewrap section"><table><thead><tr><th>ID</th><th>検査対象</th><th>狙う劣化</th><th>推奨測定</th></tr></thead><tbody id="catalogBody"></tbody></table></div></div>
-<div class="panel section"><h2>V8・V9 / スコアモデル</h2><p>V8は16項目・6カテゴリを加重幾何平均で統合します。V9を実行すると、時間カテゴリのフリッカー・重複・ポンピングを全フレーム対ベースの指標で更新し、ゴースティング疑い・テクスチャフローティング疑い・モスキートノイズ時間変動を追加検査します。完全一致の信号忠実度は100点、1コード値差もV6のMAE/RMSEに反映します。blur/texture、flicker/pumpingは相関グループとして二重計上を抑えます。人工劣化テストは回帰・感度検査であり、正式な主観校正を代替しません。</p></div><div class="panel section"><h2>測定指標と限界</h2><ul><li><b>PSNR：</b>画素単位の二乗誤差。色変換や微小な位置ずれにも強く反応します。</li><li><b>SSIM：</b>輝度画像の局所的な明るさ・コントラスト・構造の類似度。今回のHTMLでは8×8ブロックの簡易計算です。</li><li><b>MAE / RMSE：</b>RGB各チャンネルの誤差を全サンプル画素で集計。1階調差も減点します。</li><li><b>完全一致画素率：</b>RGBの3チャンネルがすべて一致した画素の割合。不一致チャンネル数・最大差・99パーセンタイルも保存します。</li><li><b>画素忠実度スコア：</b>100 × [1 − (0.70 × MAE/255 + 0.30 × RMSE/255)]。許容差による免除はありません。</li><li><b>16シーン別スコア：</b>各2秒区間のサンプル画素忠実度を集計した値です。専用ノイズ検出器の確定診断値ではありません。劣化の種類を確定するには、専用ROI・閾値校正・パターン固有検出器を追加する必要があります。</li><li><b>時間方向スコア：</b>抽出サンプル間のフレーム差分変化も比較します。ただしサンプル間の全フレームを検査するものではなく、フレーム落ち・重複・PTSの確定検査には全フレームデコードとタイムスタンプ解析が必要です。</li><li><b>VMAF：</b>このHTML内には組み込んでいません。libvmafを利用する外部解析工程で加えます。VMAFは主に圧縮・スケーリング品質の予測を目的とし、全種類の異常を万能に判定するものではありません。</li></ul></div>
+<div class="panel section"><h2>V8・V9 / スコアモデル</h2><p>V8は16の基礎項目・6カテゴリを加重幾何平均で統合します。V9を実行すると、フリッカー・重複・ポンピングを時間方向の指標で更新し、ゴースティング疑い・テクスチャフローティング疑い・モスキートノイズ時間変動の3項目を追加します（最大19項目）。完全一致の信号忠実度は100点、1コード値差もV6のMAE/RMSEに反映します。blur/texture、flicker/pumpingは相関グループとして二重計上を抑えます。人工劣化テストは回帰・感度検査であり、正式な主観校正を代替しません。</p></div><div class="panel section"><h2>測定指標と限界</h2><ul><li><b>PSNR：</b>画素単位の二乗誤差。色変換や微小な位置ずれにも強く反応します。</li><li><b>SSIM：</b>輝度画像の局所的な明るさ・コントラスト・構造の類似度。今回のHTMLでは8×8ブロックの簡易計算です。</li><li><b>MAE / RMSE：</b>RGB各チャンネルの誤差を全サンプル画素で集計。1階調差も減点します。</li><li><b>完全一致画素率：</b>RGBの3チャンネルがすべて一致した画素の割合。不一致チャンネル数・最大差・99パーセンタイルも保存します。</li><li><b>画素忠実度スコア：</b>100 × [1 − (0.70 × MAE/255 + 0.30 × RMSE/255)]。許容差による免除はありません。</li><li><b>16シーン別スコア：</b>各2秒区間のサンプル画素忠実度を集計した値です。専用ノイズ検出器の確定診断値ではありません。劣化の種類を確定するには、専用ROI・閾値校正・パターン固有検出器を追加する必要があります。</li><li><b>時間方向スコア：</b>抽出サンプル間のフレーム差分変化も比較します。ただしサンプル間の全フレームを検査するものではなく、フレーム落ち・重複・PTSの確定検査には全フレームデコードとタイムスタンプ解析が必要です。</li><li><b>VMAF：</b>このHTML内には組み込んでいません。libvmafを利用する外部解析工程で加えます。VMAFは主に圧縮・スケーリング品質の予測を目的とし、全種類の異常を万能に判定するものではありません。</li></ul></div>
 <div class="panel section"><h2>厳密スコアの定義（VEBL-StrictPixel-1.0）</h2><p>各復号フレームを同一サイズのCanvasへ描画し、各画素のR/G/B値を0〜255の整数として比較します。RGBの3チャンネルすべてが一致した画素だけを完全一致とします。1チャンネルでも差があれば不一致画素・不一致チャンネルとして計上します。</p><p><b>MAE</b> = 全RGBチャンネルの絶対誤差合計 ÷ チャンネル数。<b>RMSE</b> = 二乗誤差平均の平方根。<b>画素忠実度</b> = 100 × [1 − (0.70 × MAE/255 + 0.30 × RMSE/255)]。0未満は0点に制限します。許容差や丸めによる免除は設けません。</p><p>カテゴリスコアは該当シーンスコアの加重幾何平均で算出します。総合点も6カテゴリの固定ウェイト28/22/20/10/10/10%による加重幾何平均です。基準動画が標準16シーン・約110秒構成と確認できない場合、シーン名に紐づくカテゴリ点は出さず、画素忠実度のみ表示します。</p><div class="notice warn">このHTMLが比較するのはブラウザーが復号・色変換した後のCanvas 8bit SDR RGB値です。これはファイル内部の10bit Y'CbCr符号値やHDR光量の完全一致検査ではありません。また、現在の時間検査は等間隔サンプル間の差分評価であり、全フレームのPTSや全フレーム落ちを保証検出するものではありません。</div></div>
 <div class="panel section"><h2>基準マスターの信頼性</h2><p>FFV1はロスレスのイントラフレーム動画形式で、保存・中間素材に適しています。RFC 9043では、FFV1がさまざまなピクセル形式の可逆映像圧縮として定義されています。厳密な比較では、PNG連番や高ビット深度の基準画像からFFV1などの可逆マスターを作成し、同一のデコード条件で比較します。</p><p>このHTMLはブラウザーのCanvasからPNGとWebMを生成します。CanvasのPNGは8-bit SDRの基準画像として利用できますが、ブラウザーが生成するWebMはロスレスではありません。厳密な絶対評価ではPNG連番からFFV1等の可逆マスターを作成してください。Canvasで取得する値はブラウザー復号後のsRGB系8bit RGB値であり、10bit/HDRの生信号値評価にはFFmpeg等のネイティブ解析工程が必要です。</p></div>
 <div class="panel section"><h2>V10 / 知覚品質</h2><p>V10はlibvmaf JSONを取り込み、VMAF・MS-SSIM・SSIM・PSNR・CIEDE・CAMBI等の集計値とフレーム別スコアを表示します。VMAFはモデル・表示距離・解像度条件を固定して比較します。HDRモデルは入力ごとの色メタデータが必要で、libvmafのzimg対応が必要です。別途、単一時刻の動画フレームからsRGB D65を仮定したCIEDE2000を格子サンプリングします。これらの知覚指標は校正完了までV8正式総合点と自動合算しません。</p></div><div class="panel section"><h2>V9 / 時間品質分析</h2><p>V9はV6のPTS対応フレーム・RAWを再走査し、連続するフレーム対で残差変動、エッジ周辺高周波残差、時間ブレンド相関、基準と出力の局所動きベクトル差、出力フレーム停止の兆候を測定します。解析用の輝度画像は最大辺を指定して縮小しますが、V6の画素忠実度値は元のRAW全サンプルから計算されたままです。動き推定の信頼度と有効ブロック数も必ず確認してください。</p><p>V9のゴースティング・フローティングはアルゴリズム上の疑い指標であり、確定診断ではありません。シーンカット、遮蔽、反復模様、探索範囲を超える高速移動、露出変化、補間処理では誤検出や未検出が起こり得ます。全フレーム対を評価する場合は「全ての連続フレーム対」を選びます。間引き設定では時間品質の完全評価とは扱いません。</p></div>
@@ -5421,6 +5421,7 @@ async function v8BuildScoreReport(){
   if(referenceFingerprint?.status==='verified'&&referenceFingerprint.sha256)report.comparisonContext.reference.sha256=String(referenceFingerprint.sha256).toLowerCase();
  }catch(_){report.comparisonContext.reference.sha256=null;}
  report.algorithmInference=v8InferAlgorithmFamilies(report);
+ report.toolFingerprintMatches=v8FindToolFingerprintMatches(report);
  v8State.scoreReport=report;v8RenderScoreReport(report);return report;
 }
 
@@ -5448,11 +5449,16 @@ const V8_DEGRADATION_GUIDANCE={
 };
 const V8_MAJOR_TOOLS=[
  {label:'Adobe Premiere Pro',aliases:['adobe premiere','premiere pro','premiere']},
+ {label:'Adobe Media Encoder',aliases:['adobe media encoder','media encoder']},
  {label:'DaVinci Resolve',aliases:['davinci resolve','resolve']},
  {label:'Final Cut Pro',aliases:['final cut','finalcut','fcp']},
+ {label:'Apple Compressor',aliases:['apple compressor','compressor']},
+ {label:'Avid Media Composer',aliases:['avid media composer','media composer']},
+ {label:'VEGAS Pro',aliases:['vegas pro','vegas']},
  {label:'HandBrake',aliases:['handbrake']},
  {label:'FFmpeg',aliases:['ffmpeg']},
  {label:'CapCut',aliases:['capcut']},
+ {label:'Shotcut',aliases:['shotcut']},
  {label:'iMovie',aliases:['imovie']},
  {label:'その他・独自ツール',aliases:[]}
 ];
