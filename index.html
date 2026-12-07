@@ -9508,6 +9508,30 @@ boot();
   const row={at:new Date().toISOString(),elapsedSinceNavigationMs:Math.round(performance.now()),role:'master-fetch',online:window.navigator?.onLine??null,network:browserEnvironment().connection,...entry};
   log.events.push(row);if(log.events.length>200)log.events.shift();log.lastByRole['master-fetch']=row;return row;
  }
+ function mediaElementDiagnostics(video){
+  if(!video)return null;
+  const readyState=Number(video.readyState)||0,networkState=Number(video.networkState)||0;
+  const readyStateNames=['HAVE_NOTHING','HAVE_METADATA','HAVE_CURRENT_DATA','HAVE_FUTURE_DATA','HAVE_ENOUGH_DATA'];
+  const networkStateNames=['NETWORK_EMPTY','NETWORK_IDLE','NETWORK_LOADING','NETWORK_NO_SOURCE'];
+  return {
+   isConnected:!!video.isConnected,
+   readyState,readyStateName:readyStateNames[readyState]||'UNKNOWN',
+   networkState,networkStateName:networkStateNames[networkState]||'UNKNOWN',
+   mediaErrorCode:video.error?.code??null,
+   mediaErrorMessage:video.error?.message||null,
+   width:video.videoWidth||null,height:video.videoHeight||null,
+   duration:Number.isFinite(video.duration)?video.duration:null,
+   paused:typeof video.paused==='boolean'?video.paused:null,
+   muted:typeof video.muted==='boolean'?video.muted:null,
+   playsInline:typeof video.playsInline==='boolean'?video.playsInline:null,
+   preload:String(video.preload||''),
+   hasSrcAttribute:video.hasAttribute?.('src')===true,
+   hasCurrentSrc:!!video.currentSrc,
+   hasSrcObject:!!video.srcObject,
+   srcObjectType:video.srcObject?.constructor?.name||null,
+   canPlayMp4:typeof video.canPlayType==='function'?video.canPlayType('video/mp4'):null
+  };
+ }
  function collectLoadDiagnostics(){
   const log=window.VEBL?.engine?.master?.diagnostics||window.__VEBL_V82_LOAD_DIAGNOSTICS||{};
   const events=(Array.isArray(log.events)?log.events:[]).filter(entry=>['reference','export','source','master-fetch'].includes(entry.role)).slice(-200);
@@ -9516,6 +9540,8 @@ boot();
   const selectedFiles=window.VEBL?.engine?.inputs?.files?.()||window.__veblGetMeasurementFiles?.()||{};
   const exportFile=selectedFiles.export||null,exportMedia=mediaSnapshot?.export||null;
   const exportFileName=String(exportFile?.name||''),exportExtension=(exportFileName.match(/\.([^.]+)$/)?.[1]||'').toLowerCase();
+  const measurementReadiness=window.__veblGetMeasureGateState?.()||null;
+  const mediaElements={reference:mediaElementDiagnostics(document.getElementById('sourceVideo')),export:mediaElementDiagnostics(document.getElementById('exportVideo'))};
   return {
    schema:'VEBL-Phase24-LoadDiagnostics-1.0',exportedAt:new Date().toISOString(),
    note:'このファイルは診断目的で端末内に生成されます。自動送信は行いません。',
@@ -9523,7 +9549,7 @@ boot();
    expectedMaster:{fileName:INFO.fileName,fileSize:INFO.fileSize,sha256:INFO.sha256,width:INFO.width,height:INFO.height,duration:INFO.duration,fps:INFO.fps},
    masterState:{verified:masterVerified,loadedBytes:masterBlob?.size??null,loadGate:window.VEBL?.engine?.master?.loadGate||window.__veblVideoLoadGate||null,statusText:$('veblMasterStatus')?.textContent||null},
    exportState:{selected:!!exportFile,file:exportFile?{fileName:exportFileName,fileSize:exportFile.size??null,fileType:String(exportFile.type||''),fileExtension:exportExtension,lastModified:Number.isFinite(exportFile.lastModified)?exportFile.lastModified:null}:null,loaded:!!exportMedia?.loaded,width:exportMedia?.width??null,height:exportMedia?.height??null,duration:exportMedia?.duration??null,readyState:exportMedia?.readyState??0,networkState:exportMedia?.networkState??0,currentSrc:!!exportMedia?.currentSrc,loadGate:window.__veblVideoLoadGate?.export||'idle',statusText:$('veblExportLoadStatus')?.textContent||null,lastEvent:log.lastByRole?.export||null},
-   mediaSnapshot,events,lastByRole,resourceTiming:masterResourceTiming()
+   mediaSnapshot,measurementReadiness,mediaElements,events,lastByRole,resourceTiming:masterResourceTiming()
   };
  }
  function exportLoadDiagnostics(){
