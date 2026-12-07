@@ -13200,13 +13200,31 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
    const rect=r=>({x:Math.round(r.x*100)/100,y:Math.round(r.y*100)/100,width:Math.round(r.width*100)/100,height:Math.round(r.height*100)/100,top:Math.round(r.top*100)/100,right:Math.round(r.right*100)/100,bottom:Math.round(r.bottom*100)/100,left:Math.round(r.left*100)/100});
    return{buttonRect:rect(buttonRect),inputRect:rect(inputRect),inputDisplay:style.display,inputVisibility:style.visibility,inputPosition:style.position,inputOpacity:style.opacity,anchorConnected:input.isConnected,rectsMatch:Math.abs(buttonRect.left-inputRect.left)<1&&Math.abs(buttonRect.top-inputRect.top)<1&&Math.abs(buttonRect.width-inputRect.width)<1&&Math.abs(buttonRect.height-inputRect.height)<1};
   };
-  picker.addEventListener('click',event=>{
-   event.preventDefault();if(picker.disabled)return;input.value='';
-   recordExportInputEvent('file-picker-open-requested',{picker:'veblSelectExportVideo',anchor:pickerAnchorSnapshot()});
-   recordExportInputEvent('file-picker-opened',{picker:'veblSelectExportVideo'});
-   try{if(typeof input.showPicker==='function'){input.showPicker();recordExportInputEvent('file-picker-showPicker-called',{anchor:pickerAnchorSnapshot()});return;}}catch(error){recordExportInputEvent('file-picker-showPicker-fallback',{errorName:error?.name||null,message:error?.message||String(error),anchor:pickerAnchorSnapshot()});}
-   input.click();recordExportInputEvent('file-picker-click-fallback-called',{anchor:pickerAnchorSnapshot()});
-  });
+  // The visible button itself owns the file-picker command. The input is only
+  // the browser-required file receiver; it is never the pointer/tap target.
+  picker.dataset.filePickerCommand='direct-button-onclick';
+  picker.onclick=event=>{
+   if(picker.disabled)return false;
+   input.value='';
+   const commandContext={picker:'veblSelectExportVideo',commandTarget:'button',handlerBinding:'HTMLButtonElement.onclick',eventTargetIsButton:event.target===picker,currentTargetIsButton:event.currentTarget===picker,isTrusted:!!event.isTrusted,anchor:pickerAnchorSnapshot()};
+   recordExportInputEvent('file-picker-command-on-button',commandContext);
+   try{
+    if(typeof input.showPicker==='function'){
+     input.showPicker();
+     recordExportInputEvent('file-picker-showPicker-called',{...commandContext,invokedSynchronouslyFromButton:true});
+     return false;
+    }
+   }catch(error){
+    recordExportInputEvent('file-picker-showPicker-fallback',{...commandContext,errorName:error?.name||null,message:error?.message||String(error)});
+   }
+   try{
+    input.click();
+    recordExportInputEvent('file-picker-click-fallback-called',{...commandContext,invokedSynchronouslyFromButton:true});
+   }catch(error){
+    recordExportInputEvent('file-picker-click-fallback-threw',{...commandContext,errorName:error?.name||'Error',message:error?.message||String(error)});
+   }
+   return false;
+  };
   input.addEventListener('cancel',()=>recordExportInputEvent('file-picker-cancelled',{phase:'selection-cancelled'}));
   input.addEventListener('change',async event=>{
    const file=event.currentTarget?.files?.[0]||event.target?.files?.[0]||null;
