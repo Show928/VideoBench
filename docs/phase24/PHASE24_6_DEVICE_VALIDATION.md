@@ -103,3 +103,29 @@ The export-specific timeline includes:
 The dedicated export JSON omits actual `src`, `currentSrc`, Blob URL, and load URL values; it records only whether those sources are present. It is generated on-device only after the user clicks the comparison diagnostics button. No file or diagnostic is automatically uploaded.
 
 The separate export diagnostics can be saved even when no comparison file has been selected or when loading fails. This is intentional: picker cancellation and no-file states are useful evidence too.
+
+
+## Comparison-video failure evidence and immediate-load diagnostic
+
+A comparison-only diagnostic exported at `2026-12-07T07:34:43.298Z` confirmed that the file picker and File handoff succeeded:
+
+- Selected file: `新しいプロジェクト.mp4`, 39,815,407 bytes, `video/mp4`.
+- Attempt 1 assigned an Object URL; attempt 2 assigned the File as Blob `srcObject`.
+- Both attempts remained at readyState 0 / networkState 0 and ended with `RESOURCE_NOT_SELECTED`.
+- The failure was reported before metadata, first-frame, or MediaError stages. The final `selection.selected: false` is expected because the failed loader clears the selected File; the earlier event rows preserve the selected-file metadata.
+- No conclusion about the file's actual codec can be drawn from `canPlayMp4: "maybe"`.
+
+The evidence is similar in broad terms to documented WebKit Blob-media loading irregularities, but it is not an exact match for WebKit bug 270772: that report describes missing later events after a Blob URL had progressed to `loadedmetadata`, while this diagnostic failed earlier, before source selection. Treat it as context rather than proof of the same defect.
+
+The next diagnostic patch makes the Object URL attempt call `video.load()` immediately after assigning the source on Apple WebKit, preserving the existing 300 ms empty-state retry. It also records the before/after state of each `load()` call and the computed style / bounding rectangle / viewport intersection of the media element. The Blob `srcObject` attempt keeps its existing deferred retry behavior. This is a targeted test, not yet a confirmed fix.
+
+## Next comparison-video test
+
+After the updated GitHub Pages build is available, select the same comparison file and save the comparison-only diagnostics again. Check for:
+
+- `media-load-call` with trigger `apple-webkit-object-url-immediate`
+- `media-load-call-returned` and any `media-load-call-threw`
+- `media-loadstart`, `metadata-ready`, and `first-frame-ready`
+- `mediaElement.rendered.intersectsViewport`, computed display/visibility/opacity, and the element rectangle
+
+If the immediate Object URL attempt still fails, retain the log and compare the next Blob `srcObject` attempt before changing the codec or rewriting the loader.
