@@ -12,6 +12,8 @@ Core loader and diagnostic changes have been implemented on `main`; this phase i
 - The comparison loader uses an object URL first and attempts Blob `srcObject` on its second attempt when the property is available.
 - Source-selection watchdogs now cover Apple mobile WebKit and other browsers; iOS retains its conditional 300 ms `video.load()` nudge.
 - Diagnostics retain original and effective MIME types, extension, size, modification time, normalization outcome, source mode, event timeline, and first-frame readiness.
+- Export-side events now explicitly record picker open/cancel, file selection, empty selection, load start, stale attempts, successful first-frame readiness, and failure code/stage. The diagnostic JSON also has an `exportState` section with selected-file metadata, loaded dimensions/duration, ready/network state, source selection status, load gate, UI status, and last export event.
+- The diagnostic event buffer retains up to 200 events so master-fetch and export-media events are less likely to evict each other.
 - Blob URLs are revoked when replaced or after a failed attempt.
 - The measurement readiness gate verifies that each decoded video corresponds to the currently selected File, in addition to the existing decoded-frame readiness checks.
 - All 89 inline JavaScript blocks passed syntax validation after the implementation.
