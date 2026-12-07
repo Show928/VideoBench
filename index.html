@@ -5588,7 +5588,7 @@ function v8BenchmarkRecordFromReport(report,fileName){
  const refName=String(ref.name||'');
  const refSize=Number.isFinite(ref.size)?ref.size:null;
  const refSha256=String(ref.sha256||'').toLowerCase()||null;
- const output=context.streams?.output||context.output||{};
+ const output=context.streams?.output||context.output||report.output||{};
  const normalizedOutput={codec:String(output.codec||''),codecProfile:String(output.codecProfile||''),pixelFormat:String(output.pixelFormat||''),width:Number.isFinite(output.width)?output.width:null,height:Number.isFinite(output.height)?output.height:null,fps:Number.isFinite(output.fps)?output.fps:null,bitrate:Number.isFinite(output.bitrate)?output.bitrate:null};
  const model=String(report.scoreModel||'');
  const id=[software,profile,createdAt,model,refName,String(refSize),String(refSha256||''),overall.toFixed(6)].join('|');
