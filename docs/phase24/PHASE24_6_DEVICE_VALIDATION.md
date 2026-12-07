@@ -61,3 +61,28 @@ Chrome on iOS is a separate application test, but it uses Apple's WebKit browser
 ## Current verification boundary
 
 The source code and diagnostics contract have been inspected and updated. This does not constitute a physical iPad/iPhone test, a desktop browser test, or proof that the GitHub Pages deployment has completed. Those results remain pending until exported diagnostics from the listed environments are reviewed.
+
+
+## Diagnostic evidence received before the HTTPS fallback
+
+A diagnostic exported at `2026-12-07T07:13:42.673Z` showed:
+
+- The master asset returned HTTP 200 with exactly 23,192,943 bytes.
+- SHA-256 matched the expected master digest.
+- Attempt 1 (`object-url`) and attempt 2 (`srcObject-blob`) both remained at readyState 0 / networkState 0, with no MediaError and no media `loadstart` event.
+- The selected export/comparison File was empty, so this run contains no evidence about the comparison-video loader.
+
+This isolates the failure to reference-video source selection after the verified fetch. It does not establish an unsupported codec.
+
+## Hash-verified HTTPS fallback added
+
+After the evidence above, the automatic reference-master path gained one additional, bounded attempt:
+
+1. The master is fetched and its byte count and SHA-256 are checked as before.
+2. The first two source attempts remain unchanged: object URL, then Blob `srcObject` on Apple mobile WebKit.
+3. Only when the fetch digest exactly matches the expected digest, and only when the browser is classified as Apple mobile WebKit, attempt 3 assigns the same-origin HTTPS response URL to the reference video element and calls `load()` immediately.
+4. The measurement input remains the already verified File. The existing metadata, first-frame, selected-file identity, and SHA-256 checks remain required before measurement.
+
+The new attempt is recorded as `sourceMode: "verified-http-url"` and `event: "verified-http-load-called"`. This is a targeted compatibility fallback, not yet a proven fix. The next real-device run must confirm whether it reaches `loadstart`, `loadedmetadata`, and `first-frame-ready`.
+
+Manual reference-file selection and the comparison/export loader do not receive this HTTPS fallback because they do not have a corresponding hash-verified same-origin asset URL.
