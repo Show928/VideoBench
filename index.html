@@ -9591,7 +9591,7 @@ boot();
    note:'比較動画の選択・読み込み専用ログです。端末内で生成し、自動送信しません。メディアURLは含めません。',
    environment:browserEnvironment(),
    selection:{selected:!!file,file:file?{fileName,fileSize:Number(file.size)||0,fileType:String(file.type||''),fileExtension,lastModified:Number.isFinite(file.lastModified)?file.lastModified:null}:null},
-   loadState:{loadGate:window.__veblVideoLoadGate?.export||'idle',loaded:!!media?.loaded,width:media?.width??null,height:media?.height??null,duration:media?.duration??null,readyState:media?.readyState??0,networkState:media?.networkState??0,hasCurrentSrc:!!media?.currentSrc,statusText:$('veblExportLoadStatus')?.textContent||null,lastEvent:log.lastEvent||null,latestReady,latestFailure},
+   loadState:{loadGate:window.__veblVideoLoadGate?.export||'idle',loaded:!!media?.loaded,width:media?.width??null,height:media?.height??null,duration:media?.duration??null,readyState:media?.readyState??0,networkState:media?.networkState??0,hasCurrentSrc:!!media?.currentSrc,statusText:$('veblExportLoadStatus')?.textContent||null,lastEvent:redactExportDiagnosticUrls(log.lastEvent||null),latestReady,latestFailure},
    mediaElement:mediaElementDiagnostics(document.getElementById('exportVideo')),
    measurementReadiness:gate?{bothLoadsReady:gate.bothLoadsReady===true,allowed:gate.allowed===true,reason:String(gate.reason||''),export:gate.mediaReadiness?.export||null}:null,
    events
