@@ -300,7 +300,7 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
 <section class="hidden" id="tab-compare">
 <div class="grid2">
 <div class="panel"><h2>01 / アプリ内蔵の基準動画</h2><div class="sub">アプリ内蔵の万能チェック動画を自動で基準に設定します。</div><div class="filebox"><b>アプリ内蔵の基準動画</b><input accept="video/*" aria-hidden="true" disabled="" id="sourceFile" tabindex="-1" type="file"/></div><div class="meta" id="sourceMeta"><div><b>ファイル</b><span>未選択</span></div><div><b>解像度</b><span>—</span></div><div><b>長さ</b><span>—</span></div><div><b>容量</b><span>—</span></div><div><b>平均ビットレート概算</b><span>—</span></div><div><b>フレームレート</b><span>メタデータ未解析</span></div></div></div>
-<div class="panel"><h2>書き出し動画</h2><div class="sub">万能チェック動画を対象ソフトから書き出した動画を選択します。</div><div class="filebox vebl-export-filebox"><b>書き出し動画</b><div class="vebl-export-picker-anchor"><button aria-controls="exportFile" aria-describedby="veblExportLoadStatus" class="primary vebl-export-picker" id="veblSelectExportVideo" type="button">動画ファイルを選択</button><input accept="video/*" aria-label="分析する書き出し動画を選択" id="exportFile" type="file" tabindex="-1"/></div><small aria-live="polite" id="veblExportLoadStatus" role="status">動画ファイルを選択してください。</small><button class="vebl-secondary" id="veblDownloadExportLoadDiagnostics" type="button">比較動画の診断ログを保存</button><small aria-live="polite" id="veblExportDiagnosticsStatus">選択・読み込みの履歴を端末内に保存します。自動送信はしません。</small></div><div class="meta" id="exportMeta"><div><b>ファイル</b><span>未選択</span></div><div><b>解像度</b><span>—</span></div><div><b>長さ</b><span>—</span></div><div><b>容量</b><span>—</span></div><div><b>平均ビットレート概算</b><span>—</span></div><div><b>フレームレート</b><span>メタデータ未解析</span></div></div></div>
+<div class="panel"><h2>書き出し動画</h2><div class="sub">万能チェック動画を対象ソフトから書き出した動画を選択します。</div><div class="filebox vebl-export-filebox"><b>書き出し動画</b><div class="vebl-export-picker-anchor"><button aria-controls="exportFile" aria-describedby="veblExportLoadStatus" class="primary vebl-export-picker" id="veblSelectExportVideo" type="button">動画ファイルを選択</button><input accept="video/*,.mp4,.mov,.m4v,.webm,.mkv,.mts,.m2ts" aria-label="分析する書き出し動画を選択" id="exportFile" type="file" tabindex="-1"/></div><small aria-live="polite" id="veblExportLoadStatus" role="status">動画ファイルを選択してください。</small><button class="vebl-secondary" id="veblDownloadExportLoadDiagnostics" type="button">比較動画の診断ログを保存</button><small aria-live="polite" id="veblExportDiagnosticsStatus">選択・読み込みの履歴を端末内に保存します。自動送信はしません。</small></div><div class="meta" id="exportMeta"><div><b>ファイル</b><span>未選択</span></div><div><b>解像度</b><span>—</span></div><div><b>長さ</b><span>—</span></div><div><b>容量</b><span>—</span></div><div><b>平均ビットレート概算</b><span>—</span></div><div><b>フレームレート</b><span>メタデータ未解析</span></div></div></div>
 </div>
 <div class="panel section"><h2>03 / 比較条件</h2><div class="controls">
 <div class="field"><label for="analysisMode">分析モード</label><select id="analysisMode"><option selected="" value="standard">標準16シーン（110秒）</option><option value="generic">一般動画（画素忠実度のみ）</option></select><small>標準マスターを使うとカテゴリ別採点を実行</small></div>
@@ -2209,8 +2209,21 @@ body.vebl-two-screen #veblScreen_measure .panel h3 {
 
 <style id="veblFirstPrinciplesPolish20261206">
 /* Final clarity pass: remove duplicate native pickers and align both upload cards. */
-body.vebl-two-screen #veblVideoInputPane #sourceFile,
-body.vebl-two-screen #veblVideoInputPane #exportFile{display:none!important;visibility:hidden!important}
+body.vebl-two-screen #veblVideoInputPane #sourceFile{display:none!important;visibility:hidden!important}
+/* Keep the export input rendered at the visible trigger's exact geometry.
+   The two-screen pane moves this control out of #tab-compare, so this rule
+   must target its final parent rather than the original legacy section. */
+body.vebl-two-screen #veblVideoInputPane .vebl-export-picker-anchor{
+  position:relative!important;display:block!important;width:100%!important;
+  min-width:0!important;margin:0!important;padding:0!important;isolation:isolate;
+}
+body.vebl-two-screen #veblVideoInputPane .vebl-export-picker-anchor #exportFile{
+  display:block!important;visibility:visible!important;position:absolute!important;
+  inset:0!important;width:100%!important;height:100%!important;
+  min-width:100%!important;max-width:100%!important;margin:0!important;
+  padding:0!important;border:0!important;opacity:0!important;
+  pointer-events:none!important;z-index:2!important;box-sizing:border-box!important;
+}
 /* Progress and result: one clear signal, then compact metrics. */
 body.vebl-two-screen #veblProgressScreen #veblProgressStatusCopy,
 body.vebl-two-screen #veblProgressScreen #analysisStatus,
@@ -12904,7 +12917,7 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
    grid.id='veblVideoPairGrid';
    const cards=[...grid.children];
    if(cards[0]){const h=cards[0].querySelector('h2');if(h)h.textContent='基準動画';const s=cards[0].querySelector(':scope > .sub');if(s)s.remove();const b=cards[0].querySelector('.filebox>b');if(b)b.textContent='VEBLチェック動画';$('veblSelectUniversalMaster')?.setAttribute('aria-label','基準動画を読み込む');if($('veblSelectUniversalMaster'))$('veblSelectUniversalMaster').textContent='基準動画を読み込む';const meta=$('sourceMeta');if(meta)meta.style.display='none';const oldStatus=$('veblMasterStatus');if(oldStatus)oldStatus.style.display='none';const oldHelp=cards[0].querySelector('.vebl-reference-help');if(oldHelp)oldHelp.style.display='none';if(! $('veblSourceLoadBadge')){const badge=document.createElement('div');badge.id='veblSourceLoadBadge';badge.className='vebl-load-state';badge.innerHTML='<div class="vebl-load-state-head"><span data-load-message>未読み込み</span><b data-load-percent>—</b></div><div class="vebl-load-state-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i data-load-bar></i></div><small data-load-file></small>';$('veblSelectUniversalMaster')?.insertAdjacentElement('afterend',badge);}if(!$('veblMasterFallbackHelp')){const help=document.createElement('div');help.id='veblMasterFallbackHelp';help.className='vebl-master-fallback-help';help.hidden=true;help.setAttribute('role','status');help.setAttribute('aria-live','polite');help.innerHTML='<strong>基準動画を自動取得できませんでした。</strong><span>「基準動画を読み込む」から、PCに保存した <code>VEBL_Universal_Test_Master_1080p30_SDR_v2.mp4</code> を選択してください。</span>';$('veblSourceLoadBadge')?.insertAdjacentElement('afterend',help);}}
-   if(cards[1]){const h=cards[1].querySelector('h2');if(h)h.textContent='比較動画';const s=cards[1].querySelector(':scope > .sub');if(s)s.remove();const b=cards[1].querySelector('.filebox>b');if(b)b.textContent='書き出し動画';if($('veblSelectExportVideo'))$('veblSelectExportVideo').textContent='比較動画を読み込む';const meta=$('exportMeta');if(meta)meta.style.display='none';const oldStatus=$('veblExportLoadStatus');if(oldStatus)oldStatus.style.display='none';if(!$('veblExportLoadBadge')){const badge=document.createElement('div');badge.id='veblExportLoadBadge';badge.className='vebl-load-state';badge.innerHTML='<div class="vebl-load-state-head"><span data-load-message>未読み込み</span><b data-load-percent>—</b></div><div class="vebl-load-state-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i data-load-bar></i></div><small data-load-file></small>';$('veblSelectExportVideo')?.insertAdjacentElement('afterend',badge);}}
+   if(cards[1]){const h=cards[1].querySelector('h2');if(h)h.textContent='比較動画';const s=cards[1].querySelector(':scope > .sub');if(s)s.remove();const b=cards[1].querySelector('.filebox>b');if(b)b.textContent='書き出し動画';if($('veblSelectExportVideo'))$('veblSelectExportVideo').textContent='比較動画を読み込む';const meta=$('exportMeta');if(meta)meta.style.display='none';const oldStatus=$('veblExportLoadStatus');if(oldStatus)oldStatus.style.display='none';if(!$('veblExportLoadBadge')){const badge=document.createElement('div');badge.id='veblExportLoadBadge';badge.className='vebl-load-state';badge.innerHTML='<div class="vebl-load-state-head"><span data-load-message>未読み込み</span><b data-load-percent>—</b></div><div class="vebl-load-state-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i data-load-bar></i></div><small data-load-file></small>';const picker=$('veblSelectExportVideo');const pickerAnchor=picker?.closest('.vebl-export-picker-anchor')||picker;pickerAnchor?.insertAdjacentElement('afterend',badge);}}
    pane.append(grid);
   }
   if(launch){const title=launch.querySelector('.vebl-analysis-launch-head h3');if(title)title.textContent='分析を開始';const p=launch.querySelector('.vebl-analysis-launch-head p');if(p)p.textContent='';const state=launch.querySelector('.vebl-analysis-launch-state');if(state)state.style.display='none';if($('analyzeBtn'))$('analyzeBtn').textContent='分析開始';pane.append(launch);}
@@ -13152,6 +13165,15 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
    input.value='';if(!file){recordExportInputEvent('file-input-change-empty',{phase:'no-file-selected'});return;}
    const fileName=String(file.name||''),fileExtension=(fileName.match(/\.([^.]+)$/)?.[1]||'').toLowerCase();
    recordExportInputEvent('file-input-selected',{fileName,fileSize:Number(file.size)||0,fileType:String(file.type||''),fileExtension,lastModified:Number.isFinite(file.lastModified)?file.lastModified:null});
+   const isVideoFile=String(file.type||'').toLowerCase().startsWith('video/')||new Set(['mp4','m4v','mov','webm','ogv','ogg','avi','mkv','mts','m2ts','3gp','3g2','ts','mpeg','mpg']).has(fileExtension);
+   if(!isVideoFile){
+    const message='動画ファイルではありません。MP4 / MOV などの動画を選択してください。';
+    recordExportInputEvent('file-selection-rejected',{fileName,fileSize:Number(file.size)||0,fileType:String(file.type||''),fileExtension,reason:'unsupported-media-type',message});
+    renderLoadStatus({role:'export',phase:'error',fileName:file.name,error:message});
+    const badge=$('veblExportLoadBadge');
+    if(badge){const label=badge.querySelector('[data-load-message]'),percent=badge.querySelector('[data-load-percent]'),fileLabel=badge.querySelector('[data-load-file]');if(label)label.textContent=message;if(percent)percent.textContent='対象外';if(fileLabel)fileLabel.textContent=fileName;}
+    return;
+   }
    recordExportInputEvent('file-input-load-start',{fileName,fileSize:Number(file.size)||0,fileType:String(file.type||''),fileExtension,lastModified:Number.isFinite(file.lastModified)?file.lastModified:null});
    renderLoadStatus({role:'export',phase:'loading',fileName:file.name,message:'読み込みを開始しています'});
    try{await api.inputs.loadExport(file);}catch(error){recordExportInputEvent('file-input-load-error',{fileName,fileSize:Number(file.size)||0,errorName:error?.name||'Error',code:error?.code||'UNKNOWN',stage:error?.stage||'unknown',message:error?.message||String(error),diagnostics:error?.diagnostics||null});renderLoadStatus({role:'export',phase:'error',fileName:file.name,error:error?.message||String(error)});}
