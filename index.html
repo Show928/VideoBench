@@ -250,7 +250,7 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
 <section class="hidden" id="tab-compare">
 <div class="grid2">
 <div class="panel"><h2>01 / アプリ内蔵の基準動画</h2><div class="sub">アプリ内蔵の万能チェック動画を自動で基準に設定します。</div><div class="filebox"><b>アプリ内蔵の基準動画</b><input accept="video/*" aria-hidden="true" disabled="" id="sourceFile" tabindex="-1" type="file"/></div><div class="meta" id="sourceMeta"><div><b>ファイル</b><span>未選択</span></div><div><b>解像度</b><span>—</span></div><div><b>長さ</b><span>—</span></div><div><b>容量</b><span>—</span></div><div><b>平均ビットレート概算</b><span>—</span></div><div><b>フレームレート</b><span>メタデータ未解析</span></div></div></div>
-<div class="panel"><h2>書き出し動画</h2><div class="sub">万能チェック動画を対象ソフトから書き出した動画を選択します。</div><div class="filebox vebl-export-filebox"><b>書き出し動画</b><button aria-controls="exportFile" aria-describedby="veblExportLoadStatus" class="primary vebl-export-picker" id="veblSelectExportVideo" type="button">動画ファイルを選択</button><input accept="video/*" aria-label="分析する書き出し動画を選択" hidden="" id="exportFile" type="file"/><small aria-live="polite" id="veblExportLoadStatus" role="status">動画ファイルを選択してください。</small></div><div class="meta" id="exportMeta"><div><b>ファイル</b><span>未選択</span></div><div><b>解像度</b><span>—</span></div><div><b>長さ</b><span>—</span></div><div><b>容量</b><span>—</span></div><div><b>平均ビットレート概算</b><span>—</span></div><div><b>フレームレート</b><span>メタデータ未解析</span></div></div></div>
+<div class="panel"><h2>書き出し動画</h2><div class="sub">万能チェック動画を対象ソフトから書き出した動画を選択します。</div><div class="filebox vebl-export-filebox"><b>書き出し動画</b><button aria-controls="exportFile" aria-describedby="veblExportLoadStatus" class="primary vebl-export-picker" id="veblSelectExportVideo" type="button">動画ファイルを選択</button><input accept="video/*" aria-label="分析する書き出し動画を選択" hidden="" id="exportFile" type="file"/><small aria-live="polite" id="veblExportLoadStatus" role="status">動画ファイルを選択してください。</small><button class="vebl-secondary" id="veblDownloadExportLoadDiagnostics" type="button">比較動画の診断ログを保存</button><small aria-live="polite" id="veblExportDiagnosticsStatus">選択・読み込みの履歴を端末内に保存します。自動送信はしません。</small></div><div class="meta" id="exportMeta"><div><b>ファイル</b><span>未選択</span></div><div><b>解像度</b><span>—</span></div><div><b>長さ</b><span>—</span></div><div><b>容量</b><span>—</span></div><div><b>平均ビットレート概算</b><span>—</span></div><div><b>フレームレート</b><span>メタデータ未解析</span></div></div></div>
 </div>
 <div class="panel section"><h2>03 / 比較条件</h2><div class="controls">
 <div class="field"><label for="analysisMode">分析モード</label><select id="analysisMode"><option selected="" value="standard">標準16シーン（110秒）</option><option value="generic">一般動画（画素忠実度のみ）</option></select><small>標準マスターを使うとカテゴリ別採点を実行</small></div>
@@ -4040,14 +4040,16 @@ window.__veblLoadReferenceFile=async function(file,options={}){
 const v68VideoLoadGeneration={source:0,export:0},v68PendingVideoLoad={source:null,export:null};
  const V82_VIDEO_LOAD_LIMITS={selectionMs:8000,metadataMs:30000,firstFrameMs:20000,totalMs:60000,maxAttempts:2};
  const v82LoadDiagnostics={schema:'VEBL-V82-VideoLoadDiagnostics-1.0',events:[],lastByRole:{}};
+ const v82ExportLoadDiagnostics={schema:'VEBL-EXPORT-VIDEO-LOAD-DIAGNOSTICS-1.0',events:[],lastEvent:null};
  window.__VEBL_V82_LOAD_DIAGNOSTICS=v82LoadDiagnostics;
+ window.__VEBL_EXPORT_VIDEO_DIAGNOSTICS=v82ExportLoadDiagnostics;
  window.__veblVideoLoadGate={source:'idle',export:'idle'};
  window.__veblNotifyVideoLoad=(which,detail={})=>{
   if(!['source','export'].includes(which))return;
   const phase=detail.phase||'loading';window.__veblVideoLoadGate[which]=phase;
   window.dispatchEvent(new CustomEvent('vebl:video-load-progress',{detail:{which,...detail,at:Date.now()}}));
  };
- function v82RecordLoadEvent(entry){const row={at:new Date().toISOString(),...entry};v82LoadDiagnostics.events.push(row);if(v82LoadDiagnostics.events.length>200)v82LoadDiagnostics.events.shift();if(entry.role)v82LoadDiagnostics.lastByRole[entry.role]=row;return row;}
+ function v82RecordLoadEvent(entry){const row={at:new Date().toISOString(),...entry};v82LoadDiagnostics.events.push(row);if(v82LoadDiagnostics.events.length>200)v82LoadDiagnostics.events.shift();if(entry.role)v82LoadDiagnostics.lastByRole[entry.role]=row;if(entry.role==='export'){v82ExportLoadDiagnostics.events.push(row);if(v82ExportLoadDiagnostics.events.length>500)v82ExportLoadDiagnostics.events.shift();v82ExportLoadDiagnostics.lastEvent=row;}return row;}
  window.__veblRecordVideoLoadEvent=v82RecordLoadEvent;
  v82RecordLoadEvent({role:'export',event:'export-diagnostics-ready',selected:false,phase:'awaiting-file-selection',loadGate:'idle'});
  function v82PrepareLoadFile(which,file){
@@ -9560,6 +9562,48 @@ boot();
    mediaSnapshot,measurementReadiness,mediaElements,events,lastByRole,resourceTiming:masterResourceTiming()
   };
  }
+ function redactExportDiagnosticUrls(value){
+  if(Array.isArray(value))return value.map(redactExportDiagnosticUrls);
+  if(!value||typeof value!=='object')return value;
+  const output={};
+  for(const [key,item] of Object.entries(value)){
+   if(key==='srcAttribute'){output.hasSrcAttribute=!!item;continue;}
+   if(key==='currentSrc'){output.hasCurrentSrc=!!item;continue;}
+   if(key==='loadUrl'||key==='src'){output[ key==='loadUrl'?'hasLoadUrl':'hasSrc']=!!item;continue;}
+   output[key]=redactExportDiagnosticUrls(item);
+  }
+  return output;
+ }
+ function exportComparisonLoadDiagnostics(){
+  window.__veblRecordVideoLoadEvent?.({role:'export',event:'comparison-diagnostics-exported'});
+  const log=window.__VEBL_EXPORT_VIDEO_DIAGNOSTICS||{events:[],lastEvent:null};
+  const files=window.VEBL?.engine?.inputs?.files?.()||window.__veblGetMeasurementFiles?.()||{};
+  const file=files.export||null;
+  const media=window.__veblGetMediaSnapshot?.()?.export||null;
+  const fileName=String(file?.name||''),fileExtension=(fileName.match(/\\.([^.]+)$/)?.[1]||'').toLowerCase();
+  const gate=window.__veblGetMeasureGateState?.()||null;
+  const events=(Array.isArray(log.events)?log.events:[]).slice(-500).map(redactExportDiagnosticUrls);
+  const latestReady=[...events].reverse().find(row=>row.event==='file-selection-ready')||null;
+  const latestFailure=[...events].reverse().find(row=>['file-selection-failed','file-input-load-error','load-failed'].includes(row.event))||null;
+  const payload={
+   schema:'VEBL-Phase24-Export-Load-Diagnostics-1.0',
+   exportedAt:new Date().toISOString(),
+   note:'比較動画の選択・読み込み専用ログです。端末内で生成し、自動送信しません。メディアURLは含めません。',
+   environment:browserEnvironment(),
+   selection:{selected:!!file,file:file?{fileName,fileSize:Number(file.size)||0,fileType:String(file.type||''),fileExtension,lastModified:Number.isFinite(file.lastModified)?file.lastModified:null}:null},
+   loadState:{loadGate:window.__veblVideoLoadGate?.export||'idle',loaded:!!media?.loaded,width:media?.width??null,height:media?.height??null,duration:media?.duration??null,readyState:media?.readyState??0,networkState:media?.networkState??0,hasCurrentSrc:!!media?.currentSrc,statusText:$('veblExportLoadStatus')?.textContent||null,lastEvent:log.lastEvent||null,latestReady,latestFailure},
+   mediaElement:mediaElementDiagnostics(document.getElementById('exportVideo')),
+   measurementReadiness:gate?{bothLoadsReady:gate.bothLoadsReady===true,allowed:gate.allowed===true,reason:String(gate.reason||''),export:gate.mediaReadiness?.export||null}:null,
+   events
+  };
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),anchor=document.createElement('a');
+  anchor.href=url;anchor.download='VEBL_Comparison_Load_Diagnostics_'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';
+  document.body.appendChild(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  const status=$('veblExportDiagnosticsStatus');if(status)status.textContent='比較動画の診断ログを保存しました。必要な場合のみ共有してください。';
+  return payload;
+ }
+ window.__VEBL_EXPORT_COMPARISON_LOAD_DIAGNOSTICS=exportComparisonLoadDiagnostics;
  function exportLoadDiagnostics(){
   recordMasterLoad({event:'diagnostics-exported'});
   const payload=collectLoadDiagnostics(),blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
@@ -13019,9 +13063,11 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
   const referenceInput=$('sourceFile');if(referenceInput){referenceInput.disabled=true;referenceInput.tabIndex=-1;}
   if(!api||!input||!picker){console.error('VEBL media input UI: required controls not found');return;}
   installed=true;
+  const exportDiagnosticsButton=$('veblDownloadExportLoadDiagnostics');
+  if(exportDiagnosticsButton)exportDiagnosticsButton.addEventListener('click',()=>{try{window.__VEBL_EXPORT_COMPARISON_LOAD_DIAGNOSTICS?.();}catch(error){const status=$('veblExportDiagnosticsStatus');if(status)status.textContent=`診断ログの保存に失敗しました：${error?.message||String(error)}`;}});
   const recordExportInputEvent=(eventName,detail={})=>window.__veblRecordVideoLoadEvent?.({role:'export',event:eventName,...detail});
   picker.addEventListener('click',event=>{
-   event.preventDefault();if(picker.disabled)return;input.value='';recordExportInputEvent('file-picker-opened',{picker:'veblSelectExportVideo'});
+   event.preventDefault();if(picker.disabled)return;input.value='';recordExportInputEvent('file-picker-open-requested',{picker:'veblSelectExportVideo'});recordExportInputEvent('file-picker-opened',{picker:'veblSelectExportVideo'});
    try{if(typeof input.showPicker==='function'){input.showPicker();return;}}catch(error){recordExportInputEvent('file-picker-showPicker-fallback',{errorName:error?.name||null,message:error?.message||String(error)});}
    input.click();
   });
@@ -13031,6 +13077,7 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
    input.value='';if(!file){recordExportInputEvent('file-input-change-empty',{phase:'no-file-selected'});return;}
    const fileName=String(file.name||''),fileExtension=(fileName.match(/\.([^.]+)$/)?.[1]||'').toLowerCase();
    recordExportInputEvent('file-input-selected',{fileName,fileSize:Number(file.size)||0,fileType:String(file.type||''),fileExtension,lastModified:Number.isFinite(file.lastModified)?file.lastModified:null});
+   recordExportInputEvent('file-input-load-start',{fileName,fileSize:Number(file.size)||0,fileType:String(file.type||''),fileExtension,lastModified:Number.isFinite(file.lastModified)?file.lastModified:null});
    renderLoadStatus({role:'export',phase:'loading',fileName:file.name,message:'読み込みを開始しています'});
    try{await api.inputs.loadExport(file);}catch(error){recordExportInputEvent('file-input-load-error',{fileName,fileSize:Number(file.size)||0,errorName:error?.name||'Error',code:error?.code||'UNKNOWN',stage:error?.stage||'unknown',message:error?.message||String(error),diagnostics:error?.diagnostics||null});renderLoadStatus({role:'export',phase:'error',fileName:file.name,error:error?.message||String(error)});}
   });
@@ -13040,6 +13087,7 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
   });
   api.events.onVideoLoadProgress(renderLoadStatus);
   window.addEventListener('vebl:inputs-reset',()=>{
+   recordExportInputEvent('export-inputs-reset');
    const referenceInput=$('sourceFile');if(referenceInput)referenceInput.value='';input.value='';
    renderMeta('reference',null);renderMeta('export',null);if($('veblExportLoadStatus'))$('veblExportLoadStatus').textContent='未選択';
   });
