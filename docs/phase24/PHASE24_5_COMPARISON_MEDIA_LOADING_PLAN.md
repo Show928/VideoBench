@@ -4,7 +4,19 @@
 
 Improve the reliability and diagnostic accuracy of loading the comparison / evaluation video (the `export` media role), while keeping reference-master loading and the measurement gate independent and fail-closed.
 
-This phase is a plan only. Do not change measurement formulas, scoring, sample counts, scene definitions, or automatically transmit local media or diagnostics.
+Core loader and diagnostic changes have been implemented on `main`; this phase is not yet declared complete because the iOS / desktop test matrix still requires real-device validation. Do not change measurement formulas, scoring, sample counts, scene definitions, or automatically transmit local media or diagnostics.
+
+## Current implementation status (2026-12-07)
+
+- Comparison MP4 files with an `.mp4` extension and an empty or generic MIME type are wrapped in a new `File` with `video/mp4` metadata. The byte content is unchanged, and the original selected File remains the measurement input.
+- The comparison loader uses an object URL first and attempts Blob `srcObject` on its second attempt when the property is available.
+- Source-selection watchdogs now cover Apple mobile WebKit and other browsers; iOS retains its conditional 300 ms `video.load()` nudge.
+- Diagnostics retain original and effective MIME types, extension, size, modification time, normalization outcome, source mode, event timeline, and first-frame readiness.
+- Blob URLs are revoked when replaced or after a failed attempt.
+- The measurement readiness gate verifies that each decoded video corresponds to the currently selected File, in addition to the existing decoded-frame readiness checks.
+- All 89 inline JavaScript blocks passed syntax validation after the implementation.
+
+Physical-device validation and deployment verification remain outstanding. Do not infer actual codec compatibility from the MIME label or `canPlayType()` alone.
 
 ## Current evidence
 
