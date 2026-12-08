@@ -8535,7 +8535,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
    timer=setTimeout(()=>{clean();reject(new Error(`Seek timed out at ${target.toFixed(6)}s.`));},timeout);
    try{video.currentTime=target;}catch(error){clean();reject(error);}
   });
-  const waitPresented=async(handle,targetTime,{signal,strictTimestamp=false,fps=30,toleranceFrames=.15,toleranceSeconds=null,timeout=captureTimeoutMs}={})=>{
+  const waitPresented=async(handle,targetTime,{signal,strictTimestamp=false,allowUnverifiedFallback=false,fps=30,toleranceFrames=.15,toleranceSeconds=null,timeout=captureTimeoutMs,presentationTimeout=timeout}={})=>{
    const v=handle.video;assertActive(signal);
    const duration=Number(v.duration),target=Number(targetTime);
    if(!Number.isFinite(target)||target<0||!Number.isFinite(duration)||target>duration-.001)throw new RangeError(`${handle.role}: requested time ${target} is outside media duration ${duration}.`);
@@ -8565,15 +8565,19 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
      if(callbackCount<maxCallbacks)requestNext();else if(strictTimestamp)finish(new Error(`${handle.role}: presented frame did not match the expected ${fps}fps frame within ${toleranceFrames} frame.`));
     };
     signal?.addEventListener?.('abort',onAbort,{once:true});
-    timer=setTimeout(()=>finish(new Error(`${handle.role}: presented-frame callback timed out at ${target.toFixed(6)}s.`)),timeout);
+    timer=setTimeout(()=>{
+     if(allowUnverifiedFallback){const mediaTime=Number(v.currentTime);finish(null,{meta:{mediaTime},check:{ok:false,reason:'presentation-callback-timeout',requestedTime:target,mediaTime,targetDeltaMs:Number.isFinite(mediaTime)?(mediaTime-target)*1000:null}});return;}
+     finish(Object.assign(new Error(`${handle.role}: presented-frame callback timed out at ${target.toFixed(6)}s.`),{code:'PRESENTED_FRAME_TIMEOUT',role:handle.role,targetTime:target}));
+    },presentationTimeout);
     requestNext();
    });
    // Start presentation monitoring before assigning the requested seek target.
    const seekPromise=seekTo(v,target,signal,timeout);
    const [matched]=await Promise.all([framePromise,seekPromise]);
+   if(matched.check?.reason==='presentation-callback-timeout'){const mediaTime=Number(v.currentTime);if(v.readyState<2||!(v.videoWidth>0&&v.videoHeight>0)||!Number.isFinite(mediaTime)||Math.abs(mediaTime-target)>.002)throw new Error(`${handle.role}: presented-frame callback timed out and no decoded frame is available at ${target.toFixed(6)}s.`);}
    return matched;
   };
-  const capture=async(handle,time,{width,height,signal,strictTimestamp=false,fps=30,toleranceFrames=.15}={})=>{
+  const capture=async(handle,time,{width,height,signal,strictTimestamp=false,allowUnverifiedFallback=false,presentationTimeout=captureTimeoutMs,fps=30,toleranceFrames=.15}={})=>{
    if(!handle||handle.closed)throw new Error('Media handle is closed.');assertActive(signal);
    const v=handle.video;v.pause();
    if(typeof v.requestVideoFrameCallback!=='function'){
@@ -8584,11 +8588,11 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
     return{...drawContain(handle,width,height),audit:{status:'unverified',method:'seek-plus-settle-delay',requestedTime:Number(time),currentTime:Number(v.currentTime)}};
    }
    let match;
-   try{match=await waitPresented(handle,Number(time),{signal,strictTimestamp,fps,toleranceFrames});}
+   try{match=await waitPresented(handle,Number(time),{signal,strictTimestamp,allowUnverifiedFallback,presentationTimeout,fps,toleranceFrames});}
    catch(error){if(error?.name==='AbortError')throw error;throw error;}
    const result=drawContain(handle,width,height);
    const check=match.check||{};
-   const audit={status:strictTimestamp?'verified':'unverified',method:'requestVideoFrameCallback.mediaTime',timestampModel:strictTimestamp?'zero-origin-cfr-frame-start-pts':'presented-frame-near-seek',fps:strictTimestamp?fps:null,requestedTime:Number(time),expectedFrameIndex:check.expectedFrameIndex??null,expectedMediaTime:check.expectedMediaTime??null,mediaTime:Number(match.meta?.mediaTime),deltaMs:check.deltaMs??null,targetDeltaMs:check.targetDeltaMs??null,toleranceFrames:strictTimestamp?toleranceFrames:null,presentedFrames:Number.isFinite(match.meta?.presentedFrames)?match.meta.presentedFrames:null,presentationTime:Number.isFinite(match.meta?.presentationTime)?match.meta.presentationTime:null,expectedDisplayTime:Number.isFinite(match.meta?.expectedDisplayTime)?match.meta.expectedDisplayTime:null,processingDuration:Number.isFinite(match.meta?.processingDuration)?match.meta.processingDuration:null,callbackCount:undefined};
+   const usedSeekedFallback=check.reason==='presentation-callback-timeout';const audit={status:strictTimestamp&&!usedSeekedFallback?'verified':'unverified',method:usedSeekedFallback?'seeked-current-frame-canvas-fallback':'requestVideoFrameCallback.mediaTime',timestampModel:usedSeekedFallback?'seeked-htmlmedia-currentTime-unverified':strictTimestamp?'zero-origin-cfr-frame-start-pts':'presented-frame-near-seek',verificationReason:usedSeekedFallback?'requestVideoFrameCallback did not fire; decoded seeked frame was captured without presentation-timestamp verification.':null,fps:strictTimestamp&&!usedSeekedFallback?fps:null,requestedTime:Number(time),expectedFrameIndex:usedSeekedFallback?null:check.expectedFrameIndex??null,expectedMediaTime:usedSeekedFallback?null:check.expectedMediaTime??null,mediaTime:Number(match.meta?.mediaTime),deltaMs:usedSeekedFallback?null:check.deltaMs??null,targetDeltaMs:check.targetDeltaMs??null,toleranceFrames:strictTimestamp&&!usedSeekedFallback?toleranceFrames:null,presentedFrames:Number.isFinite(match.meta?.presentedFrames)?match.meta.presentedFrames:null,presentationTime:Number.isFinite(match.meta?.presentationTime)?match.meta.presentationTime:null,expectedDisplayTime:Number.isFinite(match.meta?.expectedDisplayTime)?match.meta.expectedDisplayTime:null,processingDuration:Number.isFinite(match.meta?.processingDuration)?match.meta.processingDuration:null,callbackCount:undefined};
    return{...result,audit};
   };
   const signatureFromVideo=(handle)=>{
@@ -14736,7 +14740,7 @@ function install(){
    ref=await session.media.attach(referenceVideo,{role:'preview-reference',file:last.request.files.reference});
    out=await session.media.attach(exportVideo,{role:'preview-export',file:last.request.files.export});
    const strict=last.request.workflow.mode==='easy'||last.request.workflow.scope==='custom'||(last.request.settings.analysisMode==='standard'&&last.request.masterVerification?.status==='verified');
-   const [a,b]=await Promise.all([session.media.capture(ref,row.t,{width:dim.width,height:dim.height,signal:null,sample,fps:last.result.sampling.fps,strictTimestamp:strict}),session.media.capture(out,row.te,{width:dim.width,height:dim.height,signal:null,sample,fps:last.result.sampling.fps,strictTimestamp:strict})]);
+   const [a,b]=await Promise.all([session.media.capture(ref,row.t,{width:dim.width,height:dim.height,signal:null,sample,fps:last.result.sampling.fps,strictTimestamp:strict,allowUnverifiedFallback:true,presentationTimeout:1500}),session.media.capture(out,row.te,{width:dim.width,height:dim.height,signal:null,sample,fps:last.result.sampling.fps,strictTimestamp:strict,allowUnverifiedFallback:true,presentationTimeout:1500})]);
    return{sourceFrame:toImageData(a,dim.width,dim.height),exportFrame:toImageData(b,dim.width,dim.height),width:dim.width,height:dim.height,metrics:{...row,referenceTime:row.t,exportTime:row.te}};
   }finally{if(out)await session.media.close(out);if(ref)await session.media.close(ref);await session.dispose();}
  }
