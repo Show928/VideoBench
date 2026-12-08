@@ -192,6 +192,36 @@ test('sampling-plan and output mismatches are excluded from same-condition compa
   assert.equal(sandbox.v8SameBenchmarkContext(current, wrongCodec), false);
 });
 
+test('compatible reports have no exclusion reasons', () => {
+  const report = makeReport();
+  const record = sandbox.v8ParseBenchmarkFile(report, 'same.json')[0];
+  assert.deepEqual(sandbox.v8BenchmarkMismatchReasons(sandbox.v8BenchmarkContextFromReport(report), record), []);
+});
+
+test('sample-count differences are reported explicitly', () => {
+  const report = makeReport();
+  const record = sandbox.v8ParseBenchmarkFile(report, 'different-count.json')[0];
+  record.conditions = { ...record.conditions, sampleCount: 32 };
+  const reasons = sandbox.v8BenchmarkMismatchReasons(sandbox.v8BenchmarkContextFromReport(report), record);
+  assert.ok(reasons.includes('総サンプル数不一致'));
+});
+
+test('codec differences are reported explicitly', () => {
+  const report = makeReport();
+  const record = sandbox.v8ParseBenchmarkFile(report, 'different-codec.json')[0];
+  record.output = { ...record.output, codec: 'hevc' };
+  const reasons = sandbox.v8BenchmarkMismatchReasons(sandbox.v8BenchmarkContextFromReport(report), record);
+  assert.ok(reasons.includes('codec不一致'));
+});
+
+test('missing measurement conditions are reported explicitly', () => {
+  const report = makeReport();
+  const record = sandbox.v8ParseBenchmarkFile(report, 'missing-conditions.json')[0];
+  record.conditions = null;
+  const reasons = sandbox.v8BenchmarkMismatchReasons(sandbox.v8BenchmarkContextFromReport(report), record);
+  assert.ok(reasons.includes('分析条件情報不足'));
+});
+
 test('relative comparison returns no records when no comparison dataset is registered', () => {
   sandbox.v8State.benchmarks = [];
   assert.equal(sandbox.v8RelativeBenchmarkRecords(makeReport()).length, 0);
