@@ -8970,7 +8970,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
    },timeout);
    try{video.currentTime=target;}catch(error){clean();reject(error);}
   });
-  const waitPresented=async(handle,targetTime,{signal,strictTimestamp=false,allowUnverifiedFallback=false,fps=30,toleranceFrames=.15,toleranceSeconds=null,timeout=seekTimeoutMs,presentationTimeout=captureTimeoutMs}={})=>{
+  const waitPresented=async(handle,targetTime,{signal,strictTimestamp=false,allowUnverifiedFallback=false,fps=30,toleranceFrames=.15,toleranceSeconds=null,timeout=seekTimeoutMs,presentationTimeout=Math.max(captureTimeoutMs,seekTimeoutMs)}={})=>{
    const v=handle.video;assertActive(signal);
    const duration=Number(v.duration),target=Number(targetTime);
    if(!Number.isFinite(target)||target<0||!Number.isFinite(duration)||target>duration-.001)throw new RangeError(`${handle.role}: requested time ${target} is outside media duration ${duration}.`);
@@ -9012,7 +9012,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
    if(matched.check?.reason==='presentation-callback-timeout'){const mediaTime=Number(v.currentTime);if(v.readyState<2||!(v.videoWidth>0&&v.videoHeight>0)||!Number.isFinite(mediaTime)||Math.abs(mediaTime-target)>.002)throw new Error(`${handle.role}: presented-frame callback timed out and no decoded frame is available at ${target.toFixed(6)}s.`);}
    return matched;
   };
-  const capture=async(handle,time,{width,height,signal,strictTimestamp=false,allowUnverifiedFallback=false,presentationTimeout=captureTimeoutMs,fps=30,toleranceFrames=.15}={})=>{
+  const capture=async(handle,time,{width,height,signal,strictTimestamp=false,allowUnverifiedFallback=false,presentationTimeout=Math.max(captureTimeoutMs,seekTimeoutMs),fps=30,toleranceFrames=.15}={})=>{
    if(!handle||handle.closed)throw new Error('Media handle is closed.');assertActive(signal);
    const v=handle.video;v.pause();
    if(typeof v.requestVideoFrameCallback!=='function'){
@@ -13698,6 +13698,8 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
  function showProgress(){
   clearTimeout(returnTimer);processing=true;
   $('veblProgressFailure')?.classList.add('hidden');$('veblProgressCard')?.classList.remove('hidden');
+  const kicker=$('veblProgressKicker');if(kicker)kicker.textContent='ANALYSIS IN PROGRESS';
+  const title=$('veblProgressTitle');if(title)title.textContent='動画を分析しています';
   $('veblResultScreen')?.classList.add('hidden');$('veblResultScreen')?.setAttribute('aria-hidden','true');
   const screen=$('veblProgressScreen');if(screen){screen.classList.remove('hidden');screen.setAttribute('aria-hidden','false');}
   const cancel=$('cancelBtn');if(cancel){cancel.disabled=false;cancel.focus({preventScroll:true});}
@@ -13716,6 +13718,8 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
   processing=false;clearTimeout(returnTimer);
   const message=String(messageText||executionSnapshot?.message||'分析を完了できませんでした。入力ファイルと条件を確認してください。');
   const progress=$('veblProgressScreen');progress?.classList.remove('hidden');progress?.setAttribute('aria-hidden','false');
+  const kicker=$('veblProgressKicker');if(kicker)kicker.textContent='ANALYSIS FAILED';
+  const title=$('veblProgressTitle');if(title)title.textContent='分析を中断しました';
   $('veblProgressCard')?.classList.add('hidden');
   const failure=$('veblProgressFailure');failure?.classList.remove('hidden');
   const failureMessage=$('veblProgressFailureMessage');if(failureMessage)failureMessage.textContent=message;
@@ -13759,7 +13763,7 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
 
   // Create a dedicated progress view; reuse the engine's real progress elements.
   const progress=document.createElement('section');progress.id='veblProgressScreen';progress.className='vebl-flow-screen hidden';progress.setAttribute('aria-hidden','true');
-  progress.innerHTML=`<div class="vebl-flow-shell"><header class="vebl-flow-topbar"><div class="vebl-flow-brand"><span class="vebl-flow-brand-mark">V</span><span>VEBL · ANALYSIS</span></div><span class="vebl-title-local">● ローカル処理</span></header><main class="vebl-flow-main"><p class="vebl-flow-kicker">ANALYSIS IN PROGRESS</p><h1 class="vebl-flow-title">動画を分析しています</h1><p class="vebl-flow-lead">解析状況を表示します。完了後は結果画面へ移動します。</p><section class="vebl-flow-progress-card" id="veblProgressCard"><div class="vebl-flow-filepair"><div class="vebl-flow-fileitem"><small>基準動画</small><strong id="veblProgressReference">未選択</strong></div><div class="vebl-flow-fileitem"><small>書き出し動画</small><strong id="veblProgressExport">未選択</strong></div></div><div class="vebl-flow-progress-head"><div class="vebl-flow-progress-task"><small>現在の処理</small><span id="veblProgressStatusCopy" aria-live="polite">解析の準備をしています</span><small id="veblProgressTaskDetail"></small></div><strong id="veblProgressPercent">0%</strong></div><div class="vebl-flow-progress-track" id="veblProgressTrack"></div><div class="vebl-flow-progress-foot"><div><small>解析中はこの画面を開いたままにしてください。</small></div><div id="veblProgressCancelSlot"></div></div></section><section class="vebl-flow-failure hidden" id="veblProgressFailure" role="alert" aria-live="assertive"><p class="vebl-flow-kicker">ANALYSIS STOPPED</p><h2>分析を完了できませんでした</h2><p id="veblProgressFailureMessage"></p><button type="button" class="vebl-flow-back" id="veblFailureBackToInput">動画選択画面へ戻る</button></section></main></div>`;
+  progress.innerHTML=`<div class="vebl-flow-shell"><header class="vebl-flow-topbar"><div class="vebl-flow-brand"><span class="vebl-flow-brand-mark">V</span><span>VEBL · ANALYSIS</span></div><span class="vebl-title-local">● ローカル処理</span></header><main class="vebl-flow-main"><p class="vebl-flow-kicker" id="veblProgressKicker">ANALYSIS IN PROGRESS</p><h1 class="vebl-flow-title" id="veblProgressTitle">動画を分析しています</h1><p class="vebl-flow-lead">解析状況を表示します。完了後は結果画面へ移動します。</p><section class="vebl-flow-progress-card" id="veblProgressCard"><div class="vebl-flow-filepair"><div class="vebl-flow-fileitem"><small>基準動画</small><strong id="veblProgressReference">未選択</strong></div><div class="vebl-flow-fileitem"><small>書き出し動画</small><strong id="veblProgressExport">未選択</strong></div></div><div class="vebl-flow-progress-head"><div class="vebl-flow-progress-task"><small>現在の処理</small><span id="veblProgressStatusCopy" aria-live="polite">解析の準備をしています</span><small id="veblProgressTaskDetail"></small></div><strong id="veblProgressPercent">0%</strong></div><div class="vebl-flow-progress-track" id="veblProgressTrack"></div><div class="vebl-flow-progress-foot"><div><small>解析中はこの画面を開いたままにしてください。</small></div><div id="veblProgressCancelSlot"></div></div></section><section class="vebl-flow-failure hidden" id="veblProgressFailure" role="alert" aria-live="assertive"><p class="vebl-flow-kicker">ANALYSIS STOPPED</p><h2>分析を完了できませんでした</h2><p id="veblProgressFailureMessage"></p><button type="button" class="vebl-flow-back" id="veblFailureBackToInput">動画選択画面へ戻る</button></section></main></div>`;
   measure.append(progress);
   const track=$('veblProgressTrack');if(track){bar.classList.add('vebl-native-progress-bar');track.append(bar);}
   const statusSlot=$('veblProgressStatusCopy');if(statusSlot)statusSlot.insertAdjacentElement('afterend',status);
