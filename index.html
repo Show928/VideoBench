@@ -412,6 +412,18 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
 #v8ScoreResults .v8-category-card.is-unmeasured{background:#fbfcfe;border-style:dashed}
 #v8ScoreResults .v8-category-unmeasured{display:flex;align-items:center;height:6px;margin-top:8px;color:#8795a8;font-size:10px}
 </style>
+<style id="veblSeekFailureStyles">
+body.vebl-two-screen .vebl-flow-failure{width:min(820px,100%);margin:18px auto 0;padding:clamp(20px,3vw,30px);border:1px solid #e7c9c2;border-left:4px solid #bb6251;border-radius:14px;background:#fff9f7;color:#50332e;box-shadow:0 5px 18px rgba(89,48,39,.05)}
+body.vebl-two-screen .vebl-flow-failure h2{margin:4px 0 9px;color:#713c32;font-size:20px}
+body.vebl-two-screen .vebl-flow-failure p:not(.vebl-flow-kicker){margin:0 0 16px;color:#765b55;font-size:13px;line-height:1.7;overflow-wrap:anywhere;white-space:pre-wrap}
+body.vebl-two-screen .vebl-flow-failure .vebl-flow-kicker{margin:0;color:#a45d4d}
+body.vebl-two-screen.vebl-theme-dark .vebl-flow-failure{border-color:#704b43;background:#2b211e;color:#f0ded8;box-shadow:0 4px 16px rgba(0,0,0,.22)}
+body.vebl-two-screen.vebl-theme-dark .vebl-flow-failure h2{color:#ffd6c9}
+body.vebl-two-screen.vebl-theme-dark .vebl-flow-failure p:not(.vebl-flow-kicker){color:#dfbbb0}
+body.vebl-two-screen.vebl-theme-dark .vebl-flow-failure .vebl-flow-kicker{color:#efa28e}
+@media(max-width:600px){body.vebl-two-screen .vebl-flow-failure{padding:17px}body.vebl-two-screen .vebl-flow-failure h2{font-size:18px}}
+</style>
+
 </head>
 <body class="vebl-redesigned vebl-two-screen vebl-booting">
 <div id="veblBootSplash" role="status" aria-live="polite" aria-label="VEBL 起動中">
@@ -8871,7 +8883,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
   return{ok:Math.abs(deltaSeconds)<=tol+1e-6,reason:Math.abs(deltaSeconds)<=tol+1e-6?'expected-frame-pts-match':'frame-pts-mismatch',requestedTime:targetTime,expectedFrameIndex,expectedMediaTime,mediaTime,deltaSeconds,deltaMs:deltaSeconds*1000,targetDeltaMs:(mediaTime-targetTime)*1000,toleranceFrames,toleranceSeconds:tol,presentedFrames:Number.isFinite(meta?.presentedFrames)?meta.presentedFrames:null,width:Number.isFinite(meta?.width)?meta.width:null,height:Number.isFinite(meta?.height)?meta.height:null,presentationTime:Number.isFinite(meta?.presentationTime)?meta.presentationTime:null,expectedDisplayTime:Number.isFinite(meta?.expectedDisplayTime)?meta.expectedDisplayTime:null,processingDuration:Number.isFinite(meta?.processingDuration)?meta.processingDuration:null};
  };
  function create(options={}){
-  const doc=options.document||document,Url=options.URL||URL,timeoutMs=Math.max(1000,Number(options.timeoutMs)||30000),captureTimeoutMs=Math.max(1000,Number(options.captureTimeoutMs)||5000);
+  const doc=options.document||document,Url=options.URL||URL,timeoutMs=Math.max(1000,Number(options.timeoutMs)||30000),captureTimeoutMs=Math.max(1000,Number(options.captureTimeoutMs)||5000),seekTimeoutMs=Math.max(1000,Number(options.seekTimeoutMs)||10000);
   const handles=new Set();
   const makeElement=()=>{
    const video=doc.createElement('video');video.preload='auto';video.muted=true;video.defaultMuted=true;video.playsInline=true;video.autoplay=false;video.controls=false;video.loop=false;video.tabIndex=-1;video.setAttribute('aria-hidden','true');
@@ -8930,19 +8942,35 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
    const image=context.getImageData(0,0,width,height);
    return{width,height,data:image.data};
   };
-  const seekTo=(video,target,signal,timeout=captureTimeoutMs)=>new Promise((resolve,reject)=>{
+  const seekDiagnostics=video=>{
+   const state={currentTime:Number.isFinite(Number(video.currentTime))?Number(video.currentTime):null,seeking:video.seeking===true,readyState:Number(video.readyState)||0,networkState:Number(video.networkState)||0,width:Number(video.videoWidth)||0,height:Number(video.videoHeight)||0,seekable:[]};
+   try{for(let i=0;i<Math.min(4,Number(video.seekable?.length)||0);i++)state.seekable.push([Number(video.seekable.start(i)),Number(video.seekable.end(i))]);}catch(_){}
+   return state;
+  };
+  const seekTo=(video,target,signal,timeout=seekTimeoutMs,{allowDecodedFallback=false,requireSettled=true,role='video'}={})=>new Promise((resolve,reject)=>{
    assertActive(signal);
-   if(Math.abs(Number(video.currentTime)-target)<=.0005){resolve();return;}
+   if(Math.abs(Number(video.currentTime)-target)<=.0005){resolve({method:'already-at-target',targetTime:target,currentTime:Number(video.currentTime)});return;}
    let timer=null;
    const clean=()=>{if(timer!==null)clearTimeout(timer);video.removeEventListener('seeked',done);video.removeEventListener('error',bad);signal?.removeEventListener?.('abort',abort);};
-   const done=()=>{if(Math.abs(Number(video.currentTime)-target)>.002)return;clean();resolve();};
-   const bad=()=>{clean();reject(new Error('Video decoder error while seeking.'));};
+   const done=()=>{if(Math.abs(Number(video.currentTime)-target)>.002)return;clean();resolve({method:'seeked-event',targetTime:target,currentTime:Number(video.currentTime)});};
+   const bad=()=>{clean();reject(Object.assign(new Error(`${role}: video decoder error while seeking at ${target.toFixed(6)}s.`),{code:'SEEK_DECODE_ERROR',role,targetTime:target,diagnostics:seekDiagnostics(video)}));};
    const abort=()=>{clean();reject(abortError(signal?.reason));};
    video.addEventListener('seeked',done);video.addEventListener('error',bad,{once:true});signal?.addEventListener?.('abort',abort,{once:true});
-   timer=setTimeout(()=>{clean();reject(new Error(`Seek timed out at ${target.toFixed(6)}s.`));},timeout);
+   timer=setTimeout(()=>{
+    const diagnostics=seekDiagnostics(video),atTarget=Number.isFinite(diagnostics.currentTime)&&Math.abs(diagnostics.currentTime-target)<=.002,decoded=diagnostics.readyState>=2&&diagnostics.width>0&&diagnostics.height>0,settled=!diagnostics.seeking;
+    // Some WebKit builds update currentTime and expose the decoded frame without
+    // delivering a seeked event. In that case, strict captures still require
+    // requestVideoFrameCallback to verify the actual presented-frame timestamp.
+    if(allowDecodedFallback&&atTarget&&decoded&&(!requireSettled||settled)){
+     clean();resolve({method:'decoded-currentTime-fallback',targetTime:target,currentTime:diagnostics.currentTime,diagnostics});return;
+    }
+    clean();
+    const detail=`currentTime=${diagnostics.currentTime??'N/A'}, seeking=${diagnostics.seeking}, readyState=${diagnostics.readyState}, networkState=${diagnostics.networkState}, frame=${diagnostics.width}x${diagnostics.height}`;
+    reject(Object.assign(new Error(`${role}: Seek timed out at ${target.toFixed(6)}s (${detail}).`),{code:'SEEK_TIMEOUT',role,targetTime:target,diagnostics}));
+   },timeout);
    try{video.currentTime=target;}catch(error){clean();reject(error);}
   });
-  const waitPresented=async(handle,targetTime,{signal,strictTimestamp=false,allowUnverifiedFallback=false,fps=30,toleranceFrames=.15,toleranceSeconds=null,timeout=captureTimeoutMs,presentationTimeout=timeout}={})=>{
+  const waitPresented=async(handle,targetTime,{signal,strictTimestamp=false,allowUnverifiedFallback=false,fps=30,toleranceFrames=.15,toleranceSeconds=null,timeout=seekTimeoutMs,presentationTimeout=captureTimeoutMs}={})=>{
    const v=handle.video;assertActive(signal);
    const duration=Number(v.duration),target=Number(targetTime);
    if(!Number.isFinite(target)||target<0||!Number.isFinite(duration)||target>duration-.001)throw new RangeError(`${handle.role}: requested time ${target} is outside media duration ${duration}.`);
@@ -8954,9 +8982,9 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
     const step=strictTimestamp?1/fps:.08;
     let nudge=Math.max(0,target-step);
     if(Math.abs(nudge-target)<=.0005)nudge=Math.min(duration-.002,target+step);
-    if(Math.abs(nudge-target)>.0005)await seekTo(v,nudge,signal,timeout);
+    if(Math.abs(nudge-target)>.0005)await seekTo(v,nudge,signal,timeout,{allowDecodedFallback:hasRvf,requireSettled:!strictTimestamp,role:handle.role});
    }
-   if(!hasRvf){await seekTo(v,target,signal,timeout);await new Promise(r=>setTimeout(r,35));return{meta:{mediaTime:Number(v.currentTime)},check:{ok:false,reason:'timestamp-unavailable',requestedTime:target,mediaTime:Number(v.currentTime)}};}
+   if(!hasRvf){await seekTo(v,target,signal,timeout,{allowDecodedFallback:true,requireSettled:true,role:handle.role});await new Promise(r=>setTimeout(r,35));return{meta:{mediaTime:Number(v.currentTime)},check:{ok:false,reason:'timestamp-unavailable',requestedTime:target,mediaTime:Number(v.currentTime)}};}
    const framePromise=new Promise((resolve,reject)=>{
     let settled=false,timer=null,callbackId=null,callbackCount=0,matched=null;
     const clean=()=>{if(timer!==null)clearTimeout(timer);signal?.removeEventListener?.('abort',onAbort);if(callbackId!==null&&typeof v.cancelVideoFrameCallback==='function'){try{v.cancelVideoFrameCallback(callbackId);}catch(_){}}callbackId=null;};
@@ -8979,7 +9007,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
     requestNext();
    });
    // Start presentation monitoring before assigning the requested seek target.
-   const seekPromise=seekTo(v,target,signal,timeout);
+   const seekPromise=seekTo(v,target,signal,timeout,{allowDecodedFallback:true,requireSettled:!strictTimestamp,role:handle.role});
    const [matched]=await Promise.all([framePromise,seekPromise]);
    if(matched.check?.reason==='presentation-callback-timeout'){const mediaTime=Number(v.currentTime);if(v.readyState<2||!(v.videoWidth>0&&v.videoHeight>0)||!Number.isFinite(mediaTime)||Math.abs(mediaTime-target)>.002)throw new Error(`${handle.role}: presented-frame callback timed out and no decoded frame is available at ${target.toFixed(6)}s.`);}
    return matched;
@@ -8990,7 +9018,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
    if(typeof v.requestVideoFrameCallback!=='function'){
     if(strictTimestamp)throw new Error(`${handle.role}: strict frame capture requires requestVideoFrameCallback.`);
     // Generic/manual mode may continue, but its capture audit remains explicitly unverified.
-    await seekTo(v,Number(time),signal,captureTimeoutMs);
+    await seekTo(v,Number(time),signal,seekTimeoutMs,{allowDecodedFallback:true,requireSettled:true,role:handle.role});
     await new Promise(r=>setTimeout(r,35));
     return{...drawContain(handle,width,height),audit:{status:'unverified',method:'seek-plus-settle-delay',requestedTime:Number(time),currentTime:Number(v.currentTime)}};
    }
@@ -9017,7 +9045,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
   // V62: legacy seek-and-settle visual signature (separate from presented-frame proof).
   const captureFingerprint=async(handle,time,{signal}={})=>{
    if(!handle||handle.closed)throw new Error('Media handle is closed.');
-   await seekTo(handle.video,Number(time),signal,captureTimeoutMs);
+   await seekTo(handle.video,Number(time),signal,seekTimeoutMs,{role:handle.role});
    await new Promise(resolve=>setTimeout(resolve,50));
    return signatureFromVideo(handle);
   };
@@ -9026,7 +9054,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
    if(!handle||handle.closed)throw new Error('Media handle is closed.');
    const v=handle.video,target=Number(time);v.pause();
    const nudge=Math.max(0,target-.08);
-   if(Math.abs(Number(v.currentTime)-nudge)>.001)await seekTo(v,nudge,signal,captureTimeoutMs);
+   if(Math.abs(Number(v.currentTime)-nudge)>.001)await seekTo(v,nudge,signal,seekTimeoutMs,{allowDecodedFallback:true,requireSettled:true,role:handle.role});
    const match=await waitPresented(handle,target,{signal,strictTimestamp:false,fps:null,toleranceSeconds});
    return{signature:signatureFromVideo(handle),mediaTime:Number(match.meta?.mediaTime),presentedFrames:Number.isFinite(match.meta?.presentedFrames)?match.meta.presentedFrames:null};
   };
@@ -9071,8 +9099,8 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
     // Force a fresh presented frame at the start boundary for both media elements.
     for(const role of ['reference','export']){
      const target=start+(role==='export'?offsetSeconds:0),video=handles[role].video,nudge=Math.max(0,target-.08);
-     await seekTo(video,nudge,signal,captureTimeoutMs);
-     await seekTo(video,target,signal,captureTimeoutMs);
+     await seekTo(video,nudge,signal,seekTimeoutMs,{allowDecodedFallback:true,requireSettled:true,role});
+     await seekTo(video,target,signal,seekTimeoutMs,{allowDecodedFallback:true,requireSettled:true,role});
     }
     assertActive(signal);
     return await new Promise((resolve,reject)=>{
@@ -9162,7 +9190,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
   const close=async handle=>{
    if(!handle||handle.closed)return;handle.closed=true;handles.delete(handle);
    if(handle.ownedVideo===false){
-    try{handle.video.pause();if(Number.isFinite(handle.restoreCurrentTime)&&handle.video.readyState>=1&&Math.abs(Number(handle.video.currentTime)-handle.restoreCurrentTime)>.002)await seekTo(handle.video,handle.restoreCurrentTime,null,captureTimeoutMs);}catch(_){}
+    try{handle.video.pause();if(Number.isFinite(handle.restoreCurrentTime)&&handle.video.readyState>=1&&Math.abs(Number(handle.video.currentTime)-handle.restoreCurrentTime)>.002)await seekTo(handle.video,handle.restoreCurrentTime,null,seekTimeoutMs,{role:handle.role});}catch(_){}
     try{handle.canvas&&(handle.canvas.width=1,handle.canvas.height=1);}catch(_){}
     return;
    }
@@ -13666,9 +13694,10 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
   if(ref)ref.textContent=fileLabel(files.source,'基準動画を読み込んでいます');
   if(out)out.textContent=fileLabel(files.export,'書き出し動画を読み込んでいます');
  }
- function showInput(){processing=false;clearTimeout(returnTimer);$('veblProgressScreen')?.classList.add('hidden');$('veblProgressScreen')?.setAttribute('aria-hidden','true');$('veblResultScreen')?.classList.add('hidden');$('veblResultScreen')?.setAttribute('aria-hidden','true');$('veblInputNotice')?.classList.add('hidden');window.scrollTo({top:0,behavior:'auto'});}
+ function showInput(){processing=false;clearTimeout(returnTimer);$('veblProgressScreen')?.classList.add('hidden');$('veblProgressScreen')?.setAttribute('aria-hidden','true');$('veblProgressFailure')?.classList.add('hidden');$('veblProgressCard')?.classList.remove('hidden');$('veblResultScreen')?.classList.add('hidden');$('veblResultScreen')?.setAttribute('aria-hidden','true');$('veblInputNotice')?.classList.add('hidden');window.scrollTo({top:0,behavior:'auto'});}
  function showProgress(){
   clearTimeout(returnTimer);processing=true;
+  $('veblProgressFailure')?.classList.add('hidden');$('veblProgressCard')?.classList.remove('hidden');
   $('veblResultScreen')?.classList.add('hidden');$('veblResultScreen')?.setAttribute('aria-hidden','true');
   const screen=$('veblProgressScreen');if(screen){screen.classList.remove('hidden');screen.setAttribute('aria-hidden','false');}
   const cancel=$('cancelBtn');if(cancel){cancel.disabled=false;cancel.focus({preventScroll:true});}
@@ -13686,8 +13715,10 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
   if(!processing)return;
   processing=false;clearTimeout(returnTimer);
   const message=String(messageText||executionSnapshot?.message||'分析を完了できませんでした。入力ファイルと条件を確認してください。');
-  $('veblProgressScreen')?.classList.add('hidden');$('veblProgressScreen')?.setAttribute('aria-hidden','true');
-  const notice=$('veblInputNotice');if(notice){notice.textContent=message;notice.classList.remove('hidden');}
+  const progress=$('veblProgressScreen');progress?.classList.remove('hidden');progress?.setAttribute('aria-hidden','false');
+  $('veblProgressCard')?.classList.add('hidden');
+  const failure=$('veblProgressFailure');failure?.classList.remove('hidden');
+  const failureMessage=$('veblProgressFailureMessage');if(failureMessage)failureMessage.textContent=message;
   window.scrollTo({top:0,behavior:'auto'});
  }
  function install(){
@@ -13696,6 +13727,7 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
   const results=$('results'),launch=$('veblAnalysisLaunchPanel'),analyze=$('analyzeBtn'),bar=$('analysisBar')?.closest('.bar'),status=$('analysisStatus'),cancel=$('cancelBtn'),reset=$('resetBtn');
   if(!measure||!compare||!workspace||!results||!launch||!analyze||!bar||!status||!cancel){console.error('VEBL dual upload flow: required nodes not found');return;}
   initialized=true;
+  $('veblFailureBackToInput')?.addEventListener('click',showInput);
 
   // Convert the built-in reference area into an explicit, verified file picker.
   const grid=compare.querySelector(':scope > .grid2');
@@ -13727,7 +13759,7 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
 
   // Create a dedicated progress view; reuse the engine's real progress elements.
   const progress=document.createElement('section');progress.id='veblProgressScreen';progress.className='vebl-flow-screen hidden';progress.setAttribute('aria-hidden','true');
-  progress.innerHTML=`<div class="vebl-flow-shell"><header class="vebl-flow-topbar"><div class="vebl-flow-brand"><span class="vebl-flow-brand-mark">V</span><span>VEBL · ANALYSIS</span></div><span class="vebl-title-local">● ローカル処理</span></header><main class="vebl-flow-main"><p class="vebl-flow-kicker">ANALYSIS IN PROGRESS</p><h1 class="vebl-flow-title">動画を分析しています</h1><p class="vebl-flow-lead">解析状況を表示します。完了後は結果画面へ移動します。</p><section class="vebl-flow-progress-card"><div class="vebl-flow-filepair"><div class="vebl-flow-fileitem"><small>基準動画</small><strong id="veblProgressReference">未選択</strong></div><div class="vebl-flow-fileitem"><small>書き出し動画</small><strong id="veblProgressExport">未選択</strong></div></div><div class="vebl-flow-progress-head"><div class="vebl-flow-progress-task"><small>現在の処理</small><span id="veblProgressStatusCopy" aria-live="polite">解析の準備をしています</span><small id="veblProgressTaskDetail"></small></div><strong id="veblProgressPercent">0%</strong></div><div class="vebl-flow-progress-track" id="veblProgressTrack"></div><div class="vebl-flow-progress-foot"><div><small>解析中はこの画面を開いたままにしてください。</small></div><div id="veblProgressCancelSlot"></div></div></section></main></div>`;
+  progress.innerHTML=`<div class="vebl-flow-shell"><header class="vebl-flow-topbar"><div class="vebl-flow-brand"><span class="vebl-flow-brand-mark">V</span><span>VEBL · ANALYSIS</span></div><span class="vebl-title-local">● ローカル処理</span></header><main class="vebl-flow-main"><p class="vebl-flow-kicker">ANALYSIS IN PROGRESS</p><h1 class="vebl-flow-title">動画を分析しています</h1><p class="vebl-flow-lead">解析状況を表示します。完了後は結果画面へ移動します。</p><section class="vebl-flow-progress-card" id="veblProgressCard"><div class="vebl-flow-filepair"><div class="vebl-flow-fileitem"><small>基準動画</small><strong id="veblProgressReference">未選択</strong></div><div class="vebl-flow-fileitem"><small>書き出し動画</small><strong id="veblProgressExport">未選択</strong></div></div><div class="vebl-flow-progress-head"><div class="vebl-flow-progress-task"><small>現在の処理</small><span id="veblProgressStatusCopy" aria-live="polite">解析の準備をしています</span><small id="veblProgressTaskDetail"></small></div><strong id="veblProgressPercent">0%</strong></div><div class="vebl-flow-progress-track" id="veblProgressTrack"></div><div class="vebl-flow-progress-foot"><div><small>解析中はこの画面を開いたままにしてください。</small></div><div id="veblProgressCancelSlot"></div></div></section><section class="vebl-flow-failure hidden" id="veblProgressFailure" role="alert" aria-live="assertive"><p class="vebl-flow-kicker">ANALYSIS STOPPED</p><h2>分析を完了できませんでした</h2><p id="veblProgressFailureMessage"></p><button type="button" class="vebl-flow-back" id="veblFailureBackToInput">動画選択画面へ戻る</button></section></main></div>`;
   measure.append(progress);
   const track=$('veblProgressTrack');if(track){bar.classList.add('vebl-native-progress-bar');track.append(bar);}
   const statusSlot=$('veblProgressStatusCopy');if(statusSlot)statusSlot.insertAdjacentElement('afterend',status);
