@@ -261,20 +261,20 @@ test('comparison UI displays the explicit no-data state and hides ranking and ch
 });
 
 test('Easy results show the existing relative comparison before the collapsed detailed report', () => {
-  assert.match(html, /function placeQuickRelativeBenchmark\\(mode\\)/);
-  assert.match(html, /placeQuickRelativeBenchmark\\(mode\\)/);
-  assert.match(html, /quick\\.insertBefore\\(relative,importAction\\|\\|\\$\\('veblQuickHistory'\\)\\|\\|null\\)/);
+  assert.match(html, /function placeQuickRelativeBenchmark\(mode\)/);
+  assert.match(html, /placeQuickRelativeBenchmark\(mode\)/);
+  assert.match(html, /quick\.insertBefore\(relative,importAction\|\|\$\('veblQuickHistory'\)\|\|null\)/);
   assert.match(html, /id="veblQuickCompareImport"/);
   assert.match(html, /id="veblQuickOpenBenchmarkImport"/);
-  assert.match(html, /veblDetailedResults'\\)\\?\\.setAttribute\\('open',''\\)/);
-  assert.match(html, /v8BenchmarkFiles'\\)\\?\\.click\\(\\)/);
-  assert.match(html, /#veblQuickResult \\.v8-relative-benchmark/);
+  assert.match(html, /veblDetailedResults'\)\?\.setAttribute\('open',''\)/);
+  assert.match(html, /v8BenchmarkFiles'\)\?\.click\(\)/);
+  assert.match(html, /#veblQuickResult \.v8-relative-benchmark/);
 });
 
 test('manual analysis returns the shared relative comparison to its detailed-report location', () => {
-  assert.match(html, /if\\(mode\\?\\.mode==='manual'\\)/);
-  assert.match(html, /quickRelativeOriginalParent\\.insertBefore\\(relative/);
-  assert.match(html, /if\\(importAction\\)importAction\\.hidden=true/);
+  assert.match(html, /if\(mode\?\.mode==='manual'\)/);
+  assert.match(html, /quickRelativeOriginalParent\.insertBefore\(relative/);
+  assert.match(html, /if\(importAction\)importAction\.hidden=true/);
 });
 
 
