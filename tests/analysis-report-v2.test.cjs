@@ -305,6 +305,8 @@ function loadMediaAdapterForTest(options = {}) {
       this.listeners = new Map();
       this.callbacks = new Map();
       this.callbackSequence = 0;
+      this.callbackRequestCount = 0;
+      this.staleFrameCallbacks = Number(config.staleFrameCallbacks) || 0;
       this.presentedTime = config.presentedTime ?? null;
       this.ignoreSeek = config.ignoreSeek === true;
       this.emitSeeked = config.emitSeeked === true;
@@ -321,8 +323,9 @@ function loadMediaAdapterForTest(options = {}) {
       if (config.noRvf !== true) {
         this.requestVideoFrameCallback = callback => {
           const id = ++this.callbackSequence;
-          this.callbacks.set(id, callback);
-          queueMicrotask(() => this.flushFrame(id));
+          const requestIndex = ++this.callbackRequestCount;
+          this.callbacks.set(id, { callback, requestIndex });
+          setTimeout(() => this.flushFrame(id), 0);
           return id;
         };
         this.cancelVideoFrameCallback = id => this.callbacks.delete(id);
@@ -349,11 +352,13 @@ function loadMediaAdapterForTest(options = {}) {
       for (const callback of [...(this.listeners.get(name) || [])]) callback({ type: name });
     }
     flushFrame(id) {
-      const callback = this.callbacks.get(id);
-      if (!callback) return;
+      const pending = this.callbacks.get(id);
+      if (!pending) return;
       this.callbacks.delete(id);
-      const mediaTime = this.presentedTime === null ? this.currentTime : this.presentedTime;
-      callback(0, {
+      const mediaTime = pending.requestIndex <= this.staleFrameCallbacks
+        ? 0
+        : (this.presentedTime === null ? this.currentTime : this.presentedTime);
+      pending.callback(0, {
         mediaTime,
         presentedFrames: ++this.callbackSequence,
         width: this.videoWidth,
@@ -414,10 +419,46 @@ test('seek fallback does not bypass strict presented-frame timestamp validation'
     api.capture(handle, target, {
       width: 1, height: 1, strictTimestamp: true, fps: 30
     }),
-    /presented frame did not match the expected 30fps frame/
+    error => error.code === 'PRESENTED_FRAME_TIMEOUT'
+      && error.role === 'reference'
+      && error.targetTime === target
+      && error.diagnostics?.callbackCount > 12
+      && error.diagnostics?.lastPresentedMediaTime === target + 0.1
   );
 });
 
+test('non-strict capture keeps requesting callbacks beyond six stale frames', async () => {
+  const target = 0.35;
+  const { api, FakeVideo } = loadMediaAdapterForTest({ captureTimeoutMs: 120, seekTimeoutMs: 120 });
+  const video = new FakeVideo({ staleFrameCallbacks: 6 });
+  const handle = await api.attach(video, { role: 'export' });
+  const frame = await api.capture(handle, target, { width: 1, height: 1, strictTimestamp: false, fps: 30 });
+  assert.equal(video.callbackRequestCount, 7);
+  assert.equal(frame.audit.status, 'unverified');
+  assert.ok(Math.abs(frame.audit.mediaTime - target) < 0.001);
+});
+
+test('strict capture continues beyond twelve stale callbacks and verifies the exact frame', async () => {
+  const target = 1750 / 30;
+  const { api, FakeVideo } = loadMediaAdapterForTest({ captureTimeoutMs: 120, seekTimeoutMs: 120 });
+  const video = new FakeVideo({ staleFrameCallbacks: 12 });
+  const handle = await api.attach(video, { role: 'export' });
+  const frame = await api.capture(handle, target, { width: 1, height: 1, strictTimestamp: true, fps: 30 });
+  assert.equal(video.callbackRequestCount, 13);
+  assert.equal(frame.audit.status, 'verified');
+  assert.equal(frame.audit.method, 'requestVideoFrameCallback.mediaTime');
+  assert.ok(Math.abs(frame.audit.mediaTime - target) < 0.001);
+});
+
+test('all presented-frame capture paths keep polling until verified or timed out', () => {
+  const htmlAdapter = sliceBetween('const waitPresented=async(handle,targetTime', 'const capture=async(handle,time');
+  const strictAdapter = sliceBetween('function v70CaptureOnce(', 'async function v70CaptureVerifiedWithRetry');
+  const ptsAdapter = sliceBetween('function v84CaptureAtPtsOnce(', 'async function v84CaptureAtPtsWithRetry');
+  assert.match(htmlAdapter, /requestNext\(\);/);
+  assert.doesNotMatch(htmlAdapter, /callbackCount\s*<\s*(?:6|12)/);
+  assert.doesNotMatch(strictAdapter, /callbackCount\s*<\s*12/);
+  assert.doesNotMatch(ptsAdapter, /callbackCount\s*<\s*16/);
+});
 test('failed seek reports media diagnostics and keeps the measurement error actionable', async () => {
   const target = 1750 / 30;
   const { api, FakeVideo } = loadMediaAdapterForTest({ seekTimeoutMs: 10 });

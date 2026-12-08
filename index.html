@@ -5077,7 +5077,7 @@ function v70CaptureOnce(v,targetTime,c,w,h,role){
   const fail=error=>{if(settled)return;settled=true;cleanup();reject(error instanceof Error?error:new Error(String(error)));};
   const finish=()=>{if(settled||!seeked||!matched)return;try{const image=capture(v,c,w,h);settled=true;cleanup();resolve({image,audit:{status:'verified',method:'requestVideoFrameCallback.mediaTime',timestampModel:'zero-origin-cfr-frame-start-pts',fps:MASTER_FPS,requestedTime:target,expectedFrameIndex:matched.expectedFrameIndex,expectedMediaTime:matched.expectedMediaTime,mediaTime:matched.mediaTime,deltaMs:matched.deltaMs,targetDeltaMs:matched.targetDeltaMs,toleranceFrames:matched.toleranceFrames,toleranceMs:matched.toleranceMs,presentedFrames:matched.presentedFrames,frameWidth:matched.width,frameHeight:matched.height,presentationTime:matched.presentationTime,expectedDisplayTime:matched.expectedDisplayTime,processingDuration:matched.processingDuration,callbackCount}});}catch(error){fail(new Error(`${role}動画：提示フレームのCanvas取得に失敗しました。${error?.message||String(error)}`));}};
   const requestNext=()=>{if(settled||callbackId!==null)return;try{callbackId=v.requestVideoFrameCallback(onFrame);}catch(error){fail(new Error(`${role}動画：提示フレームの監視に失敗しました。${error?.message||String(error)}`));}};
-  const onFrame=(now,meta)=>{callbackId=null;if(settled)return;if(state.cancel){fail(Object.assign(new Error('比較を中止しました'),{name:'AbortError'}));return;}callbackCount++;const checked=v70ValidatePresentedFrame(target,meta,MASTER_FPS,.15);if(checked.ok)matched=checked;if(seeked&&matched){finish();return;}if(callbackCount<12)requestNext();};
+  const onFrame=(now,meta)=>{callbackId=null;if(settled)return;if(state.cancel){fail(Object.assign(new Error('比較を中止しました'),{name:'AbortError'}));return;}callbackCount++;const checked=v70ValidatePresentedFrame(target,meta,MASTER_FPS,.15);if(checked.ok)matched=checked;if(seeked&&matched){finish();return;}requestNext();};
   const onSeeked=()=>{seeked=true;if(matched)finish();};
   const onError=()=>fail(new Error(`${role}動画：フレームシーク中にデコードエラーが発生しました。`));
   timer=setTimeout(()=>{const detail=matched?`照合後の取得が完了しませんでした（${matched.deltaMs.toFixed(2)} ms）。`:`要求時刻 ${target.toFixed(6)} s に対応する提示フレームを確認できませんでした。`;fail(new Error(`${role}動画：提示フレーム照合がタイムアウトしました。${detail}`));},5000);
@@ -5131,7 +5131,7 @@ function v84CaptureAtPtsOnce(v,requestedTime,ptsTarget,c,w,h,role){
   const fail=error=>{if(settled)return;settled=true;cleanup();reject(error instanceof Error?error:new Error(String(error)));};
   const finish=()=>{if(settled||!seeked||!matched)return;try{const image=capture(v,c,w,h);settled=true;cleanup();resolve({image,audit:{status:'verified',method:'requestVideoFrameCallback.mediaTime+avc-mp4-pts',timestampModel:'mp4-composition-pts-timescale',requestedTime,expectedMediaTime:expected,mediaTime:matched.mediaTime,ptsTicks:ptsTarget.ptsTicks,timescale:ptsTarget.timescale??null,expectedSampleIndex:ptsTarget.index,frameIntervalMs:ptsTarget.frameIntervalSeconds*1000,callbackToleranceMs:tolerance*1000,ptsDeltaMs:(matched.mediaTime-expected)*1000,targetDeltaMs:ptsTarget.targetDeltaMs,presentedFrames:Number.isFinite(matched.presentedFrames)?matched.presentedFrames:null,frameWidth:Number.isFinite(matched.width)?matched.width:null,frameHeight:Number.isFinite(matched.height)?matched.height:null,presentationTime:Number.isFinite(matched.presentationTime)?matched.presentationTime:null,expectedDisplayTime:Number.isFinite(matched.expectedDisplayTime)?matched.expectedDisplayTime:null,callbackCount}});}catch(error){fail(new Error(`${role}動画：PTS一致フレームのCanvas取得に失敗しました。${error?.message||String(error)}`));}};
   const requestNext=()=>{if(settled||callbackId!==null)return;try{callbackId=v.requestVideoFrameCallback(onFrame);}catch(error){fail(error);}};
-  const onFrame=(now,meta)=>{callbackId=null;if(settled)return;if(state.cancel){fail(Object.assign(new Error('比較を中止しました'),{name:'AbortError'}));return;}callbackCount++;if(Number.isFinite(meta?.mediaTime)&&Math.abs(meta.mediaTime-expected)<=tolerance+1e-6)matched=meta;if(seeked&&matched){finish();return;}if(callbackCount<16)requestNext();};
+  const onFrame=(now,meta)=>{callbackId=null;if(settled)return;if(state.cancel){fail(Object.assign(new Error('比較を中止しました'),{name:'AbortError'}));return;}callbackCount++;if(Number.isFinite(meta?.mediaTime)&&Math.abs(meta.mediaTime-expected)<=tolerance+1e-6)matched=meta;if(seeked&&matched){finish();return;}requestNext();};
   const onSeeked=()=>{seeked=true;if(matched)finish();};
   const onError=()=>fail(new Error(`${role}動画：PTSフレームへのシーク中にデコードエラーが発生しました。`));
   timer=setTimeout(()=>fail(new Error(`${role}動画：PTS照合タイムアウト（期待PTS ${expected.toFixed(6)}s / 許容 ${(tolerance*1000).toFixed(2)}ms）。`)),5000);
@@ -9371,23 +9371,27 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
    }
    if(!hasRvf){await seekTo(v,target,signal,timeout,{allowDecodedFallback:true,requireSettled:true,role:handle.role});await new Promise(r=>setTimeout(r,35));return{meta:{mediaTime:Number(v.currentTime)},check:{ok:false,reason:'timestamp-unavailable',requestedTime:target,mediaTime:Number(v.currentTime)}};}
    const framePromise=new Promise((resolve,reject)=>{
-    let settled=false,timer=null,callbackId=null,callbackCount=0,matched=null;
+    let settled=false,timer=null,callbackId=null,callbackCount=0,matched=null,lastFrameMeta=null;
     const clean=()=>{if(timer!==null)clearTimeout(timer);signal?.removeEventListener?.('abort',onAbort);if(callbackId!==null&&typeof v.cancelVideoFrameCallback==='function'){try{v.cancelVideoFrameCallback(callbackId);}catch(_){}}callbackId=null;};
     const finish=(err,value)=>{if(settled)return;settled=true;clean();err?reject(err):resolve(value);};
     const onAbort=()=>finish(abortError(signal?.reason));
     const requestNext=()=>{if(settled||callbackId!==null)return;try{callbackId=v.requestVideoFrameCallback(onFrame);}catch(error){finish(error);}};
     const onFrame=(now,meta)=>{
      callbackId=null;if(settled)return;callbackCount++;
+     lastFrameMeta={mediaTime:Number.isFinite(meta?.mediaTime)?meta.mediaTime:null,presentedFrames:Number.isFinite(meta?.presentedFrames)?meta.presentedFrames:null,presentationTime:Number.isFinite(meta?.presentationTime)?meta.presentationTime:null};
      if(strictTimestamp){const check=validatePresented(target,meta,fps,toleranceFrames);if(check.ok)matched={meta,check};}
      else if(Number.isFinite(meta?.mediaTime)){const frameTolerance=typeof toleranceSeconds==='number'&&Number.isFinite(toleranceSeconds)?toleranceSeconds:Math.max(.12,Number.isFinite(fps)&&fps>0?1/fps:0);if(Math.abs(meta.mediaTime-target)<=frameTolerance)matched={meta,check:{ok:false,reason:'timestamp-not-strict',requestedTime:target,mediaTime:meta.mediaTime,targetDeltaMs:(meta.mediaTime-target)*1000}};}
      if(matched){finish(null,matched);return;}
-     const maxCallbacks=strictTimestamp?12:6;
-     if(callbackCount<maxCallbacks)requestNext();else if(strictTimestamp)finish(new Error(`${handle.role}: presented frame did not match the expected ${fps}fps frame within ${toleranceFrames} frame.`));
+     // Do not stop after a small number of pre-seek/keyframe callbacks. Keep
+     // waiting for the requested presentation until the shared timeout expires.
+     requestNext();
     };
     signal?.addEventListener?.('abort',onAbort,{once:true});
     timer=setTimeout(()=>{
      if(allowUnverifiedFallback){const mediaTime=Number(v.currentTime);finish(null,{meta:{mediaTime},check:{ok:false,reason:'presentation-callback-timeout',requestedTime:target,mediaTime,targetDeltaMs:Number.isFinite(mediaTime)?(mediaTime-target)*1000:null}});return;}
-     finish(Object.assign(new Error(`${handle.role}: presented-frame callback timed out at ${target.toFixed(6)}s.`),{code:'PRESENTED_FRAME_TIMEOUT',role:handle.role,targetTime:target}));
+     const diagnostics={callbackCount,lastPresentedMediaTime:lastFrameMeta?.mediaTime??null,lastPresentedFrames:lastFrameMeta?.presentedFrames??null,currentTime:Number.isFinite(Number(v.currentTime))?Number(v.currentTime):null,seeking:v.seeking===true,readyState:Number(v.readyState)||0,networkState:Number(v.networkState)||0,frameWidth:Number(v.videoWidth)||0,frameHeight:Number(v.videoHeight)||0};
+     const detail=`callbacks=${diagnostics.callbackCount}, lastMediaTime=${diagnostics.lastPresentedMediaTime??'N/A'}, currentTime=${diagnostics.currentTime??'N/A'}, seeking=${diagnostics.seeking}, readyState=${diagnostics.readyState}, frame=${diagnostics.frameWidth}x${diagnostics.frameHeight}`;
+     finish(Object.assign(new Error(`${handle.role}: presented-frame callback timed out at ${target.toFixed(6)}s (${detail}).`),{code:'PRESENTED_FRAME_TIMEOUT',role:handle.role,targetTime:target,diagnostics}));
     },presentationTimeout);
     requestNext();
    });
