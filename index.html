@@ -4398,11 +4398,44 @@ const v68VideoLoadGeneration={source:0,export:0},v68PendingVideoLoad={source:nul
    if(!preview){
     preview=document.createElement('div');preview.id=previewId;
     preview.innerHTML=isExport
-     ?'<p class="vebl-export-preview-title">動画プレビュー</p><small class="vebl-export-preview-hint">読み込みは自動で行われます。再生操作は不要です。プレビューは停止状態で表示されます。</small>'
-     :'<p class="vebl-export-preview-title">基準動画プレビュー</p><small class="vebl-export-preview-hint">検証済み動画を停止状態で読み込みます。再生操作は不要です。</small>';
+     ?'<p class="vebl-export-preview-title">動画プレビュー</p><small class="vebl-export-preview-hint">通常は自動で読み込みます。読み込みが進まない場合は下のボタンをタップしてください。ミュートで読み込みを開始し、先頭フレームの確認後に停止します。</small>'
+     :'<p class="vebl-export-preview-title">基準動画プレビュー</p><small class="vebl-export-preview-hint">通常は自動で読み込みます。読み込みが進まない場合は下のボタンをタップしてください。検証済み動画をミュートで読み込み、先頭フレームの確認後に停止します。</small>';
     const badge=document.getElementById(isExport?'veblExportLoadBadge':'veblSourceLoadBadge');
     const anchor=badge||pickerAnchor;
     anchor?.insertAdjacentElement('afterend',preview);
+   }
+   let manualLoadButton=preview?.querySelector('[data-vebl-user-load]');
+   if(preview&&!manualLoadButton){
+    manualLoadButton=document.createElement('button');
+    manualLoadButton.type='button';
+    manualLoadButton.dataset.veblUserLoad='true';
+    manualLoadButton.textContent='タップして動画の読み込みを開始';
+    manualLoadButton.style.cssText='display:block;width:100%;margin:8px 0;padding:10px 14px;border:1px solid #9bb2d2;border-radius:9px;background:#edf4ff;color:#294b78;font-size:13px;font-weight:700;';
+    preview.appendChild(manualLoadButton);
+   }
+   if(manualLoadButton){
+    if(!options.userGestureLoad){manualLoadButton.disabled=false;manualLoadButton.style.display='block';manualLoadButton.textContent='タップして動画の読み込みを開始';}
+    preview.__veblStartUserLoad=()=>isExport
+     ?window.__veblLoadExportFile?.(file,{userGestureLoad:true})
+     :window.__veblLoadReferenceFile?.(file,{...options,userGestureLoad:true});
+    if(manualLoadButton.dataset.listenerAttached!=='true'){
+     manualLoadButton.dataset.listenerAttached='true';
+     manualLoadButton.addEventListener('click',()=>{
+      const start=preview.__veblStartUserLoad;
+      if(typeof start!=='function'||manualLoadButton.disabled)return;
+      manualLoadButton.disabled=true;
+      manualLoadButton.textContent='読み込みを開始しています…';
+      let task;
+      try{task=start();}catch(error){manualLoadButton.disabled=false;manualLoadButton.textContent='もう一度タップして読み込み';return;}
+      Promise.resolve(task).then(()=>{
+       if(window.__veblVideoLoadGate?.[which]==='ready'){manualLoadButton.textContent='読み込み済み';manualLoadButton.style.display='none';}
+       else{manualLoadButton.disabled=false;manualLoadButton.textContent='もう一度タップして読み込み';}
+      }).catch(()=>{
+       manualLoadButton.disabled=false;
+       manualLoadButton.textContent='もう一度タップして読み込み';
+      });
+     });
+    }
    }
    v.classList.remove('hidden');v.removeAttribute('aria-hidden');v.removeAttribute('tabindex');
    if(preview){preview.dataset.active='true';preview.appendChild(v);}
@@ -4423,10 +4456,10 @@ const v68VideoLoadGeneration={source:0,export:0},v68PendingVideoLoad={source:nul
   const pending={generation,cancel:()=>{if(cancelled)return;cancelled=true;v82RecordLoadEvent({role,event:'load-cancelled',generation,reason:'superseded-by-new-selection'});activeFinish?.(Object.assign(new Error('新しい動画の読み込みに置き換えられました。'),{name:'AbortError',code:'ABORTED'}));}};
   v68PendingVideoLoad[which]=pending;
   const isCurrent=()=>generation===v68VideoLoadGeneration[which]&&!cancelled&&(which==='source'?state.sourceFile:state.exportFile)===file;
-  const maxAttempts=isAppleMobileWebKit&&verifiedSourceUrl?3:V82_VIDEO_LOAD_LIMITS.maxAttempts;
+  const maxAttempts=options.userGestureLoad?1:(isAppleMobileWebKit&&verifiedSourceUrl?3:V82_VIDEO_LOAD_LIMITS.maxAttempts);
   const detach=(url)=>{try{v.pause();if('srcObject' in v)v.srcObject=null;v.removeAttribute('src');v.load();}catch(_){}if(state[key]===url)state[key]=null;if(url&&String(url).startsWith('blob:'))try{URL.revokeObjectURL(url);}catch(_){}};
   const runAttempt=(attempt)=>new Promise((resolve,reject)=>{
-   const sourceMode=attempt===1?'object-url':attempt===2?((isAppleMobileWebKit||which==='export')&&('srcObject' in v)?'srcObject-blob':'object-url'):'verified-http-url';
+   const sourceMode=options.userGestureLoad?(which==='source'&&verifiedSourceUrl?'verified-http-url':'object-url'):attempt===1?'object-url':attempt===2?((isAppleMobileWebKit||which==='export')&&('srcObject' in v)?'srcObject-blob':'object-url'):'verified-http-url';
    const url=sourceMode==='srcObject-blob'?null:sourceMode==='verified-http-url'?verifiedSourceUrl:URL.createObjectURL(mediaFile);state[key]=url;let settled=false,stage='metadata',stageTimer=null,totalTimer=null,selectionTimer=null,forceLoadTimer=null,stalledCount=0;
    v82RecordLoadEvent({role,attempt,event:'load-attempt-start',sourceMode,verifiedSourceFallbackAvailable:!!verifiedSourceUrl,...fileDiagnostics,readyState:v.readyState,networkState:v.networkState,preload:v.preload,isConnected:v.isConnected,className:String(v.className||''),srcAttribute:v.getAttribute('src'),currentSrc:v.currentSrc||null,canPlayMp4:v.canPlayType('video/mp4')});
    const cleanup=()=>{clearTimeout(stageTimer);clearTimeout(totalTimer);clearTimeout(selectionTimer);clearTimeout(forceLoadTimer);for(const [name,fn] of listeners)v.removeEventListener(name,fn);if(activeFinish===finish)activeFinish=null;};
@@ -4458,6 +4491,19 @@ const v68VideoLoadGeneration={source:0,export:0},v68PendingVideoLoad={source:nul
     }else if(!isAppleMobileWebKit||sourceMode==='object-url'){
      callMediaLoad(isAppleMobileWebKit?'apple-webkit-object-url-immediate':'standard-source-attached');
     }
+    if(options.userGestureLoad){
+     v82RecordLoadEvent({role,attempt,event:'user-gesture-load-requested',sourceMode,reason:'explicit-user-tap-to-retry-media-selection',...fileDiagnostics});
+     try{
+      const playRequest=v.play();
+      v82RecordLoadEvent({role,attempt,event:'user-gesture-play-called',sourceMode,playPromise:!!playRequest&&typeof playRequest.then==='function'});
+      if(playRequest&&typeof playRequest.then==='function')playRequest.then(
+       ()=>v82RecordLoadEvent({role,attempt,event:'user-gesture-play-accepted',sourceMode}),
+       error=>v82RecordLoadEvent({role,attempt,event:'user-gesture-play-rejected',sourceMode,errorName:error?.name||'Error',message:error?.message||String(error)})
+      );
+     }catch(error){
+      v82RecordLoadEvent({role,attempt,event:'user-gesture-play-threw',sourceMode,errorName:error?.name||'Error',message:error?.message||String(error)});
+     }
+    }
     if(isAppleMobileWebKit){
      forceLoadTimer=setTimeout(()=>{
       if(settled||!isCurrent())return;
@@ -4478,7 +4524,7 @@ const v68VideoLoadGeneration={source:0,export:0},v68PendingVideoLoad={source:nul
     v82RecordLoadEvent({role,attempt,event:'load-start',...fileDiagnostics});
     try{
      const result=await runAttempt(attempt);if(result.stale||!isCurrent()){if(v68PendingVideoLoad[which]?.generation===generation)v68PendingVideoLoad[which]=null;return{stale:true,generation};}
-     v82LoadedMediaFile[which]=file;setMeta(meta,file,v);window.__veblNotifyVideoLoad?.(which,which==='source'?{phase:'loading',step:'integrity',progress:94,message:'動画デコード完了・整合性を確認中',fileName:file?.name||''}:{phase:'ready',step:'complete',progress:100,message:'読み込み完了',fileName:file?.name||''});v82RecordLoadEvent({role,attempt,event:'load-ready',...fileDiagnostics,duration:v.duration,width:v.videoWidth,height:v.videoHeight,readyState:v.readyState,networkState:v.networkState});
+     v82LoadedMediaFile[which]=file;setMeta(meta,file,v);const readyPreview=document.getElementById(which==='source'?'veblReferenceMediaPreview':'veblExportMediaPreview'),readyButton=readyPreview?.querySelector('[data-vebl-user-load]');if(readyButton){readyButton.disabled=true;readyButton.style.display='none';}window.__veblNotifyVideoLoad?.(which,which==='source'?{phase:'loading',step:'integrity',progress:94,message:'動画デコード完了・整合性を確認中',fileName:file?.name||''}:{phase:'ready',step:'complete',progress:100,message:'読み込み完了',fileName:file?.name||''});v82RecordLoadEvent({role,attempt,event:'load-ready',...fileDiagnostics,duration:v.duration,width:v.videoWidth,height:v.videoHeight,readyState:v.readyState,networkState:v.networkState});
      if(v68PendingVideoLoad[which]?.generation===generation)v68PendingVideoLoad[which]=null;
      return{stale:false,generation,attempts:attempt,firstFrameVerified:true};
     }catch(error){lastError=error;if(error?.name==='AbortError'||!isCurrent()){if(v68PendingVideoLoad[which]?.generation===generation)v68PendingVideoLoad[which]=null;return{stale:true,generation};}
@@ -4494,7 +4540,7 @@ const v68VideoLoadGeneration={source:0,export:0},v68PendingVideoLoad={source:nul
   })();
  }
 let exportPickerGeneration=0;
-async function handleExportVideoSelection(file){
+async function handleExportVideoSelection(file,options={}){
  if(!file){window.__veblRecordVideoLoadEvent?.({role:'export',event:'file-selection-empty',phase:'no-file-selected'});return null;}
  const generation=++exportPickerGeneration;
  const fileInfo={fileName:String(file.name||''),fileSize:Number(file.size)||0,fileType:String(file.type||''),lastModified:Number.isFinite(file.lastModified)?file.lastModified:null,fileExtension:(String(file.name||'').match(/\.([^.]+)$/)?.[1]||'').toLowerCase()};
@@ -4503,7 +4549,7 @@ async function handleExportVideoSelection(file){
  state.exportFile=file;resetVideoMeta('exportMeta',`読み込み中：${file.name}`);
  try{
   setAnalysis(`書き出し動画を読み込み中… ${file.name}`);
-  const loaded=await loadVideo('export',file);
+  const loaded=await loadVideo('export',file,options);
   if(loaded?.stale||generation!==exportPickerGeneration){window.__veblRecordVideoLoadEvent?.({role:'export',event:'file-selection-stale',...fileInfo,generation});return null;}
   if(state.exportFile!==file)return null;
   const exportMedia=window.__veblGetMediaSnapshot?.()?.export||null;
