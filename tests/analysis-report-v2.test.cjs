@@ -259,3 +259,29 @@ test('comparison UI displays the explicit no-data state and hides ranking and ch
   assert.equal(elements.v8RelativeRankNote.textContent, '比較データなし');
   assert.match(elements.v8RelativeNotice.textContent, /比較データなし/);
 });
+
+
+test('analysis report UI uses the shared VEBL teal theme tokens', () => {
+  const match = html.match(/<style id="v8-vebl-theme-alignment">([\s\S]*?)<\/style>/);
+  assert.ok(match, 'theme-alignment stylesheet must exist');
+  assert.match(match[1], /--v8-report-surface:var\(--panel\)/);
+  assert.match(match[1], /--v8-report-border:var\(--line\)/);
+  assert.match(match[1], /#v8ScoreResults \.v8-report-overview/);
+  assert.match(match[1], /#v8ScoreResults \.v8-report-nav a/);
+});
+
+test('analysis report UI defines a dedicated dark palette', () => {
+  const match = html.match(/<style id="v8-vebl-theme-alignment">([\s\S]*?)<\/style>/);
+  assert.ok(match);
+  assert.match(match[1], /body\.vebl-two-screen\.vebl-theme-dark #v8ScoreResults/);
+  assert.match(match[1], /#111c19/);
+  assert.match(match[1], /#80d0b8/);
+});
+
+test('analysis report UI has responsive layouts for tablet and phone widths', () => {
+  const match = html.match(/<style id="v8-vebl-theme-alignment">([\s\S]*?)<\/style>/);
+  assert.ok(match);
+  assert.match(match[1], /@media\(max-width:900px\)/);
+  assert.match(match[1], /@media\(max-width:700px\)/);
+  assert.match(match[1], /@media\(max-width:460px\)/);
+});
