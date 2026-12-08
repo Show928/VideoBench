@@ -6207,7 +6207,7 @@ function v8RenderBenchmarkComparison(report){
   const outputFormat=[stream.codec,stream.codecProfile,stream.pixelFormat,[stream.width,stream.height].every(Number.isFinite)?String(stream.width)+'×'+String(stream.height):'',Number.isFinite(stream.fps)?stream.fps+' fps':'',Number.isFinite(stream.bitrate)?(stream.bitrate/1000000).toFixed(2)+' Mbps':''].filter(Boolean).join(' · ')||'詳細なし';
   const vals=[record.software,record.profile,outputFormat,Number.isFinite(record.overallScore)?record.overallScore.toFixed(3):'N/A',
    ...['spatial','temporal','color','geometry','rendering','stream'].map(k=>Number.isFinite(cat(k))?cat(k).toFixed(2):'N/A'),refCheck];
-  vals.forEach((value,i)=>{const td=document.createElement('td');td.textContent=String(value);if(i===2)td.className='v8-item-score';if(i===10){td.style.whiteSpace='normal';td.style.minWidth='190px';td.style.maxWidth='280px';td.style.overflowWrap='anywhere';if(mismatchReasons.length)td.title=mismatchReasons.join(' / ');}tr.appendChild(td);});
+  vals.forEach((value,i)=>{const td=document.createElement('td');td.textContent=String(value);if(i===2)td.className='v8-item-score';if(i===10){td.className='v8-condition-status';if(mismatchReasons.length)td.title=mismatchReasons.join(' / ');}tr.appendChild(td);});
   body.appendChild(tr);
  });
  const compatible=report?imported.filter(x=>v8SameBenchmarkContext(currentContext,x)):[];
