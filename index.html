@@ -6252,7 +6252,7 @@ function v8RenderRelativeBenchmark(report){
   if(source){source.textContent='比較データなし';source.classList.remove('real','reference');}
   if(empty)empty.classList.remove('hidden');
   if(canvas)canvas.classList.add('hidden');
-  if(legend){legend.classList.remove('hidden');legend.innerHTML='<span><i class="current"></i>今回の出力</span><span><i></i>比較ソフト</span>';}
+  if(legend){legend.classList.add('hidden');legend.innerHTML='<span><i class="current"></i>今回の出力</span><span><i></i>比較ソフト</span>';}
   const note=$('v8RelativeChartNote');if(note)note.textContent='同条件の実測比較データが登録されると、今回のスコアと並べて表示します。';
  };
  const score=report?.summary?.overallScore;
