@@ -26,6 +26,9 @@ function makeElement() {
   const classes = new Set();
   return {
     textContent: '',
+    _innerHTML: '',
+    get innerHTML() { return this._innerHTML; },
+    set innerHTML(value) { this._innerHTML = String(value); this.textContent = this._innerHTML.replace(/<[^>]*>/g, ''); },
     hidden: false,
     title: '',
     classList: {
@@ -318,6 +321,7 @@ test('strict same-condition competitors and reference benchmarks are all retaine
 });
 
 test('V68 Canva and Weilo references are excluded from strict current-model comparison', () => {
+  sandbox.v8State.benchmarks = [];
   const report = makeReport();
   const context = sandbox.v8BenchmarkContextFromReport(report);
   assert.equal(sandbox.__V8_REFERENCE_BENCHMARKS.length, 2);
