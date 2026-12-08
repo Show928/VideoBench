@@ -5754,35 +5754,44 @@ function v8DrawRelativeChart(canvas,rows,median,minScore=0,maxScore=100){
  if(!canvas)return;
  const ctx=canvas.getContext?.('2d');
  if(!ctx)return;
- const width=1100,rowHeight=43,top=38,left=292,barWidth=690,right=78;
- const height=Math.max(142,top+rows.length*rowHeight+38);
+ const availableWidth=canvas.parentElement?.clientWidth||canvas.clientWidth||1100;
+ const width=Math.max(320,Math.min(1100,Math.floor(availableWidth-18)));
+ const compact=width<480,medium=width<760;
+ const rowHeight=compact?38:43,top=compact?32:38;
+ const left=compact?126:medium?205:292,right=compact?42:medium?58:78;
+ const barWidth=Math.max(80,width-left-right),height=Math.max(132,top+rows.length*rowHeight+32);
+ const fontSize=compact?9:medium?10:12,labelLimit=compact?18:medium?26:36;
  canvas.width=width;canvas.height=height;
  ctx.clearRect(0,0,width,height);ctx.fillStyle='#fbfcfe';ctx.fillRect(0,0,width,height);
- ctx.font='12px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';ctx.textBaseline='middle';
+ ctx.font=fontSize+'px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';ctx.textBaseline='middle';
  const span=maxScore-minScore;
  const ticks=minScore===0?[0,25,50,75,100]:[95,96,97,98,99,100];
  ticks.forEach(tick=>{
   const x=left+barWidth*(tick-minScore)/span;
-  ctx.strokeStyle='#e1e7ef';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,top-12);ctx.lineTo(x,top+rows.length*rowHeight-7);ctx.stroke();
-  ctx.fillStyle='#8794a7';ctx.textAlign='center';ctx.fillText(String(tick),x,top+rows.length*rowHeight+10);
+  ctx.strokeStyle='#e1e7ef';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,top-10);ctx.lineTo(x,top+rows.length*rowHeight-6);ctx.stroke();
+  ctx.fillStyle='#8794a7';ctx.textAlign='center';ctx.fillText(String(tick),x,top+rows.length*rowHeight+8);
  });
  if(Number.isFinite(median)){
   const medianX=left+barWidth*(Math.min(maxScore,Math.max(minScore,median))-minScore)/span;
-  ctx.save();ctx.strokeStyle='#b58c48';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(medianX,top-17);ctx.lineTo(medianX,top+rows.length*rowHeight-7);ctx.stroke();ctx.restore();
+  ctx.save();ctx.strokeStyle='#b58c48';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(medianX,top-14);ctx.lineTo(medianX,top+rows.length*rowHeight-6);ctx.stroke();ctx.restore();
  }
  rows.forEach((row,index)=>{
   const y=top+index*rowHeight;
   const label=(row.isCurrent?'今回：':'')+String(row.software||'未記録')+(row.isSample?'（仮）':'');
-  ctx.textAlign='right';ctx.fillStyle=row.isCurrent?'#294f86':'#53657e';ctx.font=row.isCurrent?'700 12px system-ui':'12px system-ui';
-  ctx.fillText(label.length>36?label.slice(0,34)+'…':label,left-13,y+11);
+  ctx.textAlign='right';ctx.fillStyle=row.isCurrent?'#294f86':'#53657e';ctx.font=(row.isCurrent?'700 ':'')+fontSize+'px system-ui';
+  ctx.fillText(label.length>labelLimit?label.slice(0,labelLimit-1)+'…':label,left-8,y+10);
   const score=Number.isFinite(row.overallScore)?Math.max(minScore,Math.min(maxScore,row.overallScore)):minScore;
   const bar=Math.max(0,barWidth*(score-minScore)/span);
-  ctx.fillStyle=row.isCurrent?'#3c76ca':'#84a2c9';ctx.beginPath();if(typeof ctx.roundRect==='function')ctx.roundRect(left,y+2,bar,18,5);else ctx.rect(left,y+2,bar,18);ctx.fill();
-  ctx.textAlign='left';ctx.font='700 11px system-ui';ctx.fillStyle='#344965';
-  ctx.fillText(Number.isFinite(row.overallScore)?row.overallScore.toFixed(2):'N/A',Math.min(width-right-38,left+bar+8),y+11);
+  ctx.fillStyle=row.isCurrent?'#3c76ca':'#84a2c9';ctx.beginPath();
+  if(typeof ctx.roundRect==='function')ctx.roundRect(left,y+2,bar,17,5);else ctx.rect(left,y+2,bar,17);
+  ctx.fill();
+  const value=Number.isFinite(row.overallScore)?row.overallScore.toFixed(2):'N/A';
+  ctx.font='700 '+fontSize+'px system-ui';ctx.fillStyle='#344965';
+  if(left+bar+40>width-4){ctx.textAlign='right';ctx.fillText(value,width-5,y+10);}
+  else{ctx.textAlign='left';ctx.fillText(value,left+bar+6,y+10);}
  });
- ctx.fillStyle='#7b899d';ctx.font='10px system-ui';ctx.textAlign='left';
- ctx.fillText(minScore===0?'総合スコア（0〜100点）':'拡大表示：95点を起点とする補助目盛り',left,18);
+ ctx.fillStyle='#7b899d';ctx.font=(compact?9:10)+'px system-ui';ctx.textAlign='left';
+ ctx.fillText(minScore===0?'総合スコア（0〜100点）':'拡大表示：95点を起点とする補助目盛り',left,15);
 }
 function v8RenderRelativeBenchmark(report){
  const score=report?.summary?.overallScore;
