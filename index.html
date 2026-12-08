@@ -2710,6 +2710,40 @@ body.vebl-two-screen #veblResultScreen .vebl-flow-back{font-size:12px}
  .vebl-quick-result{padding:19px}
  .vebl-manual-top{align-items:flex-start;flex-direction:column}
 }
+
+/* Easy mode: surface the existing relative-comparison panel in the first result view. */
+#veblQuickResult .v8-relative-benchmark{margin-top:17px;padding:16px 17px;border:1px solid #dce5f0;border-radius:14px;background:#fff}
+#veblQuickResult .v8-relative-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+#veblQuickResult .v8-relative-kicker{font-size:9px;font-weight:850;letter-spacing:.14em;color:#8192aa}
+#veblQuickResult .v8-relative-head h3{margin:3px 0 4px;color:#263b5a;font-size:16px}
+#veblQuickResult .v8-relative-head p{margin:0;color:#718097;font-size:11px;line-height:1.55}
+#veblQuickResult .v8-relative-source{display:inline-flex;align-items:center;flex:0 0 auto;padding:5px 9px;border:1px solid #e2c98f;border-radius:999px;background:#fff8e9;color:#76591d;font-size:10px;font-weight:800}
+#veblQuickResult .v8-relative-source.real{border-color:#b7d9c5;background:#effaf3;color:#286344}
+#veblQuickResult .v8-relative-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:13px}
+#veblQuickResult .v8-relative-stat{min-width:0;padding:10px 12px;border:1px solid #e5eaf1;border-radius:10px;background:#f8fafd}
+#veblQuickResult .v8-relative-stat span{display:block;color:#78879b;font-size:10px;font-weight:700}
+#veblQuickResult .v8-relative-stat strong{display:block;margin:4px 0 1px;color:#293f61;font-size:20px;font-weight:850;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#veblQuickResult .v8-relative-stat small{display:block;color:#8794a6;font-size:9px;line-height:1.45}
+#veblQuickResult .v8-relative-chart-wrap{margin-top:13px;padding:10px 11px 7px;border:1px solid #e6ebf2;border-radius:11px;background:#fbfcfe}
+#veblQuickResult #v8RelativeBenchmarkChart,#veblQuickResult #v8RelativeZoomChart{display:block;width:100%;height:auto}
+#veblQuickResult .v8-relative-chart-legend{display:flex;flex-wrap:wrap;gap:8px 15px;margin:6px 2px 0;color:#78879b;font-size:10px}
+#veblQuickResult .v8-relative-chart-legend span{display:inline-flex;align-items:center;gap:6px}
+#veblQuickResult .v8-relative-chart-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;background:#84a2c9}
+#veblQuickResult .v8-relative-chart-legend i.current{background:#3c76ca}
+#veblQuickResult .v8-relative-chart-legend i.median{width:13px;height:0;border-top:2px dashed #b58c48;background:transparent;border-radius:0}
+#veblQuickResult .v8-relative-footnote{margin:9px 1px 0;color:#7a8798;font-size:10px;line-height:1.6}
+#veblQuickResult .v8-relative-actions{display:flex;justify-content:flex-end;margin-top:9px}
+#veblQuickResult .v8-relative-actions button{padding:6px 10px;border-color:#d9e2ee;background:#f8fafd;color:#526783;font-size:10px}
+#veblQuickResult .v8-relative-zoom{margin-top:9px;padding:10px;border:1px solid #e0e7f1;border-radius:10px;background:#fbfcfe}
+#veblQuickResult .v8-relative-zoom-title{margin:0 0 5px;color:#52647e;font-size:10px;font-weight:750}
+#veblQuickResult .v8-relative-notice{margin:10px 1px 0;color:#7d8999;font-size:10px;line-height:1.6}
+@media(max-width:700px){#veblQuickResult .v8-relative-benchmark{padding:12px}#veblQuickResult .v8-relative-head{display:block}#veblQuickResult .v8-relative-source{margin-top:8px}#veblQuickResult .v8-relative-stats{grid-template-columns:repeat(3,minmax(0,1fr))}#veblQuickResult .v8-relative-stat{padding:8px}#veblQuickResult .v8-relative-stat strong{font-size:17px}}
+@media(max-width:460px){#veblQuickResult .v8-relative-stats{grid-template-columns:1fr 1fr}#veblQuickResult .v8-relative-stats .v8-relative-stat:first-child{grid-column:1/-1}}
+
+#veblQuickResult .vebl-quick-compare-import{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:11px;padding:12px 14px;border:1px solid #e8dfcb;border-radius:11px;background:#fcfaf5;color:#775b2e}
+#veblQuickResult .vebl-quick-compare-import p{margin:0;font-size:11px;line-height:1.5}
+#veblQuickResult .vebl-quick-compare-import button{flex:0 0 auto;border:1px solid #d8bf8c;background:#fffaf0;color:#765820;border-radius:9px;padding:8px 12px;font-size:11px;font-weight:750}
+@media(max-width:600px){#veblQuickResult .vebl-quick-compare-import{align-items:stretch;flex-direction:column}#veblQuickResult .vebl-quick-compare-import button{width:100%}}
 </style>
 
 <style id="veblModernButtonSystem20261206">
@@ -14012,13 +14046,30 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
  function setupManualHistory(){
   const host=$('veblManualHistoryDetails'),panel=$('veblSessionHistoryPanel');if(host&&panel)host.append(panel);
  }
+ let quickRelativeOriginalParent=null,quickRelativeOriginalNext=null;
+ function placeQuickRelativeBenchmark(mode){
+  const relative=$('v8RelativeBenchmark'),quick=$('veblQuickResult'),importAction=$('veblQuickCompareImport');
+  if(!relative||!quick)return;
+  if(!quickRelativeOriginalParent){quickRelativeOriginalParent=relative.parentNode;quickRelativeOriginalNext=relative.nextSibling;}
+  if(mode?.mode==='manual'){
+   if(quickRelativeOriginalParent&&relative.parentNode!==quickRelativeOriginalParent){
+    quickRelativeOriginalParent.insertBefore(relative,quickRelativeOriginalNext?.parentNode===quickRelativeOriginalParent?quickRelativeOriginalNext:null);
+   }
+   if(importAction)importAction.hidden=true;
+   return;
+  }
+  if(importAction)importAction.hidden=false;
+  if(relative.parentNode!==quick||relative.nextElementSibling!==importAction){
+   quick.insertBefore(relative,importAction||$('veblQuickHistory')||null);
+  }
+ }
  function addSimpleResult(){
   const screen=$('veblResultScreen');if(!screen)return;
   const main=screen.querySelector('.vebl-flow-main');const body=screen.querySelector('.vebl-flow-result-body');const results=$('results');
   if(!main||!body||!results)return;
   if(!$('veblQuickResult')){
    const card=document.createElement('section');card.id='veblQuickResult';card.className='vebl-quick-result';
-   card.innerHTML=`<div class="vebl-quick-result-head"><h2>今回の結果</h2><span class="vebl-quick-result-domain" id="veblQuickResultDomain"></span></div><div class="vebl-quick-result-grid"><div class="vebl-quick-result-metric"><span>総合スコア</span><strong id="veblQuickOverall">—</strong><small id="veblQuickGrade">/ 100</small></div><div class="vebl-quick-result-metric"><span>画素忠実度</span><strong id="veblQuickPixel">—</strong><small>％</small></div><div class="vebl-quick-result-metric"><span>PSNR（RGB）</span><strong id="veblQuickPsnr">—</strong><small>dB</small></div></div><div id="veblQuickHistory" class="vebl-quick-result-history" hidden></div>`;
+   card.innerHTML=`<div class="vebl-quick-result-head"><h2>今回の結果</h2><span class="vebl-quick-result-domain" id="veblQuickResultDomain"></span></div><div class="vebl-quick-result-grid"><div class="vebl-quick-result-metric"><span>総合スコア</span><strong id="veblQuickOverall">—</strong><small id="veblQuickGrade">/ 100</small></div><div class="vebl-quick-result-metric"><span>画素忠実度</span><strong id="veblQuickPixel">—</strong><small>％</small></div><div class="vebl-quick-result-metric"><span>PSNR（RGB）</span><strong id="veblQuickPsnr">—</strong><small>dB</small></div></div><div class="vebl-quick-compare-import" id="veblQuickCompareImport"><p>同じ基準素材・採点モデル・測定条件に合う実測レポートだけを比較します。登録データはこのブラウザー内に保存されます。</p><button type="button" id="veblQuickOpenBenchmarkImport">比較レポートJSONを登録・更新</button></div><div id="veblQuickHistory" class="vebl-quick-result-history" hidden></div>`;
    main.append(card);
   }
   if(!body.querySelector('.vebl-result-details')){const details=document.createElement('details');details.className='vebl-result-details';details.id='veblDetailedResults';const summary=document.createElement('summary');summary.textContent='詳細な分析結果を表示';body.append(details);details.append(summary,results);}
@@ -14028,14 +14079,21 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
  function updateQuickResult(){
   const set=(target,source)=>{const el=$(target),from=$(source);if(el&&from)el.textContent=(from.textContent||'—').trim();};
   set('veblQuickOverall','overallScore');set('veblQuickPixel','pixelFidelityScore');set('veblQuickPsnr','avgPsnr');set('veblQuickGrade','overallGrade');
-  const domainLabel=$('veblQuickResultDomain');if(domainLabel){const mode=window.VEBL.engine.workflow.getMode()||{};domainLabel.textContent=mode.mode==='manual'&&selectedDomain?selectedDomain.label:'イージー分析';}
-  const hist=$('veblQuickHistory');if(hist){const mode=window.VEBL.engine.workflow.getMode()||{};if(mode.mode==='manual'&&selectedDomain){const list=manualRows(selectedDomain.id);const current=list.length?scoreOf(list[0]):null;const previous=list.length>1?scoreOf(list[1]):null;const past=list.slice(1).map(scoreOf).filter(v=>v!==null);const avg=past.length?past.reduce((a,b)=>a+b,0)/past.length:null;const delta=current!==null&&previous!==null?current-previous:null;const signed=delta===null?'—':`${delta>0?'+':''}${delta.toFixed(2)}`;hist.hidden=false;hist.innerHTML=`<div class="vebl-quick-history-head"><strong>${esc(selectedDomain.label)} · ${list.length}回蓄積</strong><span>直近 ${fmtScore(current)}</span></div><div class="vebl-quick-history-grid"><span>前回 <b>${fmtScore(previous)}</b></span><span>過去平均 <b>${fmtScore(avg)}</b></span><span>前回比 <b>${signed}</b></span></div>`;}else hist.hidden=true;}
+  const mode=window.VEBL.engine.workflow.getMode()||{};
+  const domainLabel=$('veblQuickResultDomain');if(domainLabel)domainLabel.textContent=mode.mode==='manual'&&selectedDomain?selectedDomain.label:'イージー分析';
+  placeQuickRelativeBenchmark(mode);
+  const hist=$('veblQuickHistory');if(hist){if(mode.mode==='manual'&&selectedDomain){const list=manualRows(selectedDomain.id);const current=list.length?scoreOf(list[0]):null;const previous=list.length>1?scoreOf(list[1]):null;const past=list.slice(1).map(scoreOf).filter(v=>v!==null);const avg=past.length?past.reduce((a,b)=>a+b,0)/past.length:null;const delta=current!==null&&previous!==null?current-previous:null;const signed=delta===null?'—':`${delta>0?'+':''}${delta.toFixed(2)}`;hist.hidden=false;hist.innerHTML=`<div class="vebl-quick-history-head"><strong>${esc(selectedDomain.label)} · ${list.length}回蓄積</strong><span>直近 ${fmtScore(current)}</span></div><div class="vebl-quick-history-grid"><span>前回 <b>${fmtScore(previous)}</b></span><span>過去平均 <b>${fmtScore(avg)}</b></span><span>前回比 <b>${signed}</b></span></div>`;}else hist.hidden=true;}
  }
  function install(){
   if(installed)return;
   const title=$('veblTitleScreen'),workspace=$('veblWorkspace'),measure=$('veblScreen_measure');if(!title||!workspace||!measure)return;
   installed=true;
   addTitleInfo();renderManualScreen();setupManualHistory();makeInputPane();addSimpleResult();
+  $('veblQuickOpenBenchmarkImport')?.addEventListener('click',()=>{
+   $('veblDetailedResults')?.setAttribute('open','');
+   $('v8BenchmarkPanel')?.scrollIntoView({behavior:'smooth',block:'start'});
+   $('v8BenchmarkFiles')?.click();
+  });
   // Intercept the two title actions before legacy click handlers, routing Manual through its domain step.
   document.addEventListener('click',event=>{
    const button=event.target instanceof Element?event.target.closest('#veblTitleScreen [data-title-mode]'):null;if(!button)return;
