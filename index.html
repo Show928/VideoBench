@@ -4344,11 +4344,13 @@ function updateAnalyze(){
  const reportCurrent=!!(state.lastReport&&state.lastRunSourceFile===state.sourceFile&&state.lastRunExportFile===state.exportFile);
  if(!state.busy&&reason)setAnalysis(reason,0);else if(!state.busy&&reportCurrent)setAnalysis('分析完了。結果一式の出力ができます。分析履歴には自動記録されます。',100);else if(!state.busy&&allowed)setAnalysis('条件を確認しました。分析を開始できます。',0);else if(!state.busy&&!hasFiles)setAnalysis('内蔵の万能チェック動画を基準に使用します。書き出し動画を選択してください。',0);
 }window.__veblUpdateAnalyze=updateAnalyze;
+let v82ReferenceLoadInvocation=0;
 window.__veblLoadReferenceFile=async function(file,options={}){
+ const invocation=++v82ReferenceLoadInvocation;
  if(!(file instanceof Blob))throw new Error('基準動画データが不正です。');
  invalidateMeasurementResult('基準マスターが読み込まれました。書き出し動画を選択して再分析してください。');state.sourceFile=file;sourceHashPromise=null;
- try{const loaded=await loadVideo('source',file,options);if(loaded?.stale)return null;updateAnalyze();window.__veblUpdateMeasureStatus?.();return window.__veblGetInputSnapshot?.()||null;}
- catch(error){if(state.sourceFile===file){state.sourceFile=null;updateAnalyze();}if(error?.name==='AbortError')return null;throw error;}
+ try{const loaded=await loadVideo('source',file,options);if(invocation!==v82ReferenceLoadInvocation||loaded?.stale)return null;updateAnalyze();window.__veblUpdateMeasureStatus?.();return window.__veblGetInputSnapshot?.()||null;}
+ catch(error){if(invocation!==v82ReferenceLoadInvocation)return null;if(state.sourceFile===file){state.sourceFile=null;updateAnalyze();}if(error?.name==='AbortError')return null;throw error;}
 };
 const v68VideoLoadGeneration={source:0,export:0},v68PendingVideoLoad={source:null,export:null};
  const V82_VIDEO_LOAD_LIMITS={selectionMs:8000,metadataMs:30000,firstFrameMs:20000,totalMs:60000,maxAttempts:2};
