@@ -361,24 +361,26 @@ function loadMediaAdapterForTest(options = {}) {
 }
 
 test('seek completion event is missing but the strict presented frame is verified', async () => {
+  const target = 1750 / 30;
   const { api, FakeVideo } = loadMediaAdapterForTest();
   const video = new FakeVideo({ emitSeeked: false });
   const handle = await api.attach(video, { role: 'reference' });
-  const frame = await api.capture(handle, 58.333333, {
+  const frame = await api.capture(handle, target, {
     width: 1, height: 1, strictTimestamp: true, fps: 30
   });
   assert.equal(frame.audit.status, 'verified');
   assert.equal(frame.audit.method, 'requestVideoFrameCallback.mediaTime');
   assert.equal(frame.audit.verificationReason, null);
-  assert.ok(Math.abs(frame.audit.mediaTime - 58.333333) < 0.001);
+  assert.ok(Math.abs(frame.audit.mediaTime - target) < 0.001);
 });
 
 test('seek fallback does not bypass strict presented-frame timestamp validation', async () => {
+  const target = 1750 / 30;
   const { api, FakeVideo } = loadMediaAdapterForTest();
-  const video = new FakeVideo({ presentedTime: 58.433333 });
+  const video = new FakeVideo({ presentedTime: target + 0.1 });
   const handle = await api.attach(video, { role: 'reference' });
   await assert.rejects(
-    api.capture(handle, 58.333333, {
+    api.capture(handle, target, {
       width: 1, height: 1, strictTimestamp: true, fps: 30
     }),
     /presented frame did not match the expected 30fps frame/
@@ -386,14 +388,15 @@ test('seek fallback does not bypass strict presented-frame timestamp validation'
 });
 
 test('failed seek reports media diagnostics and keeps the measurement error actionable', async () => {
+  const target = 1750 / 30;
   const { api, FakeVideo } = loadMediaAdapterForTest({ seekTimeoutMs: 10 });
   const video = new FakeVideo({ noRvf: true, ignoreSeek: true });
   const handle = await api.attach(video, { role: 'export' });
   await assert.rejects(
-    api.capture(handle, 58.333333, { width: 1, height: 1, strictTimestamp: false }),
+    api.capture(handle, target, { width: 1, height: 1, strictTimestamp: false }),
     error => error.code === 'SEEK_TIMEOUT'
       && error.role === 'export'
-      && error.targetTime === 58.333333
+      && error.targetTime === target
       && /currentTime=0/.test(error.message)
       && /readyState=2/.test(error.message)
   );
