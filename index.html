@@ -273,6 +273,109 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
 @media(max-width:900px){.v8-major-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.v8-radar-layout{grid-template-columns:1fr}}
 @media(max-width:560px){.v8-degradation-grid,.v8-algorithm-grid{grid-template-columns:1fr}.v8-major-tools{grid-template-columns:1fr 1fr}}
 </style>
+<style id="v8-modern-results-ui">
+/* V8 report: visual hierarchy and progressive disclosure; scoring logic is unchanged. */
+#v8ScoreResults.v8-report{max-width:1180px;margin:26px auto 42px;display:grid;gap:16px}
+#v8ScoreResults .section{margin-top:0}
+#v8ScoreResults .v8-report-header{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;padding:4px 2px 8px}
+#v8ScoreResults .v8-report-kicker{font-size:10px;font-weight:800;letter-spacing:.16em;color:#5577b2}
+#v8ScoreResults .v8-report-header h2{margin:5px 0 4px;font-size:clamp(22px,3vw,30px);letter-spacing:-.025em;color:#1b2b43}
+#v8ScoreResults .v8-report-header p{margin:0;color:#6a788d;font-size:13px}
+#v8ScoreResults .report-actions{flex-shrink:0}
+#v8ScoreResults .report-actions button{min-height:40px}
+#v8ScoreResults .v8-report-overview{padding:clamp(18px,3vw,30px);border-color:#dce4f0;border-radius:18px;background:linear-gradient(145deg,#fff 0%,#f7f9fd 100%);box-shadow:0 9px 28px rgba(30,54,88,.07)}
+#v8ScoreResults .v8-report-overview-main{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.2fr);gap:24px;align-items:stretch}
+#v8ScoreResults .v8-report-score{display:flex;flex-direction:column;justify-content:center;padding:18px 22px;border:1px solid #dce5f4;border-radius:14px;background:linear-gradient(145deg,#f0f5ff,#f8faff);min-width:0}
+#v8ScoreResults .v8-report-label{font-size:10px;font-weight:850;letter-spacing:.16em;color:#5874a0}
+#v8ScoreResults .v8-report-score-line{display:flex;align-items:baseline;gap:8px;margin:7px 0 2px}
+#v8ScoreResults .v8-overall-value{font-size:clamp(46px,6vw,68px);font-weight:850;line-height:1.04;letter-spacing:-.055em;color:#254b86;font-variant-numeric:tabular-nums}
+#v8ScoreResults .v8-report-score-unit{font-size:15px;font-weight:700;color:#7a8ba5}
+#v8ScoreResults .v8-report-score-caption{font-size:11px;color:#687d9c}
+#v8ScoreResults .v8-report-stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#v8ScoreResults .v8-report-stat{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:13px 15px;border:1px solid #e2e8f0;border-radius:12px;background:#fff}
+#v8ScoreResults .v8-report-stat span{font-size:11px;font-weight:650;color:#697990}
+#v8ScoreResults .v8-report-stat strong{font-size:clamp(21px,2.5vw,28px);line-height:1.15;margin:5px 0 3px;color:#263b5a;font-variant-numeric:tabular-nums}
+#v8ScoreResults .v8-report-stat small{font-size:10px;color:#8b98aa}
+#v8ScoreResults .v8-report-meta{margin-top:13px;padding:0 2px;font-size:11px}
+#v8ScoreResults .v8-report-category-section{margin-top:25px}
+#v8ScoreResults .v8-report-subhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:11px}
+#v8ScoreResults .v8-report-subhead h3{margin:0;font-size:15px;color:#263950}
+#v8ScoreResults .v8-report-subhead p{margin:3px 0 0;font-size:11px;color:#78869a}
+#v8ScoreResults .v8-report-subhead-note{font-size:10px;font-weight:800;letter-spacing:.12em;color:#8998ad}
+#v8ScoreResults .v8-report-category-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#v8ScoreResults .v8-category-card{padding:14px 15px;border:1px solid #e1e7f0;border-radius:13px;background:#fff;box-shadow:0 2px 7px rgba(28,49,78,.025)}
+#v8ScoreResults .v8-category-card .k{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#586a83;font-size:11px;font-weight:700}
+#v8ScoreResults .v8-category-card .k span{font-size:10px;font-weight:650;color:#8795a8;white-space:nowrap}
+#v8ScoreResults .v8-category-card .v{margin:8px 0 3px;font-size:25px;font-weight:800;color:#263d60;line-height:1.1;font-variant-numeric:tabular-nums}
+#v8ScoreResults .v8-category-card .v small{font-size:11px;font-weight:600;color:#8996a8}
+#v8ScoreResults .v8-category-card .h{margin-top:7px;color:#8290a2;font-size:10px}
+#v8ScoreResults .v8-category-card .v7-scorebar{height:6px;margin-top:8px;background:#edf1f6;border:0}
+#v8ScoreResults .v8-category-card .v7-scorebar i{background:linear-gradient(90deg,#6f91ce,#4e72b3)}
+#v8ScoreResults .v8-score-note{margin-top:15px;padding:11px 13px;border-radius:9px;line-height:1.65}
+#v8ScoreResults .v8-report-nav{display:flex;gap:8px;overflow-x:auto;padding:2px 0 5px;scrollbar-width:thin}
+#v8ScoreResults .v8-report-nav a{flex:0 0 auto;padding:8px 13px;border:1px solid #dce4ee;border-radius:999px;background:#fff;color:#50627e;font-size:11px;font-weight:700;text-decoration:none;transition:background .15s,border-color .15s,color .15s}
+#v8ScoreResults .v8-report-nav a:hover,#v8ScoreResults .v8-report-nav a:focus-visible{background:#edf3ff;border-color:#9cb5e2;color:#294d85;outline:none}
+#v8ScoreResults .v8-report-panel{padding:clamp(17px,2.4vw,26px);border:1px solid #e0e6ef;border-radius:16px;box-shadow:0 4px 16px rgba(25,45,74,.035);scroll-margin-top:18px}
+#v8ScoreResults .v8-report-panel-head{display:flex;align-items:flex-start;gap:13px;margin-bottom:18px}
+#v8ScoreResults .v8-report-step{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:10px;background:#edf3ff;color:#466ba8;font-size:11px;font-weight:850;font-variant-numeric:tabular-nums}
+#v8ScoreResults .v8-report-panel-head h2{margin:0 0 4px;font-size:17px;color:#24364f}
+#v8ScoreResults .v8-report-panel-head p{margin:0;color:#77869a;font-size:11px;line-height:1.55}
+#v8ScoreResults .v8-report-subsection{margin-top:18px}
+#v8ScoreResults .v8-report-subsection h3{margin:0 0 8px;color:#3a4c66;font-size:13px}
+#v8ScoreResults #v8RadarCanvas{background:#0d1725;border:1px solid #d8e0ec;border-radius:13px}
+#v8ScoreResults .v8-radar-layout{gap:22px}
+#v8ScoreResults .v8-radar-key{background:#f7f9fc;border-color:#e2e8f0;color:#53657d}
+#v8ScoreResults .v8-radar-key strong{color:#2c4263}
+#v8ScoreResults .v8-benchmark-import{padding:15px;border-color:#e1e7ef;border-radius:12px;background:#f7f9fc}
+#v8ScoreResults .v8-benchmark-import label{color:#52647e;font-weight:700}
+#v8ScoreResults .v8-benchmark-import input{color:#65758c}
+#v8ScoreResults .v8-major-tool,#v8ScoreResults .v8-degradation-card,#v8ScoreResults .v8-algorithm-card{background:#f8fafd;border-color:#e1e7ef;color:#293c57;border-radius:12px}
+#v8ScoreResults .v8-major-tool small,#v8ScoreResults .v8-degradation-card p,#v8ScoreResults .v8-algorithm-card p{color:#65758b}
+#v8ScoreResults .v8-degradation-card .v8-card-meta,#v8ScoreResults .v8-algorithm-card .v8-card-meta{color:#75849a}
+#v8ScoreResults .v8-degradation-card h4,#v8ScoreResults .v8-algorithm-card h4{color:#2e425d}
+#v8ScoreResults .v8-algorithm-card .v8-confidence{color:#4f6482;border-color:#cbd7e8;background:#f0f4fa}
+#v8ScoreResults .v8-benchmark-chart-wrap{background:#0d1725;border-color:#dbe3ed;border-radius:13px}
+#v8ScoreResults #v8BenchmarkChart{max-height:300px}
+#v8ScoreResults .v8-item-table-wrap{max-height:620px}
+#v8ScoreResults .v8-item-table{min-width:860px}
+#v8ScoreResults .v8-item-table th,#v8ScoreResults .v8-item-table td{padding:11px 13px}
+#v8ScoreResults .v8-item-table th:nth-child(2),#v8ScoreResults .v8-item-table td:nth-child(2),
+#v8ScoreResults .v8-item-table th:nth-child(3),#v8ScoreResults .v8-item-table td:nth-child(3),
+#v8ScoreResults .v8-item-table th:nth-child(5),#v8ScoreResults .v8-item-table td:nth-child(5),
+#v8ScoreResults .v8-item-table th:nth-child(6),#v8ScoreResults .v8-item-table td:nth-child(6){text-align:left}
+#v8ScoreResults .v8-item-table td:nth-child(3){min-width:190px;white-space:normal}
+#v8ScoreResults .v8-item-table td:nth-child(5){min-width:240px;white-space:normal;overflow-wrap:anywhere}
+#v8ScoreResults .v8-item-table td:nth-child(6){min-width:120px}
+#v8ScoreResults .v8-item-score{color:#2f568f;font-weight:800}
+#v8ScoreResults .v8-table-footnote{margin:9px 1px 0;color:#8996a8;font-size:10px}
+#v8ScoreResults .v8-method-details{margin:0;padding:15px 17px;background:#f8fafd;border:1px solid #e1e7ef;border-radius:12px}
+#v8ScoreResults .v8-method-details summary{color:#405675;font-size:12px}
+#v8ScoreResults .v8-method-content{padding-top:10px;line-height:1.7}
+#v8ScoreResults .v8-method-content p{margin:8px 0;color:#586a82;font-size:12px}
+@media(max-width:900px){
+ #v8ScoreResults .v8-report-overview-main{grid-template-columns:1fr}
+ #v8ScoreResults .v8-report-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #v8ScoreResults .v8-report-header{align-items:flex-start;flex-direction:column}
+ #v8ScoreResults .report-actions{width:100%}
+}
+@media(max-width:560px){
+ #v8ScoreResults.v8-report{margin:18px auto 30px;gap:12px}
+ #v8ScoreResults .v8-report-header h2{font-size:23px}
+ #v8ScoreResults .v8-report-overview{padding:14px}
+ #v8ScoreResults .v8-report-score{padding:16px}
+ #v8ScoreResults .v8-report-stat-grid{gap:7px}
+ #v8ScoreResults .v8-report-stat{padding:10px}
+ #v8ScoreResults .v8-report-category-grid{grid-template-columns:1fr 1fr;gap:7px}
+ #v8ScoreResults .v8-category-card{padding:11px}
+ #v8ScoreResults .v8-category-card .v{font-size:21px}
+ #v8ScoreResults .v8-report-panel{padding:14px}
+ #v8ScoreResults .v8-radar-layout{grid-template-columns:1fr}
+ #v8ScoreResults .report-actions button{flex:1}
+}
+@media(prefers-reduced-motion:reduce){
+ #v8ScoreResults .v8-report-nav a{transition:none}
+}
+</style>
 </head>
 <body class="vebl-redesigned vebl-two-screen vebl-booting">
 <div id="veblBootSplash" role="status" aria-live="polite" aria-label="VEBL 起動中">
@@ -733,63 +836,104 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
 <div class="notice" id="v8CalibrationNote"></div>
 </div>
 </div>
-<div class="hidden" id="v8ScoreResults">
-<div class="panel section">
-<div class="sectionhead"><div><h2>02 / 総合品質スコア</h2><div class="sub">6カテゴリの固定ウェイトによる加重幾何平均。未測定項目は0点扱いせず、対象外としてカテゴリ内・総合配点を再正規化します。</div></div><div class="report-actions"><button id="v8Csv">スコアCSV</button><button class="primary" id="v8Json">詳細JSON</button></div></div>
-<div class="v8-overall"><div class="small">総合品質スコア</div><div class="v8-overall-value" id="v8OverallScore">—</div><div class="small" id="v8OverallMeta">—</div></div>
-<div class="v7-kpis" id="v8CategoryCards"></div>
-<div class="notice" id="v8ScoreNote"></div>
-</div>
-<div class="panel section" id="v8RadarPanel">
-<h2>03 / 部門別レーダーチャート</h2>
-<div class="sub">空間画質・時間品質・色階調・幾何精度・信号忠実度・ストリーム整合の6部門を0〜100点で表示します。N/A部門は欠測として扱います。</div>
-<div class="v8-radar-layout">
-  <canvas id="v8RadarCanvas" width="760" height="520" aria-label="6部門の品質レーダーチャート"></canvas>
-  <div id="v8RadarLegend" class="v8-radar-legend"></div>
-</div>
-</div>
-<div class="panel section" id="v8BenchmarkPanel">
-<h2>04 / 主要な書き出しツールとのスコア比較</h2>
-<div class="sub">他ツールのVEBL詳細JSONを読み込み、同じ基準素材・同じ採点モデルのデータを優先して比較します。</div>
-<div class="v8-benchmark-import">
-  <label for="v8BenchmarkFiles">比較レポートJSON（複数選択可）</label>
-  <input id="v8BenchmarkFiles" type="file" accept=".json,application/json" multiple>
-  <div class="actions">
-    <button id="v8ExportBenchmarkData">比較データを書き出す</button>
-    <button id="v8ClearBenchmarkData" class="subtle">登録データを削除</button>
+<div class="hidden v8-report" id="v8ScoreResults">
+<header class="v8-report-header">
+  <div>
+    <div class="v8-report-kicker">VIDEO EXPORT BENCHMARK LAB / ANALYSIS REPORT</div>
+    <h2>書き出し品質レポート</h2>
+    <p>総合評価から検査根拠まで、分析結果をひとつのレポートにまとめています。</p>
   </div>
-  <div class="small" id="v8BenchmarkImportStatus">比較データはこのブラウザー内に保存されます。外部送信は行いません。</div>
-</div>
-<div class="v8-major-tools" id="v8MajorToolList"></div>
-<div class="v8-benchmark-chart-wrap">
-  <canvas id="v8BenchmarkChart" width="1100" height="260" aria-label="同条件の総合品質スコア比較"></canvas>
-  <div class="small" id="v8BenchmarkChartNote"></div>
-</div>
-<div class="tablewrap section">
-<table><thead><tr><th>書き出しツール</th><th>プロファイル</th><th>出力形式</th><th>総合</th><th>空間</th><th>時間</th><th>色・階調</th><th>幾何</th><th>信号</th><th>ストリーム</th><th>比較条件</th></tr></thead><tbody id="v8BenchmarkBody"></tbody></table>
-</div>
-<div class="notice warn">比較点はVEBL独自モデルの実測値です。未登録のツールに仮の点数は割り当てません。基準素材名・サイズ、採点モデルが一致しないデータは参考表示にとどめ、同条件チャートから除外します。</div>
-</div>
-<div class="panel section" id="v8DegradationPanel">
-<h2>05 / 劣化状態の説明と演算法の特徴推定</h2>
-<div class="sub">検出スコアの低い項目から、画面上で起こり得る見え方と処理系の候補を説明します。</div>
-<h3 class="section">検出された劣化</h3>
-<div id="v8DegradationCards" class="v8-degradation-grid"></div>
-<h3 class="section">整合する演算法・処理特徴の候補</h3>
-<div id="v8AlgorithmCandidates" class="v8-algorithm-grid"></div>
-<h3 class="section">既知ツールの出力指紋との近さ</h3>
-<div id="v8ToolFingerprintMatches" class="v8-algorithm-grid"></div>
-<div class="notice warn">この推定は劣化シグネチャに基づく仮説です。特定ソフト名・コーデック・内部フィルターを断定する機能ではありません。同じ劣化は複数の処理経路で発生するため、実際のツール特定には同一素材・同一設定で作成した既知出力との指紋データベースが必要です。</div>
-</div>
-<div class="panel section">
-<h2>06 / 19項目の個別スコア</h2>
-<div class="sub">測定値・対象数・算出状態を保持します。N/Aは対応信号やメタデータがなく測定できない項目であり、100点ではありません。</div>
-<div class="tablewrap section"><table><thead><tr><th>#</th><th>カテゴリ</th><th>検査項目</th><th>スコア</th><th>実測severity / 値</th><th>測定状態</th></tr></thead><tbody id="v8ItemBody"></tbody></table></div>
-</div>
-<div class="panel section">
-<h2>07 / 重複減点の抑制と採点根拠</h2>
-<div class="small" id="v8MethodDetails"></div>
-</div>
+  <div class="report-actions">
+    <button id="v8Csv">CSVを書き出す</button>
+    <button class="primary" id="v8Json">詳細JSONを書き出す</button>
+  </div>
+</header>
+
+<section class="panel v8-report-overview" aria-labelledby="v8OverviewTitle">
+  <div class="v8-report-overview-main">
+    <div class="v8-report-score">
+      <div class="v8-report-label" id="v8OverviewTitle">OVERALL QUALITY</div>
+      <div class="v8-report-score-line"><span class="v8-overall-value" id="v8OverallScore">—</span><span class="v8-report-score-unit">/ 100</span></div>
+      <div class="v8-report-score-caption">VEBL独自モデルによる書き出し品質評価</div>
+    </div>
+    <div class="v8-report-stat-grid" aria-label="測定サマリー">
+      <div class="v8-report-stat"><span>適用部門</span><strong id="v8SummaryCategories">—</strong><small>6部門中</small></div>
+      <div class="v8-report-stat"><span>測定済み項目</span><strong id="v8SummaryItems">—</strong><small>19項目を基準</small></div>
+      <div class="v8-report-stat"><span>フレーム照合率</span><strong id="v8SummaryCoverage">—</strong><small>対応フレームの割合</small></div>
+      <div class="v8-report-stat"><span>時間方向分析</span><strong id="v8SummaryTemporal">—</strong><small>V9拡張の適用状態</small></div>
+    </div>
+  </div>
+  <div class="v8-report-meta small" id="v8OverallMeta">未測定項目は0点として扱いません。詳細な精度はJSONレポートに保持されます。</div>
+
+  <div class="v8-report-category-section">
+    <div class="v8-report-subhead">
+      <div><h3>部門別スコア</h3><p>各部門の評価値と、総合スコアに対する配点比率</p></div>
+      <span class="v8-report-subhead-note">6 CATEGORIES</span>
+    </div>
+    <div class="v8-report-category-grid" id="v8CategoryCards"></div>
+  </div>
+  <div class="notice v8-score-note" id="v8ScoreNote"></div>
+</section>
+
+<nav class="v8-report-nav" aria-label="レポート内の移動">
+  <a href="#v8RadarPanel">部門バランス</a>
+  <a href="#v8DegradationPanel">劣化・処理候補</a>
+  <a href="#v8BenchmarkPanel">ツール比較</a>
+  <a href="#v8ItemsPanel">検査項目</a>
+  <a href="#v8MethodPanel">採点方法</a>
+</nav>
+
+<section class="panel v8-report-panel" id="v8RadarPanel">
+  <div class="v8-report-panel-head"><span class="v8-report-step">01</span><div><h2>部門別バランス</h2><p>6部門のスコア分布をレーダーチャートで確認します。N/Aは未測定として扱います。</p></div></div>
+  <div class="v8-radar-layout">
+    <canvas id="v8RadarCanvas" width="760" height="520" aria-label="6部門の品質レーダーチャート"></canvas>
+    <div id="v8RadarLegend" class="v8-radar-legend"></div>
+  </div>
+</section>
+
+<section class="panel v8-report-panel" id="v8DegradationPanel">
+  <div class="v8-report-panel-head"><span class="v8-report-step">02</span><div><h2>劣化の要約と処理特徴の候補</h2><p>検出された特徴、見え方への影響、推定の根拠を分けて確認します。</p></div></div>
+  <div class="v8-report-subsection"><h3>検出された劣化</h3><div id="v8DegradationCards" class="v8-degradation-grid"></div></div>
+  <div class="v8-report-subsection"><h3>整合する演算法・処理特徴の候補</h3><div id="v8AlgorithmCandidates" class="v8-algorithm-grid"></div></div>
+  <div class="v8-report-subsection"><h3>既知ツールの出力指紋との近さ</h3><div id="v8ToolFingerprintMatches" class="v8-algorithm-grid"></div></div>
+  <div class="notice warn">処理候補は劣化シグネチャに基づく仮説です。特定ソフト名・コーデック・内部フィルターを断定するものではありません。</div>
+</section>
+
+<section class="panel v8-report-panel" id="v8BenchmarkPanel">
+  <div class="v8-report-panel-head"><span class="v8-report-step">03</span><div><h2>主要な書き出しツールとの比較</h2><p>同じ基準素材・同じ採点モデルで測定された実レポートを優先して比較します。</p></div></div>
+  <div class="v8-benchmark-import">
+    <label for="v8BenchmarkFiles">比較レポートJSON（複数選択可）</label>
+    <input id="v8BenchmarkFiles" type="file" accept=".json,application/json" multiple>
+    <div class="actions">
+      <button id="v8ExportBenchmarkData">比較データを書き出す</button>
+      <button id="v8ClearBenchmarkData" class="subtle">登録データを削除</button>
+    </div>
+    <div class="small" id="v8BenchmarkImportStatus">比較データはこのブラウザー内に保存されます。外部送信は行いません。</div>
+  </div>
+  <div class="v8-major-tools" id="v8MajorToolList"></div>
+  <div class="v8-benchmark-chart-wrap">
+    <canvas id="v8BenchmarkChart" width="1100" height="260" aria-label="同条件の総合品質スコア比較"></canvas>
+    <div class="small" id="v8BenchmarkChartNote"></div>
+  </div>
+  <div class="tablewrap section">
+    <table><thead><tr><th>書き出しツール</th><th>プロファイル</th><th>出力形式</th><th>総合</th><th>空間</th><th>時間</th><th>色・階調</th><th>幾何</th><th>信号</th><th>ストリーム</th><th>比較条件</th></tr></thead><tbody id="v8BenchmarkBody"></tbody></table>
+  </div>
+  <div class="notice warn">比較点はVEBL独自モデルによる実測値です。未登録ツールに仮の点数は割り当てません。比較条件が一致しないデータは参考情報として区別し、同条件チャートには含めません。</div>
+</section>
+
+<section class="panel v8-report-panel" id="v8ItemsPanel">
+  <div class="v8-report-panel-head"><span class="v8-report-step">04</span><div><h2>19項目の検査結果</h2><p>部門別の詳細スコア、実測値、測定状態を一覧で確認します。未測定項目はN/Aと表示します。</p></div></div>
+  <div class="tablewrap v8-item-table-wrap"><table class="v8-item-table"><thead><tr><th>#</th><th>部門</th><th>検査項目</th><th>スコア</th><th>実測severity / 値</th><th>測定状態</th></tr></thead><tbody id="v8ItemBody"></tbody></table></div>
+  <p class="v8-table-footnote">画面上のスコアは小数1桁で表示します。より細かな数値は詳細JSONに保持されます。</p>
+</section>
+
+<section class="panel v8-report-panel" id="v8MethodPanel">
+  <div class="v8-report-panel-head"><span class="v8-report-step">05</span><div><h2>採点方法と評価上の注意</h2><p>スコアの読み方、配点ウェイト、重複減点の扱いを確認できます。</p></div></div>
+  <details class="v8-method-details">
+    <summary>採点根拠・計算方法の詳細を表示</summary>
+    <div class="small v8-method-content" id="v8MethodDetails"></div>
+  </details>
+</section>
 </div>
 </section>
 <section class="hidden" id="tab-temporal">
@@ -5704,9 +5848,18 @@ function v8InitEnhancedReportUI(){
  });
 }
 
-function v8RenderScoreReport(r){$('v8ScoreResults').classList.remove('hidden');$('v8OverallScore').textContent=r.summary.overallScore==null?'N/A':r.summary.overallScore.toFixed(9);$('v8OverallMeta').textContent=`適用カテゴリ ${r.summary.applicableCategories}/6 · 測定項目 ${r.summary.applicableItems}/${r.summary.totalItems} · フレーム照合率 ${r.summary.frameCoverage.toFixed(6)}% · V9時間分析 ${r.summary.temporalExtensionApplied?'適用':'未実行'}`;
- const cc=$('v8CategoryCards');cc.innerHTML='';r.categories.forEach(c=>{const el=document.createElement('div');el.className='v7-card';el.innerHTML=`<div class="k">${c.label} · ${(c.weight*100).toFixed(0)}%</div><div class="v">${c.score==null?'N/A':c.score.toFixed(6)}${c.score==null?'':' <small>/100</small>'}</div><div class="v7-scorebar"><i style="width:${c.score==null?0:c.score}%"></i></div><div class="h">適用グループ ${c.applicableGroups}</div>`;cc.appendChild(el);});
- const body=$('v8ItemBody');body.innerHTML='';r.items.forEach(x=>{const tr=document.createElement('tr');const vals=[String(x.n).padStart(2,'0'),V8_CATEGORY_LABELS[x.cat],x.label,x.score==null?'N/A':x.score.toFixed(9),x.detail||'—',x.status];vals.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===3)td.className='v8-item-score';tr.appendChild(td);});body.appendChild(tr);});
+function v8RenderScoreReport(r){
+ $('v8ScoreResults').classList.remove('hidden');
+ const overall=r.summary.overallScore,overallEl=$('v8OverallScore');
+ overallEl.textContent=overall==null?'N/A':overall.toFixed(1);
+ overallEl.title=overall==null?'総合スコアは算出されていません':`詳細値：${overall.toFixed(9)} / 100`;
+ $('v8SummaryCategories').textContent=`${r.summary.applicableCategories}/6`;
+ $('v8SummaryItems').textContent=`${r.summary.applicableItems}/${r.summary.totalItems}`;
+ $('v8SummaryCoverage').textContent=Number.isFinite(r.summary.frameCoverage)?`${r.summary.frameCoverage.toFixed(1)}%`:'N/A';
+ $('v8SummaryTemporal').textContent=r.summary.temporalExtensionApplied?'適用':'未実行';
+ $('v8OverallMeta').textContent='VEBL独自モデルによる暫定評価です。未測定項目は0点として扱わず、詳細JSONには計算時の精度を保持します。';
+ const cc=$('v8CategoryCards');cc.innerHTML='';r.categories.forEach(c=>{const el=document.createElement('div');el.className='v7-card v8-category-card';el.title=c.score==null?'この部門は未測定です':`詳細値：${c.score.toFixed(9)} / 100`;const scoreWidth=c.score==null?0:Math.max(0,Math.min(100,c.score));el.innerHTML=`<div class="k">${c.label}<span>${(c.weight*100).toFixed(0)}% 配点</span></div><div class="v">${c.score==null?'N/A':c.score.toFixed(1)}${c.score==null?'':' <small>/ 100</small>'}</div><div class="v7-scorebar"><i style="width:${scoreWidth}%"></i></div><div class="h">適用グループ ${c.applicableGroups}</div>`;cc.appendChild(el);});
+ const body=$('v8ItemBody');body.innerHTML='';r.items.forEach(x=>{const tr=document.createElement('tr');const vals=[String(x.n).padStart(2,'0'),V8_CATEGORY_LABELS[x.cat],x.label,x.score==null?'N/A':x.score.toFixed(1),x.detail||'—',x.status];vals.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===3){td.className='v8-item-score';if(x.score!=null)td.title=`詳細値：${x.score.toFixed(9)}`;}tr.appendChild(td);});body.appendChild(tr);});
  $('v8ScoreNote').textContent=`採点モデル ${r.scoreModel}。完全一致の信号忠実度は100点。1コード値以上の差はV6のMAE/RMSEにより減点します。相関のある blur/texture と flicker/pumping は同一グループ内で重複加算しません。${r.summary.temporalExtensionApplied?'V9の全フレーム時間分析によるフリッカー・重複・ポンピング・ゴースティング疑い・フローティング疑い・モスキート変動を反映しています。':'V9は未実行のため、時間方向はV7値を使用し、V9追加項目はN/Aです。'} N/A項目は0点とせず除外し、適用可能なカテゴリのウェイトを再正規化します。`;
  $('v8MethodDetails').innerHTML=`<p><b>カテゴリ配点：</b>空間28% / 時間22% / 色20% / 幾何10% / 信号忠実度10% / ストリーム10%。一部カテゴリがN/Aの場合、残りのカテゴリウェイトを合計100%に再正規化します。</p><p><b>カテゴリ内：</b>各グループを幾何平均で統合。blurとtexture、flickerとpumpingは相関グループとして最も低いスコアを採用し、同じ傾向を二重に大きく減点しないようにします。</p><p><b>総合点：</b>有効カテゴリを固定ウェイトによる加重幾何平均で統合します。カテゴリの重みが大きいほど総合点への影響が強くなります。</p><p><b>V9拡張：</b>V9を実行した場合、フリッカー・重複・ポンピングはV9の時間方向解析値で置き換え、ゴースティング疑い・テクスチャフローティング疑い・モスキートノイズ時間変動を追加します。V9を実行していない場合、追加3項目はN/Aとして除外します。</p><p><b>注意：</b>この総合点はVEBL独自モデルです。人間の主観品質や他社製品の公的評価尺度と同一ではありません。V7検出器のgain係数はまだ主観校正されていないため、現時点では「暫定スコア」として扱います。</p>`;
  v8RenderEnhancedReport(r);
