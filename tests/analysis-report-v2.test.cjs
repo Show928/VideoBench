@@ -538,3 +538,23 @@ test('Easy comparison slot uses the VEBL light and dark theme', () => {
   assert.match(html, /vebl-theme-dark #veblQuickResult \.v8-relative-benchmark/);
   assert.match(html, /#veblQuickResult \.v8-relative-chart-legend i\.current\{background:#0f6868\}/);
 });
+
+
+test('uploaded Canva and Weilo results have a published standalone comparison chart', () => {
+  const dir = path.join(__dirname, '..', 'docs', 'bench-results');
+  const data = JSON.parse(fs.readFileSync(path.join(dir, 'canva-weilo-score-comparison-2026-12-08.json'), 'utf8'));
+  const chart = fs.readFileSync(path.join(dir, 'canva-weilo-score-comparison-2026-12-08.html'), 'utf8');
+  const svg = fs.readFileSync(path.join(dir, 'canva-weilo-score-comparison-2026-12-08.svg'), 'utf8');
+  assert.equal(data.records.length, 2);
+  assert.equal(data.records[0].software, 'Canva');
+  assert.equal(data.records[1].software, 'Weilo');
+  assert.ok(Math.abs(data.records[0].overallScore - 99.18988769209635) < 1e-10);
+  assert.ok(Math.abs(data.records[1].overallScore - 99.36857946665542) < 1e-10);
+  assert.equal(data.sharedConditions.reference.sha256, '6dadb504ff3886050e5b9a4f8c1c308608b62a61f47e5a5625804ece238eed37');
+  assert.equal(data.comparability.strictOutputStreamEquivalenceVerified, false);
+  assert.equal(data.records[0].categories.length, 6);
+  assert.equal(data.records[1].categories.length, 6);
+  assert.match(chart, /canva-weilo-score-comparison-2026-12-08\\.svg/);
+  assert.match(svg, /VEBL 総合スコア/);
+  assert.match(html, /docs\\/bench-results\\/canva-weilo-score-comparison-2026-12-08\\.html/);
+});

@@ -1,0 +1,44 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Canva / Weilo 書き出しスコア比較 — VideoBench</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1916;--panel:#152620;--line:#355148;--text:#edf5f0;--muted:#a9bcb3;--canva:#36b39e;--weilo:#a68adf}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}main{max-width:1120px;margin:auto;padding:32px 22px 56px}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.2;margin:10px 0 14px}h2{font-size:22px;margin:0 0 14px}p{margin:8px 0;color:var(--muted)}a{color:#8bd8c8}.eyebrow{color:#8bd8c8;font-size:12px;letter-spacing:.12em;font-weight:700}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 24px}.meta span{border:1px solid var(--line);border-radius:999px;padding:5px 11px;color:#c8d8d0;font-size:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin:18px 0}.takeaway{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}.score{border-radius:12px;padding:14px;background:#203a32}.score.canva{border-left:4px solid var(--canva)}.score.weilo{border-left:4px solid var(--weilo)}.score.delta{border-left:4px solid #86c3a8}.score small{color:var(--muted);display:block}.score strong{font-size:28px;font-variant-numeric:tabular-nums}
+.chart{display:block;width:100%;height:auto;margin:6px 0}.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}thead th{color:#afc4b9;font-weight:600}
+.note{border-left:3px solid #d4ae66;padding:12px 14px;background:#302b20;border-radius:8px;color:#f0dfbd;margin:12px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.kv{background:#203a32;padding:13px;border-radius:10px}.kv b{display:block;font-size:12px;color:var(--muted);font-weight:500}.kv span{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+ul{margin:8px 0;padding-left:21px;color:var(--muted)}li{margin:7px 0}.small{font-size:12px;color:var(--muted)}
+@media(max-width:680px){main{padding:22px 12px 40px}.panel{padding:15px}.takeaway{grid-template-columns:1fr}.grid{grid-template-columns:1fr}table{font-size:12px}th,td{padding:8px}}
+</style></head><body><main>
+<div class="eyebrow">VIDEOBENCH · UPLOADED SCORE COMPARISON</div><h1>Canva と Weilo の書き出しスコア比較</h1>
+<p>2026年12月8日にGitHubへアップロードされた2件のVEBL測定レポートを、同じ採点モデルの実測値で比較。</p>
+<div class="meta"><span>VEBL V68</span><span>standalone-score-v1</span><span>各256サンプル</span><span>1920×1080 / 110秒</span><span>H.264 / 20 Mbps（設定値）</span></div>
+<section class="panel"><h2>総合スコア</h2><div class="takeaway">
+<div class="score canva"><small>Canva</small><strong>99.19</strong><small>/ 100点</small></div>
+<div class="score weilo"><small>Weilo</small><strong>99.37</strong><small>/ 100点</small></div>
+<div class="score delta"><small>差（Weilo − Canva）</small><strong>+0.18</strong><small>Weiloが上回る</small></div>
+</div><img class="chart" src="canva-weilo-score-comparison-2026-12-08.svg" alt="CanvaとWeiloの総合および6部門の横棒グラフ"><p class="small">横軸は0〜100点の固定目盛り。元レポートの実測値を使用し、再計算や補正はしていません。</p></section>
+<section class="panel"><h2>6部門スコア</h2><div class="tablewrap"><table><thead><tr><th>部門</th><th>Canva</th><th>Weilo</th><th>差（Weilo−Canva）</th></tr></thead><tbody><tr><th>空間画質・解像感</th><td>99.03</td><td>99.45</td><td>+0.42</td></tr><tr><th>時間方向品質</th><td>99.09</td><td>99.54</td><td>+0.46</td></tr><tr><th>色・階調</th><td>99.19</td><td>98.65</td><td>-0.53</td></tr><tr><th>画面構造・幾何精度</th><td>99.68</td><td>99.76</td><td>+0.09</td></tr><tr><th>圧縮・テクスチャ忠実度</th><td>98.96</td><td>99.43</td><td>+0.47</td></tr><tr><th>時間・ストリーム整合性</th><td>99.67</td><td>99.78</td><td>+0.12</td></tr></tbody></table></div><p>Weiloは空間・時間・幾何・圧縮／テクスチャ・ストリームの5部門で高く、Canvaは色・階調で高い結果です。</p></section>
+<section class="panel"><h2>関連する基本指標</h2><div class="tablewrap"><table><thead><tr><th>指標</th><th>単位</th><th>Canva</th><th>Weilo</th><th>方向</th></tr></thead><tbody><tr><th>画素忠実度スコア</th><td>点</td><td>99.00</td><td>99.08</td><td>高い方が高評価</td></tr><tr><th>PSNR RGB</th><td>dB</td><td>38.066</td><td>35.949</td><td>高い方が高評価</td></tr><tr><th>SSIM</th><td>—</td><td>0.966925</td><td>0.999168</td><td>高い方が高評価</td></tr><tr><th>MAE</th><td>—</td><td>2.2924</td><td>1.5976</td><td>低い方が差が小さい</td></tr><tr><th>RMSE</th><td>—</td><td>3.1861</td><td>4.0652</td><td>低い方が差が小さい</td></tr><tr><th>完全一致画素率</th><td>%</td><td>14.10</td><td>17.12</td><td>高い方が高評価</td></tr></tbody></table></div><p class="small">PSNR・SSIM・MAE・RMSE・完全一致画素率は性質が異なるため、総合スコアの棒グラフには混在させていません。</p></section>
+<section class="panel"><h2>測定条件と比較上の注意</h2><div class="grid">
+<div class="kv"><b>基準素材</b><span>VEBL_Universal_Test_Master_1080p30_SDR_v2.mp4</span></div>
+<div class="kv"><b>基準素材 SHA-256</b><span>6dadb504ff3886050e5b9a4f8c1c308608b62a61f47e5a5625804ece238eed37（両方一致）</span></div>
+<div class="kv"><b>測定設定</b><span>Easy / Overall · Standard · 256 samples</span></div>
+<div class="kv"><b>採点・計画</b><span>standalone-score-v1 · VEBL-SamplePlanCore-1.0</span></div>
+<div class="kv"><b>測定環境</b><span>MacIntel · CriOS 159 / Safari 605.1.15（User-Agent一致）</span></div>
+<div class="kv"><b>出力ファイルサイズ</b><span>Canva 13.76 MB · Weilo 105.90 MB</span></div>
+</div>
+<div class="note"><b>比較の範囲：</b>基準素材、VEBL採点モデル、サンプル計画、解像度・尺、記録された設定は一致。一方、実際の出力ストリームのcodec profile・pixel format・実測bitrateがないため、エンコード条件の完全一致までは確認できません。これはアップロード済み2件の参考比較であり、現行アプリの厳密な同条件ランキングには登録していません。</div>
+<ul>
+<li>Canva／Weiloの表記はZIPファイル名に基づきます。両方のreport.jsonのsoftware欄は「自作ソフト」です。</li>
+<li>測定完全性の必須検査は両方ともcomplete（5 pass・0 warning・0 fail）。</li>
+<li>補助のV64連続時間分析は両方ともpartial（Canva 90.18%、Weilo 91.04%）。総合スコアとは別の診断値です。</li>
+<li>出力ファイルのSHA-256は未記録。外部VMAF・float_ms_ssim・CAMBIも含まれていません。</li>
+</ul></section>
+<section class="panel"><h2>元データ</h2><ul>
+<li><a href="VEBL_result_VEBL_Universal_Test_Master_1080p30_SDR_v2.mp4__.mp4_2026-12-08T08-47-19-788Z__CanvaResult.zip">CanvaResult.zip</a></li>
+<li><a href="VEBL_result_VEBL_Universal_Test_Master_1080p30_SDR_v2.mp4__.mp4_2026-12-08T09-11-40-780Z__WeiloResult.zip">WeiloResult.zip</a></li>
+<li><a href="canva-weilo-score-comparison-2026-12-08.json">抽出データJSON</a></li>
+</ul></section>
+<p class="small">生成日：2026-12-08 · 出典：各ZIP内 report.json / measurement-result.json / scores.csv</p>
+</main></body></html>

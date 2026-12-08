@@ -1,0 +1,257 @@
+{
+  "schema": "VEBL-Canva-Weilo-Score-Comparison-1.0",
+  "generatedAt": "2026-12-08T18:05:00+09:00",
+  "scoreSource": "report.json summary.overallScore/categories; cross-checked against measurement-result.json and scores.csv",
+  "measurementModel": {
+    "reportSchema": "VEBL-RunReport-V68-1.0",
+    "modelVersion": "standalone-score-v1",
+    "toolVersion": "68.0"
+  },
+  "sharedConditions": {
+    "reference": {
+      "name": "VEBL_Universal_Test_Master_1080p30_SDR_v2.mp4",
+      "sizeBytes": 23192943,
+      "sha256": "6dadb504ff3886050e5b9a4f8c1c308608b62a61f47e5a5625804ece238eed37",
+      "width": 1920,
+      "height": 1080,
+      "durationSeconds": 110
+    },
+    "workflow": {
+      "mode": "easy",
+      "scope": "overall",
+      "analysisMode": "standard"
+    },
+    "sampling": {
+      "sampleCount": 256,
+      "planVersion": "VEBL-SamplePlanCore-1.0",
+      "algorithm": "deterministic-scene-stratified-adjacent-pairs",
+      "fps": 30,
+      "sceneCount": 16,
+      "startSeconds": 0,
+      "endSeconds": 110,
+      "offsetSeconds": 0
+    },
+    "configuredExportProfile": "H.264 / 20 Mbps",
+    "environment": {
+      "platform": "MacIntel",
+      "userAgentFamily": "CriOS 159 / Safari 605.1.15",
+      "sameUserAgent": true
+    }
+  },
+  "records": [
+    {
+      "id": "canva",
+      "software": "Canva",
+      "labelSource": "CanvaResult ZIP filename",
+      "reportSoftwareField": "自作ソフト",
+      "createdAt": "2026-12-08T08:47:19.788Z",
+      "export": {
+        "fileName": "名称未設定のデザイン.mp4",
+        "sizeBytes": 13761441,
+        "width": 1920,
+        "height": 1080,
+        "durationSeconds": 110
+      },
+      "overallScore": 99.18988769209635,
+      "pixelFidelityScore": 98.99587426282804,
+      "metrics": {
+        "psnrRgbDb": 38.06562164558061,
+        "ssim": 0.9669249997353756,
+        "mae": 2.2924161425931953,
+        "rmse": 3.186097766577653,
+        "exactPixelRatePercent": 14.101603190104168
+      },
+      "categories": [
+        {
+          "key": "spatial",
+          "label": "空間画質・解像感",
+          "weight": 0.25,
+          "score": 99.03190382983414
+        },
+        {
+          "key": "temporal",
+          "label": "時間方向品質",
+          "weight": 0.2,
+          "score": 99.0855802885631
+        },
+        {
+          "key": "color",
+          "label": "色・階調",
+          "weight": 0.2,
+          "score": 99.18507952217418
+        },
+        {
+          "key": "geometry",
+          "label": "画面構造・幾何精度",
+          "weight": 0.1,
+          "score": 99.67824704262762
+        },
+        {
+          "key": "render",
+          "label": "圧縮・テクスチャ忠実度",
+          "weight": 0.15,
+          "score": 98.95679796355381
+        },
+        {
+          "key": "stream",
+          "label": "時間・ストリーム整合性",
+          "weight": 0.1,
+          "score": 99.66753471190076
+        }
+      ],
+      "synchronization": {
+        "status": "aligned",
+        "confidence": "medium",
+        "offsetSeconds": 0
+      },
+      "measurementIntegrity": {
+        "classification": "complete",
+        "pass": 5,
+        "warning": 0,
+        "fail": 0,
+        "notApplicable": 5
+      },
+      "continuousTemporal": {
+        "status": "partial",
+        "coveragePercent": 90.1844532279315,
+        "matchedFrames": 1369,
+        "expectedFrames": 1518
+      }
+    },
+    {
+      "id": "weilo",
+      "software": "Weilo",
+      "labelSource": "WeiloResult ZIP filename",
+      "reportSoftwareField": "自作ソフト",
+      "createdAt": "2026-12-08T09:11:40.780Z",
+      "export": {
+        "fileName": "タイトルなし.mp4",
+        "sizeBytes": 105895261,
+        "width": 1920,
+        "height": 1080,
+        "durationSeconds": 110
+      },
+      "overallScore": 99.36857946665542,
+      "pixelFidelityScore": 99.08317220702243,
+      "metrics": {
+        "psnrRgbDb": 35.94916544089644,
+        "ssim": 0.9991683984118147,
+        "mae": 1.597644137158806,
+        "rmse": 4.065199920272113,
+        "exactPixelRatePercent": 17.120591905381943
+      },
+      "categories": [
+        {
+          "key": "spatial",
+          "label": "空間画質・解像感",
+          "weight": 0.25,
+          "score": 99.44786800829208
+        },
+        {
+          "key": "temporal",
+          "label": "時間方向品質",
+          "weight": 0.2,
+          "score": 99.54132566171299
+        },
+        {
+          "key": "color",
+          "label": "色・階調",
+          "weight": 0.2,
+          "score": 98.65160160612665
+        },
+        {
+          "key": "geometry",
+          "label": "画面構造・幾何精度",
+          "weight": 0.1,
+          "score": 99.76456375298072
+        },
+        {
+          "key": "render",
+          "label": "圧縮・テクスチャ忠実度",
+          "weight": 0.15,
+          "score": 99.42661810663802
+        },
+        {
+          "key": "stream",
+          "label": "時間・ストリーム整合性",
+          "weight": 0.1,
+          "score": 99.78303069111381
+        }
+      ],
+      "synchronization": {
+        "status": "aligned",
+        "confidence": "high",
+        "offsetSeconds": 0
+      },
+      "measurementIntegrity": {
+        "classification": "complete",
+        "pass": 5,
+        "warning": 0,
+        "fail": 0,
+        "notApplicable": 5
+      },
+      "continuousTemporal": {
+        "status": "partial",
+        "coveragePercent": 91.04084321475626,
+        "matchedFrames": 1382,
+        "expectedFrames": 1518
+      }
+    }
+  ],
+  "differences": {
+    "overallScoreWeiloMinusCanva": 0.17869177455906993,
+    "categoryWeiloMinusCanva": [
+      {
+        "key": "spatial",
+        "label": "空間画質・解像感",
+        "difference": 0.41596417845794065
+      },
+      {
+        "key": "temporal",
+        "label": "時間方向品質",
+        "difference": 0.45574537314989527
+      },
+      {
+        "key": "color",
+        "label": "色・階調",
+        "difference": -0.5334779160475307
+      },
+      {
+        "key": "geometry",
+        "label": "画面構造・幾何精度",
+        "difference": 0.08631671035310262
+      },
+      {
+        "key": "render",
+        "label": "圧縮・テクスチャ忠実度",
+        "difference": 0.46982014308420617
+      },
+      {
+        "key": "stream",
+        "label": "時間・ストリーム整合性",
+        "difference": 0.11549597921305121
+      }
+    ]
+  },
+  "comparability": {
+    "scoreModelMatches": true,
+    "referenceSha256Matches": true,
+    "samplePlanVersionAndCountMatch": true,
+    "resolutionAndDurationMatch": true,
+    "configuredExportProfileMatches": true,
+    "strictOutputStreamEquivalenceVerified": false,
+    "reason": "Measured output codec profile, pixel format, and actual bitrate are absent. H.264 / 20 Mbps is a configured export profile, not a verified stream probe.",
+    "currentAppStrictSameConditionChartEligible": false
+  },
+  "limitations": [
+    "Canva and Weilo labels come from the ZIP filenames; both report.json files have software='自作ソフト'.",
+    "Output codec profile, pixel format, and actual bitrate are not included in the reports.",
+    "The V64 continuous-temporal analysis is partial for both runs and is not merged into the overall/category score chart.",
+    "The export-file SHA-256 is not supplied; the shared reference SHA-256 is present and matches.",
+    "No external VMAF, float_ms_ssim, or CAMBI result is included."
+  ],
+  "sources": [
+    "VEBL_result_VEBL_Universal_Test_Master_1080p30_SDR_v2.mp4__.mp4_2026-12-08T08-47-19-788Z__CanvaResult.zip",
+    "VEBL_result_VEBL_Universal_Test_Master_1080p30_SDR_v2.mp4__.mp4_2026-12-08T09-11-40-780Z__WeiloResult.zip"
+  ]
+}
