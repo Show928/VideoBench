@@ -6236,7 +6236,7 @@ function v8RenderScoreReport(r){
  $('v8SummaryItems').textContent=`${r.summary.applicableItems}/${r.summary.totalItems}`;
  $('v8SummaryCoverage').textContent=Number.isFinite(r.summary.frameCoverage)?`${r.summary.frameCoverage.toFixed(1)}%`:'N/A';
  $('v8SummaryTemporal').textContent=r.summary.temporalExtensionApplied?'適用':'未実行';
- $('v8OverallMeta').textContent='VEBL独自モデルによる暫定評価です。未測定項目は0点として扱わず、詳細JSONには計算時の精度を保持します。';
+ $('v8OverallMeta').textContent=`レポート形式：${r.schema||'VEBL-Analysis-Report-2.0'}（${r.reportVersion||'2.0'}） · 採点モデルID：${r.scoreModel||'未記録'}。VEBL独自モデルによる暫定評価です。未測定項目は0点として扱わず、詳細JSONには計算時の精度を保持します。`;
  const context=r.comparisonContext||{},reference=context.reference||{},output=context.output||{},streams=context.streams||{},outStream=streams.output||{};
  const formatBytes=value=>Number.isFinite(value)&&value>=0?(value>=1048576?`${(value/1048576).toFixed(1)} MB`:`${Math.round(value/1024)} KB`):'';
  const created=new Date(r.createdAt||'');$('v8ReportCreatedAt').textContent=Number.isNaN(created.getTime())?'未取得':created.toLocaleString('ja-JP');
@@ -6416,7 +6416,7 @@ $('v8SelfTest').addEventListener('click',v8SelfTest);
 $('v8CalibrationJson').addEventListener('click',()=>{if(!v8State.calibration)return;v6Download(new Blob([JSON.stringify(v8State.calibration,null,2)],{type:'application/json'}),'VEBL_v8_synthetic_calibration.json');});
 v8InitEnhancedReportUI();
 $('v8Reset').addEventListener('click',()=>{v8State.calibration=null;v8State.scoreReport=null;$('v8CalibrationResults').classList.add('hidden');$('v8ScoreResults').classList.add('hidden');$('v8Status').textContent='V8結果をリセットしました。';$('v8Status').className='status';});
-$('v8Csv').addEventListener('click',()=>{const r=v8State.scoreReport;if(!r)return;const rows=[['type','key','label','category','weight','score','detail','status']];rows.push(['overall','overall','総合品質','','',r.summary.overallScore,'','']);r.categories.forEach(c=>rows.push(['category',c.key,c.label,c.key,c.weight,c.score,`groups=${c.applicableGroups}`,'']));r.items.forEach(x=>rows.push(['item',x.key,x.label,x.cat,'',x.score,x.detail,x.status]));v6Download(new Blob([v6Csv(rows)],{type:'text/csv;charset=utf-8'}),'VEBL_Analysis_Report_v2.csv');});
+$('v8Csv').addEventListener('click',()=>{const r=v8State.scoreReport;if(!r)return;const rows=[['type','key','label','category','weight','score','detail','status']];rows.push(['meta','schema','レポート形式','','','',''+(r.schema||''),'']);rows.push(['meta','reportVersion','レポート形式バージョン','','','',r.reportVersion||'','']);rows.push(['meta','scoreModel','採点モデルID','','','',r.scoreModel||'','']);rows.push(['meta','legacyScoreSchema','変換元schema','','','',r.source?.legacyScoreSchema||'','']);rows.push(['meta','analysisId','分析ID','','','',r.analysisId||'','']);rows.push(['meta','createdAt','分析日時','','','',r.createdAt||'','']);rows.push(['overall','overall','総合品質','','',r.summary.overallScore,'','']);r.categories.forEach(c=>rows.push(['category',c.key,c.label,c.key,c.weight,c.score,`groups=${c.applicableGroups}`,'']));r.items.forEach(x=>rows.push(['item',x.key,x.label,x.cat,'',x.score,x.detail,x.status]));v6Download(new Blob([v6Csv(rows)],{type:'text/csv;charset=utf-8'}),'VEBL_Analysis_Report_v2.csv');});
 $('v8Json').addEventListener('click',()=>{if(!v8State.scoreReport)return;v6Download(new Blob([JSON.stringify(v8State.scoreReport,null,2)],{type:'application/json'}),'VEBL_Analysis_Report_v2.json');});
 
 // V10: perceptual quality tools (VMAF JSON import + CIEDE2000 sampled-frame analysis)
