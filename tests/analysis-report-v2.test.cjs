@@ -16,7 +16,7 @@ function sliceBetween(startMarker, endMarker) {
 }
 
 const extracted = [
-  sliceBetween('function v8Median(values){', 'function v8ReportItem'),
+  sliceBetween('function v8DrawRelativeChart(', 'function v8ReportItem'),
   sliceBetween('function v8BuildBenchmarkConditions(runReport){', 'function v8LoadBenchmarkStore()'),
   sliceBetween('function v8NormalizeToolName(name){', 'function v8RenderBenchmarkComparison(report)')
 ].join('\n');
@@ -43,11 +43,8 @@ function makeElement() {
 }
 
 [
-  'v8RelativeBenchmark', 'v8RelativeSource', 'v8RelativeStats',
-  'v8RelativeChartWrap', 'v8RelativeActions', 'v8RelativeZoomPanel',
-  'v8RelativeRank', 'v8RelativeRankNote', 'v8RelativeMedianDelta',
-  'v8RelativeMedianNote', 'v8RelativeTopDelta', 'v8RelativeTopNote',
-  'v8RelativeNotice', 'v8RelativeZoomToggle'
+  'v8RelativeBenchmark', 'v8RelativeSource', 'v8RelativeChartWrap',
+  'v8RelativeEmptyState', 'v8RelativeBenchmarkChart', 'v8RelativeChartLegend'
 ].forEach(id => { elements[id] = makeElement(); });
 
 const sandbox = {
@@ -249,15 +246,32 @@ test('report version and scoring model are separately visible in the GUI and CSV
   assert.match(html, /VEBL_Analysis_Report_v2\.json/);
 });
 
-test('comparison UI displays the explicit no-data state and hides ranking and charts', () => {
+test('comparison UI keeps a 0–100 horizontal-chart placeholder when no comparison data exists', () => {
   sandbox.v8State.benchmarks = [];
   sandbox.v8RenderRelativeBenchmark(makeReport());
   assert.equal(elements.v8RelativeSource.textContent, '比較データなし');
-  assert.equal(elements.v8RelativeStats.hidden, true);
-  assert.equal(elements.v8RelativeChartWrap.hidden, true);
-  assert.equal(elements.v8RelativeActions.hidden, true);
-  assert.equal(elements.v8RelativeRankNote.textContent, '比較データなし');
-  assert.match(elements.v8RelativeNotice.textContent, /比較データなし/);
+  assert.equal(elements.v8RelativeChartWrap.hidden, false);
+  assert.equal(elements.v8RelativeEmptyState.classList.contains('hidden'), false);
+  assert.equal(elements.v8RelativeBenchmarkChart.classList.contains('hidden'), true);
+  assert.equal(elements.v8RelativeChartLegend.classList.contains('hidden'), true);
+  const panel = html.slice(html.indexOf('id="v8RelativeBenchmark"'), html.indexOf('</section>', html.indexOf('id="v8RelativeBenchmark"')));
+  assert.ok(panel.includes('<span>0</span><span>25</span><span>50</span><span>75</span><span>100</span>'));
+  assert.doesNotMatch(panel, /順位|中央値|平均|最高値との差|95〜100/);
+});
+
+test('same-condition data reveals actual horizontal bars and measured values only', () => {
+  const report = makeReport();
+  const comparator = makeReport({ analysisId: 'analysis-test-comparator', software: 'Other Editor', summary: { overallScore: 97.25 } });
+  sandbox.v8State.benchmarks = sandbox.v8ParseBenchmarkFile(comparator, 'comparator.json');
+  sandbox.v8RenderRelativeBenchmark(report);
+  assert.equal(elements.v8RelativeSource.textContent, '同条件の実測データ');
+  assert.equal(elements.v8RelativeEmptyState.classList.contains('hidden'), true);
+  assert.equal(elements.v8RelativeBenchmarkChart.classList.contains('hidden'), false);
+  assert.equal(elements.v8RelativeChartLegend.classList.contains('hidden'), false);
+  const draw = sliceBetween('function v8DrawRelativeChart(', 'function v8RelativeBenchmarkRecords');
+  assert.ok(draw.includes('const ticks=[0,25,50,75,100]'));
+  assert.ok(draw.includes('row.overallScore.toFixed(2)'));
+  assert.doesNotMatch(draw, /median|95|順位/);
 });
 
 test('Easy results show the existing relative comparison before the collapsed detailed report', () => {

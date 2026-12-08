@@ -305,27 +305,20 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
 #v8ScoreResults .v8-relative-head p{margin:0;color:#718097;font-size:11px;line-height:1.55}
 #v8ScoreResults .v8-relative-source{display:inline-flex;align-items:center;flex:0 0 auto;padding:5px 9px;border:1px solid #e2c98f;border-radius:999px;background:#fff8e9;color:#76591d;font-size:10px;font-weight:800}
 #v8ScoreResults .v8-relative-source.real{border-color:#b7d9c5;background:#effaf3;color:#286344}
-#v8ScoreResults .v8-relative-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:13px}
-#v8ScoreResults .v8-relative-stat{min-width:0;padding:10px 12px;border:1px solid #e5eaf1;border-radius:10px;background:#f8fafd}
-#v8ScoreResults .v8-relative-stat span{display:block;color:#78879b;font-size:10px;font-weight:700}
-#v8ScoreResults .v8-relative-stat strong{display:block;margin:4px 0 1px;color:#293f61;font-size:20px;font-weight:850;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-#v8ScoreResults .v8-relative-stat small{display:block;color:#8794a6;font-size:9px;line-height:1.45}
-#v8ScoreResults .v8-relative-chart-wrap{margin-top:13px;padding:10px 11px 7px;border:1px solid #e6ebf2;border-radius:11px;background:#fbfcfe}
-#v8ScoreResults #v8RelativeBenchmarkChart,#v8ScoreResults #v8RelativeZoomChart{display:block;width:100%;height:auto}
-#v8ScoreResults .v8-relative-chart-legend{display:flex;flex-wrap:wrap;gap:8px 15px;margin:6px 2px 0;color:#78879b;font-size:10px}
+#v8ScoreResults .v8-relative-chart-wrap{margin-top:13px;padding:10px 11px 8px;border:1px solid #e6ebf2;border-radius:11px;background:#fbfcfe}
+#v8ScoreResults .v8-relative-chart-empty-plot{min-height:154px;display:grid;place-items:center;padding:18px 16px;border:1px solid #e2eae5;border-bottom:0;border-radius:8px 8px 0 0;background-color:#f7faf8;background-image:repeating-linear-gradient(90deg,transparent 0,transparent calc(25% - 1px),#e5ece8 calc(25% - 1px),#e5ece8 25%)}
+#v8ScoreResults .v8-relative-chart-empty-copy{display:flex;flex-direction:column;align-items:center;gap:6px;max-width:460px;padding:14px 20px;border:1px solid #e2eae5;border-radius:10px;background:rgba(255,255,255,.92);box-shadow:0 3px 14px rgba(31,60,48,.06);text-align:center}
+#v8ScoreResults .v8-relative-chart-empty-copy span{color:#809188;font-size:9px;font-weight:850;letter-spacing:.14em}
+#v8ScoreResults .v8-relative-chart-empty-copy strong{color:#40584e;font-size:14px;font-weight:800}
+#v8ScoreResults .v8-relative-chart-empty-copy small{color:#788b82;font-size:10px;line-height:1.55}
+#v8ScoreResults .v8-relative-chart-axis{display:flex;justify-content:space-between;padding:6px 1px 0;color:#829189;font-size:10px;font-variant-numeric:tabular-nums}
+#v8ScoreResults .v8-relative-chart-axis-caption{margin-top:5px;color:#71847c;font-size:9px;text-align:right}
+#v8ScoreResults #v8RelativeBenchmarkChart{display:block;width:100%;height:auto}
+#v8ScoreResults .v8-relative-chart-legend{display:flex;flex-wrap:wrap;gap:8px 15px;margin:7px 2px 0;color:#78879b;font-size:10px}
 #v8ScoreResults .v8-relative-chart-legend span{display:inline-flex;align-items:center;gap:6px}
-#v8ScoreResults .v8-relative-chart-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;background:#84a2c9}
-#v8ScoreResults .v8-relative-chart-legend i{background:#9dbab0}
+#v8ScoreResults .v8-relative-chart-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;background:#9dbab0}
 #v8ScoreResults .v8-relative-chart-legend i.current{background:#0f6868}
-#v8ScoreResults .v8-relative-chart-legend i.median{width:13px;height:0;border-top:2px dashed #b58c48;background:transparent;border-radius:0}
-#v8ScoreResults .v8-relative-footnote{margin:9px 1px 0;color:#7a8798;font-size:10px;line-height:1.6}
-#v8ScoreResults .v8-relative-actions{display:flex;justify-content:flex-end;margin-top:9px}
-#v8ScoreResults .v8-relative-actions button{padding:6px 10px;border-color:#d9e2ee;background:#f8fafd;color:#526783;font-size:10px}
-#v8ScoreResults .v8-relative-zoom{margin-top:9px;padding:10px;border:1px solid #e0e7f1;border-radius:10px;background:#fbfcfe}
-#v8ScoreResults .v8-relative-zoom-title{margin:0 0 5px;color:#52647e;font-size:10px;font-weight:750}
-#v8ScoreResults .v8-relative-notice{margin:10px 1px 0;color:#7d8999;font-size:10px;line-height:1.6}
-@media(max-width:700px){#v8ScoreResults .v8-relative-benchmark{padding:12px}#v8ScoreResults .v8-relative-head{display:block}#v8ScoreResults .v8-relative-source{margin-top:8px}#v8ScoreResults .v8-relative-stats{grid-template-columns:repeat(3,minmax(0,1fr))}#v8ScoreResults .v8-relative-stat{padding:8px}#v8ScoreResults .v8-relative-stat strong{font-size:17px}}
-@media(max-width:460px){#v8ScoreResults .v8-relative-stats{grid-template-columns:1fr 1fr}#v8ScoreResults .v8-relative-stats .v8-relative-stat:first-child{grid-column:1/-1}}
+@media(max-width:700px){#v8ScoreResults .v8-relative-benchmark{padding:12px}#v8ScoreResults .v8-relative-head{display:block}#v8ScoreResults .v8-relative-source{margin-top:8px}#v8ScoreResults .v8-relative-chart-empty-plot{min-height:140px;padding:12px 8px}#v8ScoreResults .v8-relative-chart-empty-copy{padding:12px 14px}}
 #v8ScoreResults .v8-report-context-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:15px}
 #v8ScoreResults .v8-report-context-grid>div{min-width:0;padding:10px 12px;border:1px solid #e4eaf2;border-radius:10px;background:rgba(255,255,255,.78)}
 #v8ScoreResults .v8-report-context-grid span{display:block;margin-bottom:4px;color:#8491a3;font-size:10px;font-weight:700}
@@ -766,6 +759,25 @@ body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-algorithm-card .v8-conf
   body.vebl-two-screen #veblResultScreen .vebl-quick-result,
   body.vebl-two-screen #v8ScoreResults .v8-report-nav a{transition:none!important}
 }
+
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-relative-chart-empty-plot,
+body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-chart-empty-plot{
+ background-color:#111c19!important;
+ background-image:repeating-linear-gradient(90deg,transparent 0,transparent calc(25% - 1px),#354a43 calc(25% - 1px),#354a43 25%)!important;
+ border-color:#354a43!important
+}
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-relative-chart-empty-copy,
+body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-chart-empty-copy{background:rgba(27,40,36,.94)!important;border-color:#354a43!important}
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-relative-chart-empty-copy strong,
+body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-chart-empty-copy strong{color:#e5eee9!important}
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-relative-chart-empty-copy span,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-relative-chart-empty-copy small,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-relative-chart-axis,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-relative-chart-axis-caption,
+body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-chart-empty-copy span,
+body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-chart-empty-copy small,
+body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-chart-axis,
+body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-chart-axis-caption{color:#a5b7ae!important}
 </style>
 <style id="vebl-easy-theme-alignment">
 body.vebl-two-screen #veblQuickResult .v8-relative-benchmark{border-color:var(--line)!important;background:var(--panel2)!important;color:var(--text)!important}
@@ -1294,31 +1306,30 @@ body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-chart-legend 
       <div>
         <span class="v8-relative-kicker">SOFTWARE COMPARISON</span>
         <h3 id="v8RelativeBenchmarkTitle">他ソフトとの相対比較</h3>
-        <p>今回の総合スコアを、同条件の比較対象と並べて確認します。</p>
+        <p>同じ測定条件の実測スコアを、ソフト別の横棒グラフで比較します。</p>
       </div>
       <span class="v8-relative-source" id="v8RelativeSource">比較データなし</span>
     </div>
-    <div class="v8-relative-stats" id="v8RelativeStats" aria-live="polite">
-      <div class="v8-relative-stat"><span>今回の参考順位</span><strong id="v8RelativeRank">—</strong><small id="v8RelativeRankNote">比較対象を確認しています</small></div>
-      <div class="v8-relative-stat"><span>比較対象の中央値との差</span><strong id="v8RelativeMedianDelta">—</strong><small id="v8RelativeMedianNote">比較対象の中央スコアとの比較</small></div>
-      <div class="v8-relative-stat"><span>最高比較値との差</span><strong id="v8RelativeTopDelta">—</strong><small id="v8RelativeTopNote">比較対象の最高スコアとの比較</small></div>
-    </div>
     <div class="v8-relative-chart-wrap" id="v8RelativeChartWrap">
-      <canvas id="v8RelativeBenchmarkChart" width="1100" height="240" aria-label="総合スコアの0点から100点までの比較グラフ"></canvas>
-      <div class="v8-relative-chart-legend">
+      <div class="v8-relative-chart-empty" id="v8RelativeEmptyState" aria-live="polite">
+        <div class="v8-relative-chart-empty-plot">
+          <div class="v8-relative-chart-empty-copy">
+            <span>BENCHMARK CHART</span>
+            <strong>比較データなし</strong>
+            <small>同じ測定条件の実測比較データが登録されると、ここに横棒グラフを表示します。</small>
+          </div>
+        </div>
+        <div class="v8-relative-chart-axis" aria-hidden="true">
+          <span>0</span><span>25</span><span>50</span><span>75</span><span>100</span>
+        </div>
+        <div class="v8-relative-chart-axis-caption">VEBL総合スコア（0〜100点）</div>
+      </div>
+      <canvas class="hidden" id="v8RelativeBenchmarkChart" width="1100" height="240" aria-label="同条件の実測スコアを0点から100点で比較する横棒グラフ"></canvas>
+      <div class="v8-relative-chart-legend hidden" id="v8RelativeChartLegend">
         <span><i class="current"></i>今回の出力</span>
         <span><i></i>比較ソフト</span>
-        <span><i class="median"></i>比較対象の中央値</span>
       </div>
     </div>
-    <div class="v8-relative-actions" id="v8RelativeActions">
-      <button type="button" id="v8RelativeZoomToggle" aria-expanded="false">95〜100点の差を拡大</button>
-    </div>
-    <div class="v8-relative-zoom hidden" id="v8RelativeZoomPanel">
-      <p class="v8-relative-zoom-title">高得点帯の補助表示（横軸 95〜100 点）</p>
-      <canvas id="v8RelativeZoomChart" width="1100" height="240" aria-label="総合スコア95点から100点までの拡大比較グラフ"></canvas>
-    </div>
-    <p class="v8-relative-notice" id="v8RelativeNotice">比較データなし。環境に対応する実測データセットまたは比較レポートの登録後に表示します。</p>
   </section>
   <div class="v8-report-context-grid" aria-label="分析対象と出力情報">
     <div><span>分析日時</span><strong id="v8ReportCreatedAt">未取得</strong></div>
@@ -3096,28 +3107,20 @@ body.vebl-two-screen #veblResultScreen .vebl-flow-back{font-size:12px}
 #veblQuickResult .v8-relative-head p{margin:0;color:#718097;font-size:11px;line-height:1.55}
 #veblQuickResult .v8-relative-source{display:inline-flex;align-items:center;flex:0 0 auto;padding:5px 9px;border:1px solid #e2c98f;border-radius:999px;background:#fff8e9;color:#76591d;font-size:10px;font-weight:800}
 #veblQuickResult .v8-relative-source.real{border-color:#b7d9c5;background:#effaf3;color:#286344}
-#veblQuickResult .v8-relative-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:13px}
-#veblQuickResult .v8-relative-stat{min-width:0;padding:10px 12px;border:1px solid #e5eaf1;border-radius:10px;background:#f8fafd}
-#veblQuickResult .v8-relative-stat span{display:block;color:#78879b;font-size:10px;font-weight:700}
-#veblQuickResult .v8-relative-stat strong{display:block;margin:4px 0 1px;color:#293f61;font-size:20px;font-weight:850;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-#veblQuickResult .v8-relative-stat small{display:block;color:#8794a6;font-size:9px;line-height:1.45}
-#veblQuickResult .v8-relative-chart-wrap{margin-top:13px;padding:10px 11px 7px;border:1px solid #e6ebf2;border-radius:11px;background:#fbfcfe}
-#veblQuickResult #v8RelativeBenchmarkChart,#veblQuickResult #v8RelativeZoomChart{display:block;width:100%;height:auto}
-#veblQuickResult .v8-relative-chart-legend{display:flex;flex-wrap:wrap;gap:8px 15px;margin:6px 2px 0;color:#78879b;font-size:10px}
+#veblQuickResult .v8-relative-chart-wrap{margin-top:13px;padding:10px 11px 8px;border:1px solid #e6ebf2;border-radius:11px;background:#fbfcfe}
+#veblQuickResult .v8-relative-chart-empty-plot{min-height:154px;display:grid;place-items:center;padding:18px 16px;border:1px solid #e2eae5;border-bottom:0;border-radius:8px 8px 0 0;background-color:#f7faf8;background-image:repeating-linear-gradient(90deg,transparent 0,transparent calc(25% - 1px),#e5ece8 calc(25% - 1px),#e5ece8 25%)}
+#veblQuickResult .v8-relative-chart-empty-copy{display:flex;flex-direction:column;align-items:center;gap:6px;max-width:460px;padding:14px 20px;border:1px solid #e2eae5;border-radius:10px;background:rgba(255,255,255,.92);box-shadow:0 3px 14px rgba(31,60,48,.06);text-align:center}
+#veblQuickResult .v8-relative-chart-empty-copy span{color:#809188;font-size:9px;font-weight:850;letter-spacing:.14em}
+#veblQuickResult .v8-relative-chart-empty-copy strong{color:#40584e;font-size:14px;font-weight:800}
+#veblQuickResult .v8-relative-chart-empty-copy small{color:#788b82;font-size:10px;line-height:1.55}
+#veblQuickResult .v8-relative-chart-axis{display:flex;justify-content:space-between;padding:6px 1px 0;color:#829189;font-size:10px;font-variant-numeric:tabular-nums}
+#veblQuickResult .v8-relative-chart-axis-caption{margin-top:5px;color:#71847c;font-size:9px;text-align:right}
+#veblQuickResult #v8RelativeBenchmarkChart{display:block;width:100%;height:auto}
+#veblQuickResult .v8-relative-chart-legend{display:flex;flex-wrap:wrap;gap:8px 15px;margin:7px 2px 0;color:#78879b;font-size:10px}
 #veblQuickResult .v8-relative-chart-legend span{display:inline-flex;align-items:center;gap:6px}
-#veblQuickResult .v8-relative-chart-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;background:#84a2c9}
-#veblQuickResult .v8-relative-chart-legend i{background:#9dbab0}
+#veblQuickResult .v8-relative-chart-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;background:#9dbab0}
 #veblQuickResult .v8-relative-chart-legend i.current{background:#0f6868}
-#veblQuickResult .v8-relative-chart-legend i.median{width:13px;height:0;border-top:2px dashed #b58c48;background:transparent;border-radius:0}
-#veblQuickResult .v8-relative-footnote{margin:9px 1px 0;color:#7a8798;font-size:10px;line-height:1.6}
-#veblQuickResult .v8-relative-actions{display:flex;justify-content:flex-end;margin-top:9px}
-#veblQuickResult .v8-relative-actions button{padding:6px 10px;border-color:#d9e2ee;background:#f8fafd;color:#526783;font-size:10px}
-#veblQuickResult .v8-relative-zoom{margin-top:9px;padding:10px;border:1px solid #e0e7f1;border-radius:10px;background:#fbfcfe}
-#veblQuickResult .v8-relative-zoom-title{margin:0 0 5px;color:#52647e;font-size:10px;font-weight:750}
-#veblQuickResult .v8-relative-notice{margin:10px 1px 0;color:#7d8999;font-size:10px;line-height:1.6}
-@media(max-width:700px){#veblQuickResult .v8-relative-benchmark{padding:12px}#veblQuickResult .v8-relative-head{display:block}#veblQuickResult .v8-relative-source{margin-top:8px}#veblQuickResult .v8-relative-stats{grid-template-columns:repeat(3,minmax(0,1fr))}#veblQuickResult .v8-relative-stat{padding:8px}#veblQuickResult .v8-relative-stat strong{font-size:17px}}
-@media(max-width:460px){#veblQuickResult .v8-relative-stats{grid-template-columns:1fr 1fr}#veblQuickResult .v8-relative-stats .v8-relative-stat:first-child{grid-column:1/-1}}
-
+@media(max-width:700px){#veblQuickResult .v8-relative-benchmark{padding:12px}#veblQuickResult .v8-relative-head{display:block}#veblQuickResult .v8-relative-source{margin-top:8px}#veblQuickResult .v8-relative-chart-empty-plot{min-height:140px;padding:12px 8px}#veblQuickResult .v8-relative-chart-empty-copy{padding:12px 14px}}
 #veblQuickResult .vebl-quick-compare-import{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:11px;padding:12px 14px;border:1px solid #e8dfcb;border-radius:11px;background:#fcfaf5;color:#775b2e}
 #veblQuickResult .vebl-quick-compare-import p{margin:0;font-size:11px;line-height:1.5}
 #veblQuickResult .vebl-quick-compare-import button{flex:0 0 auto;border:1px solid #d8bf8c;background:#fffaf0;color:#765820;border-radius:9px;padding:8px 12px;font-size:11px;font-weight:750}
@@ -6151,25 +6154,14 @@ const V8_MAJOR_TOOLS=[
  {label:'iMovie',aliases:['imovie']},
  {label:'その他・独自ツール',aliases:[]}
 ];
-function v8Median(values){
- const sorted=values.filter(Number.isFinite).slice().sort((a,b)=>a-b);
- if(!sorted.length)return null;
- const mid=Math.floor(sorted.length/2);
- return sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2;
-}
-function v8DeltaText(value){
- if(!Number.isFinite(value))return '—';
- const sign=value>0?'+':value<0?'−':'±';
- return sign+Math.abs(value).toFixed(2)+' 点';
-}
-function v8DrawRelativeChart(canvas,rows,median,minScore=0,maxScore=100){
+function v8DrawRelativeChart(canvas,rows){
  if(!canvas)return;
  const ctx=canvas.getContext?.('2d');
  if(!ctx)return;
  const dark=document.body?.classList?.contains('vebl-theme-dark')===true;
  const palette=dark
-  ?{bg:'#111c19',grid:'#354a43',tick:'#a5b7ae',median:'#d6aa5f',currentLabel:'#9bdcca',otherLabel:'#c5d4cd',currentBar:'#55b2a4',otherBar:'#527c70',value:'#e5eee9',caption:'#a5b7ae'}
-  :{bg:'#fbfdfc',grid:'#e0eae4',tick:'#829189',median:'#b58c48',currentLabel:'#0f6868',otherLabel:'#526b62',currentBar:'#0f6868',otherBar:'#9dbab0',value:'#304b42',caption:'#71847c'};
+  ?{bg:'#111c19',grid:'#354a43',tick:'#a5b7ae',currentLabel:'#9bdcca',otherLabel:'#c5d4cd',currentBar:'#55b2a4',otherBar:'#527c70',value:'#e5eee9',caption:'#a5b7ae'}
+  :{bg:'#fbfdfc',grid:'#e0eae4',tick:'#829189',currentLabel:'#0f6868',otherLabel:'#526b62',currentBar:'#0f6868',otherBar:'#9dbab0',value:'#304b42',caption:'#71847c'};
  const availableWidth=canvas.parentElement?.clientWidth||canvas.clientWidth||1100;
  const width=Math.max(320,Math.min(1100,Math.floor(availableWidth-18)));
  const compact=width<480,medium=width<760;
@@ -6177,24 +6169,22 @@ function v8DrawRelativeChart(canvas,rows,median,minScore=0,maxScore=100){
  const left=compact?126:medium?205:292,right=compact?42:medium?58:78;
  const barWidth=Math.max(80,width-left-right),height=Math.max(132,top+rows.length*rowHeight+32);
  const fontSize=compact?9:medium?10:12,labelLimit=compact?18:medium?26:36;
+ const minScore=0,maxScore=100,span=maxScore-minScore;
  canvas.width=width;canvas.height=height;
  ctx.clearRect(0,0,width,height);ctx.fillStyle=palette.bg;ctx.fillRect(0,0,width,height);
- ctx.font=fontSize+'px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';ctx.textBaseline='middle';
- const span=maxScore-minScore;
- const ticks=minScore===0?[0,25,50,75,100]:[95,96,97,98,99,100];
+ ctx.font=fontSize+'px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';
+ ctx.textBaseline='middle';
+ const ticks=[0,25,50,75,100];
  ticks.forEach(tick=>{
   const x=left+barWidth*(tick-minScore)/span;
   ctx.strokeStyle=palette.grid;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,top-10);ctx.lineTo(x,top+rows.length*rowHeight-6);ctx.stroke();
   ctx.fillStyle=palette.tick;ctx.textAlign='center';ctx.fillText(String(tick),x,top+rows.length*rowHeight+8);
  });
- if(Number.isFinite(median)){
-  const medianX=left+barWidth*(Math.min(maxScore,Math.max(minScore,median))-minScore)/span;
-  ctx.save();ctx.strokeStyle=palette.median;ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(medianX,top-14);ctx.lineTo(medianX,top+rows.length*rowHeight-6);ctx.stroke();ctx.restore();
- }
  rows.forEach((row,index)=>{
   const y=top+index*rowHeight;
   const label=(row.isCurrent?'今回：':'')+String(row.software||'未記録');
-  ctx.textAlign='right';ctx.fillStyle=row.isCurrent?palette.currentLabel:palette.otherLabel;ctx.font=(row.isCurrent?'700 ':'')+fontSize+'px system-ui';
+  ctx.textAlign='right';ctx.fillStyle=row.isCurrent?palette.currentLabel:palette.otherLabel;
+  ctx.font=(row.isCurrent?'700 ':'')+fontSize+'px system-ui';
   ctx.fillText(label.length>labelLimit?label.slice(0,labelLimit-1)+'…':label,left-8,y+10);
   const score=Number.isFinite(row.overallScore)?Math.max(minScore,Math.min(maxScore,row.overallScore)):minScore;
   const bar=Math.max(0,barWidth*(score-minScore)/span);
@@ -6207,7 +6197,7 @@ function v8DrawRelativeChart(canvas,rows,median,minScore=0,maxScore=100){
   else{ctx.textAlign='left';ctx.fillText(value,left+bar+6,y+10);}
  });
  ctx.fillStyle=palette.caption;ctx.font=(compact?9:10)+'px system-ui';ctx.textAlign='left';
- ctx.fillText(minScore===0?'総合スコア（0〜100点）':'拡大表示：95点を起点とする補助目盛り',left,15);
+ ctx.fillText('VEBL総合スコア（0〜100点）',left,15);
 }
 function v8RelativeBenchmarkRecords(report){
  const context=v8BenchmarkContextFromReport(report);
@@ -6216,60 +6206,27 @@ function v8RelativeBenchmarkRecords(report){
 function v8RenderRelativeBenchmark(report){
  const root=$('v8RelativeBenchmark');
  if(!root)return;
- const source=$('v8RelativeSource'),stats=$('v8RelativeStats'),chartWrap=$('v8RelativeChartWrap'),actions=$('v8RelativeActions'),zoomPanel=$('v8RelativeZoomPanel');
- const rank=$('v8RelativeRank'),rankNote=$('v8RelativeRankNote'),medianDelta=$('v8RelativeMedianDelta'),medianNote=$('v8RelativeMedianNote'),topDelta=$('v8RelativeTopDelta'),topNote=$('v8RelativeTopNote'),notice=$('v8RelativeNotice');
- const setNoData=(message)=>{
+ const source=$('v8RelativeSource'),empty=$('v8RelativeEmptyState'),canvas=$('v8RelativeBenchmarkChart'),legend=$('v8RelativeChartLegend');
+ const setNoData=()=>{
   if(source){source.textContent='比較データなし';source.classList.remove('real');}
-  if(stats)stats.hidden=true;
-  if(chartWrap)chartWrap.hidden=true;
-  if(actions)actions.hidden=true;
-  if(zoomPanel)zoomPanel.classList.add('hidden');
-  if(rank)rank.textContent='—';
-  if(rankNote)rankNote.textContent='比較データなし';
-  if(medianDelta)medianDelta.textContent='—';
-  if(medianNote)medianNote.textContent='比較データなし';
-  if(topDelta)topDelta.textContent='—';
-  if(topNote)topNote.textContent='比較データなし';
-  if(notice)notice.textContent=message;
+  if(empty)empty.classList.remove('hidden');
+  if(canvas)canvas.classList.add('hidden');
+  if(legend)legend.classList.add('hidden');
  };
  const score=report?.summary?.overallScore;
- if(!Number.isFinite(score)){
-  setNoData('比較データなし。総合スコアが算出されていないため、相対比較は表示しません。');
-  return;
- }
+ if(!Number.isFinite(score)){setNoData();return;}
  const comparators=v8RelativeBenchmarkRecords(report);
- if(!comparators.length){
-  setNoData('比較データなし。同じ測定条件に対応する実測レポートを登録すると、順位とスコア分布を表示します。');
-  return;
- }
+ if(!comparators.length){setNoData();return;}
  if(source){source.textContent='同条件の実測データ';source.classList.add('real');}
- if(stats)stats.hidden=false;
- if(chartWrap)chartWrap.hidden=false;
- if(actions)actions.hidden=false;
+ if(empty)empty.classList.add('hidden');
+ if(canvas)canvas.classList.remove('hidden');
+ if(legend)legend.classList.remove('hidden');
  const current={software:String(report.software||'今回の出力'),overallScore:score,isCurrent:true};
  const rows=[current,...comparators.map(row=>({software:row.software,overallScore:row.overallScore,profile:row.profile,createdAt:row.createdAt}))].sort((a,b)=>b.overallScore-a.overallScore);
- const higher=rows.filter(row=>row!==current&&row.overallScore>score+1e-9).length;
- const tied=rows.filter(row=>row!==current&&Math.abs(row.overallScore-score)<=1e-9).length;
- const rankValue=higher+1,median=v8Median(comparators.map(row=>row.overallScore));
- const best=comparators.reduce((value,row)=>Math.max(value,row.overallScore),-Infinity);
- if(rank)rank.textContent=rankValue+'位'+(tied?'（同点）':'')+' / '+rows.length+'件';
- if(rankNote)rankNote.textContent='今回の出力を含む'+rows.length+'件。'+(tied?'同点は同順位として扱います。':'高得点順の順位です。');
- if(medianDelta)medianDelta.textContent=v8DeltaText(score-median);
- if(medianNote)medianNote.textContent=Number.isFinite(median)?'比較対象の中央値 '+median.toFixed(2)+' 点':'比較対象なし';
- if(topDelta)topDelta.textContent=v8DeltaText(score-best);
- if(topNote)topNote.textContent=Number.isFinite(best)?'比較対象の最高値 '+best.toFixed(2)+' 点':'比較対象なし';
  const visible=rows.slice(0,3);
  if(!visible.includes(current))visible.push(current);
  visible.sort((a,b)=>b.overallScore-a.overallScore);
- v8DrawRelativeChart($('v8RelativeBenchmarkChart'),visible,median,0,100);
- if(notice)notice.textContent='同一の基準素材・採点モデル・測定条件・出力仕様に一致した実測JSONだけを表示しています。今後は環境ごとの基準データセットを使用する方式へ移行する予定です。';
- const zoomButton=$('v8RelativeZoomToggle');
- if(zoomButton&&zoomPanel){
-  const eligible=score>=95;
-  zoomButton.classList.toggle('hidden',!eligible);
-  if(!eligible){zoomPanel.classList.add('hidden');zoomButton.setAttribute('aria-expanded','false');}
-  if(!zoomPanel.classList.contains('hidden'))v8DrawRelativeChart($('v8RelativeZoomChart'),visible,median,95,100);
- }
+ v8DrawRelativeChart(canvas,visible);
 }
 function v8ReportItem(report,key){return (report?.items||[]).find(x=>x.key===key)||null;}
 function v8ItemScore(report,key){const item=v8ReportItem(report,key);return item&&Number.isFinite(item.score)?item.score:null;}
@@ -6704,14 +6661,6 @@ function v8InitEnhancedReportUI(){
   if(!confirm('登録済みの比較データを削除しますか？'))return;
   v8State.benchmarks=[];v8SaveBenchmarkStore();v8RenderBenchmarkComparison(v8State.scoreReport);v8RenderRelativeBenchmark(v8State.scoreReport);
   const status=$('v8BenchmarkImportStatus');if(status)status.textContent='比較データを削除しました。';
- });
- $('v8RelativeZoomToggle')?.addEventListener('click',()=>{
-  const button=$('v8RelativeZoomToggle'),panel=$('v8RelativeZoomPanel');
-  if(!button||!panel)return;
-  const open=panel.classList.toggle('hidden')===false;
-  button.setAttribute('aria-expanded',String(open));
-  button.textContent=open?'拡大表示を閉じる':'95〜100点の差を拡大';
-  if(open)v8RenderRelativeBenchmark(v8State.scoreReport);
  });
  $('v8ExportBenchmarkData')?.addEventListener('click',()=>{
   const payload={schema:'VEBL-Benchmark-Collection-1.0',createdAt:new Date().toISOString(),records:v8State.benchmarks};
