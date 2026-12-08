@@ -17,7 +17,8 @@ function sliceBetween(startMarker, endMarker) {
 
 const extracted = [
   sliceBetween('function v8Median(values){', 'function v8ReportItem'),
-  sliceBetween('function v8BuildBenchmarkConditions(runReport){', 'function v8LoadBenchmarkStore()')
+  sliceBetween('function v8BuildBenchmarkConditions(runReport){', 'function v8LoadBenchmarkStore()'),
+  sliceBetween('function v8NormalizeToolName(name){', 'function v8RenderBenchmarkComparison(report)')
 ].join('\n');
 
 const elements = Object.create(null);
@@ -204,6 +205,14 @@ test('relative comparison includes only exact same-condition records', () => {
   )[0];
   sandbox.v8State.benchmarks = [record];
   assert.equal(sandbox.v8RelativeBenchmarkRecords(report).length, 1);
+});
+
+test('report version and scoring model are separately visible in the GUI and CSV', () => {
+  assert.match(html, /レポート形式：\$\{r\.schema/);
+  assert.match(html, /採点モデルID：\$\{r\.scoreModel/);
+  assert.match(html, /legacyScoreSchema','変換元schema/);
+  assert.match(html, /VEBL_Analysis_Report_v2\.csv/);
+  assert.match(html, /VEBL_Analysis_Report_v2\.json/);
 });
 
 test('comparison UI displays the explicit no-data state and hides ranking and charts', () => {
