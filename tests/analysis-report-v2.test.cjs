@@ -201,7 +201,11 @@ test('compatible reports have no exclusion reasons', () => {
 test('sample-count differences are reported explicitly', () => {
   const report = makeReport();
   const record = sandbox.v8ParseBenchmarkFile(report, 'different-count.json')[0];
-  record.conditions = { ...record.conditions, sampleCount: 32 };
+  record.conditions = {
+    ...record.conditions,
+    sampleCount: 32,
+    sceneSampleCounts: record.conditions.sceneSampleCounts.map(item => ({ ...item, samples: item.samples * 2 }))
+  };
   const reasons = sandbox.v8BenchmarkMismatchReasons(sandbox.v8BenchmarkContextFromReport(report), record);
   assert.ok(reasons.includes('総サンプル数不一致'));
 });
