@@ -259,6 +259,7 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
 .v8-major-tool b{display:block;font-size:12px;overflow-wrap:anywhere}
 .v8-major-tool small{display:block;margin-top:5px;color:#9aa8bc;font-size:10px}
 .v8-benchmark-chart-wrap{margin-top:12px;padding:10px;border:1px solid #29374b;border-radius:12px;background:#0a111a}
+.v8-condition-status{white-space:normal;min-width:190px;max-width:280px;overflow-wrap:anywhere}
 #v8BenchmarkChart{display:block;width:100%;height:auto;min-height:180px}
 .v8-degradation-grid,.v8-algorithm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
 .v8-degradation-card,.v8-algorithm-card{background:#0d1520;border:1px solid #29374b;border-radius:11px;padding:12px;min-width:0}
@@ -990,7 +991,7 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
     <div class="small" id="v8BenchmarkChartNote"></div>
   </div>
   <div class="tablewrap section">
-    <table><thead><tr><th>書き出しツール</th><th>プロファイル</th><th>出力形式</th><th>総合</th><th>空間</th><th>時間</th><th>色・階調</th><th>幾何</th><th>信号</th><th>ストリーム</th><th>比較条件</th></tr></thead><tbody id="v8BenchmarkBody"></tbody></table>
+    <table><thead><tr><th>書き出しツール</th><th>プロファイル</th><th>出力形式</th><th>総合</th><th>空間</th><th>時間</th><th>色・階調</th><th>幾何</th><th>信号</th><th>ストリーム</th><th>比較判定・除外理由</th></tr></thead><tbody id="v8BenchmarkBody"></tbody></table>
   </div>
   <div class="notice warn">比較点はVEBL独自モデルによる実測値です。未登録ツールに仮の点数は割り当てません。比較条件が一致しないデータは参考情報として区別し、同条件チャートには含めません。</div>
 </section>
@@ -6130,6 +6131,48 @@ function v8SameBenchmarkContext(a,b){
  if(!String(a.profile||'').trim()||String(a.profile)!==String(b?.profile||''))return false;
  return v8SameBenchmarkConditions(a.conditions,b?.conditions)&&v8SameBenchmarkOutput(a.output,b?.output);
 }
+function v8BenchmarkMismatchReasons(a,b){
+ const reasons=[];
+ const ar=a?.reference,br=b?.reference;
+ const validRef=ref=>!!(ref?.name&&Number.isInteger(ref.size)&&ref.size>0&&typeof ref.sha256==='string'&&/^[a-f0-9]{64}$/i.test(ref.sha256));
+ if(!validRef(ar)||!validRef(br))reasons.push('基準素材情報不足');
+ else if(ar.name!==br.name||ar.size!==br.size||String(ar.sha256).toLowerCase()!==String(br.sha256).toLowerCase())reasons.push('基準素材不一致');
+ if(!String(a?.scoreModel||'').trim()||!String(b?.scoreModel||'').trim())reasons.push('採点モデルID未確認');
+ else if(a.scoreModel!==b.scoreModel)reasons.push('採点モデル不一致');
+ if(!String(a?.profile||'').trim()||!String(b?.profile||'').trim())reasons.push('書き出しプロファイル未確認');
+ else if(a.profile!==b.profile)reasons.push('書き出しプロファイル不一致');
+ const x=v8NormalizeBenchmarkConditions(a?.conditions),y=v8NormalizeBenchmarkConditions(b?.conditions);
+ if(!x||!y)reasons.push('分析条件情報不足');
+ else if(!v8SameBenchmarkConditions(x,y)){
+  const labels={
+   workflowMode:'分析モード',workflowScope:'分析範囲',analysisMode:'測定モード',standardSuite:'標準シーン構成',
+   sceneIds:'対象シーン',sceneSampleCounts:'シーン別サンプル配分',sceneCount:'シーン数',sampleCount:'総サンプル数',
+   samplingMethod:'サンプリング方式',samplingPlanVersion:'サンプリング計画版',samplingPlanSha256:'サンプリング計画SHA-256',
+   analysisWidth:'解析幅',analysisHeight:'解析高さ',scaleLimit:'解析解像度設定',offsetMs:'時間オフセット',
+   startSeconds:'開始時刻',endSeconds:'終了時刻'
+  };
+  Object.keys(labels).forEach(key=>{
+   const left=Array.isArray(x[key])?JSON.stringify(x[key]):x[key];
+   const right=Array.isArray(y[key])?JSON.stringify(y[key]):y[key];
+   if(left!==right)reasons.push(labels[key]+'不一致');
+  });
+ }
+ const ao=a?.output,bo=b?.output;
+ const requiredStrings=['codec','codecProfile','pixelFormat'],requiredNumbers=['width','height','fps','bitrate'];
+ const outputComplete=!!ao&&!!bo&&requiredStrings.every(k=>String(ao[k]||'').trim()&&String(bo[k]||'').trim())&&requiredNumbers.every(k=>Number.isFinite(ao[k])&&Number.isFinite(bo[k])&&ao[k]>0&&bo[k]>0);
+ if(!outputComplete)reasons.push('出力ストリーム情報不足');
+ else{
+  if(String(ao.codec).toLowerCase()!==String(bo.codec).toLowerCase())reasons.push('codec不一致');
+  if(String(ao.codecProfile).toLowerCase()!==String(bo.codecProfile).toLowerCase())reasons.push('codec profile不一致');
+  if(String(ao.pixelFormat).toLowerCase()!==String(bo.pixelFormat).toLowerCase())reasons.push('pixel format不一致');
+  if(ao.width!==bo.width||ao.height!==bo.height)reasons.push('解像度不一致');
+  if(Math.abs(ao.fps-bo.fps)>0.001)reasons.push('fps不一致');
+  const tolerance=Math.max(50000,Math.max(ao.bitrate,bo.bitrate)*0.05);
+  if(Math.abs(ao.bitrate-bo.bitrate)>tolerance)reasons.push('ビットレート差');
+ }
+ if(!reasons.length&&!v8SameBenchmarkContext(a,b))reasons.push('その他の比較条件不一致');
+ return Array.from(new Set(reasons));
+}
 function v8RenderBenchmarkComparison(report){
  const tools=$('v8MajorToolList'),body=$('v8BenchmarkBody'),chart=$('v8BenchmarkChart');
  if(!tools||!body||!chart)return;
@@ -6157,13 +6200,14 @@ function v8RenderBenchmarkComparison(report){
  const rows=current?[current,...imported]:imported.slice();
  rows.forEach(record=>{
   const tr=document.createElement('tr');
-  const refCheck=record.isCurrent?'今回の測定':!report?'—':v8SameBenchmarkContext(currentContext,record)?'同条件':'条件未一致／未確認';
+  const mismatchReasons=record.isCurrent||!report?[]:v8BenchmarkMismatchReasons(currentContext,record);
+  const refCheck=record.isCurrent?'今回の測定':!report?'—':mismatchReasons.length?'除外：'+mismatchReasons.join('・'):'同条件';
   const cat=key=>record.categories?.find(x=>x.key===key)?.score;
   const stream=record.output||{};
   const outputFormat=[stream.codec,stream.codecProfile,stream.pixelFormat,[stream.width,stream.height].every(Number.isFinite)?String(stream.width)+'×'+String(stream.height):'',Number.isFinite(stream.fps)?stream.fps+' fps':'',Number.isFinite(stream.bitrate)?(stream.bitrate/1000000).toFixed(2)+' Mbps':''].filter(Boolean).join(' · ')||'詳細なし';
   const vals=[record.software,record.profile,outputFormat,Number.isFinite(record.overallScore)?record.overallScore.toFixed(3):'N/A',
    ...['spatial','temporal','color','geometry','rendering','stream'].map(k=>Number.isFinite(cat(k))?cat(k).toFixed(2):'N/A'),refCheck];
-  vals.forEach((value,i)=>{const td=document.createElement('td');td.textContent=String(value);if(i===2)td.className='v8-item-score';tr.appendChild(td);});
+  vals.forEach((value,i)=>{const td=document.createElement('td');td.textContent=String(value);if(i===2)td.className='v8-item-score';if(i===10){td.style.whiteSpace='normal';td.style.minWidth='190px';td.style.maxWidth='280px';td.style.overflowWrap='anywhere';if(mismatchReasons.length)td.title=mismatchReasons.join(' / ');}tr.appendChild(td);});
   body.appendChild(tr);
  });
  const compatible=report?imported.filter(x=>v8SameBenchmarkContext(currentContext,x)):[];
