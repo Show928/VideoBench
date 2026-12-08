@@ -259,3 +259,211 @@ test('comparison UI displays the explicit no-data state and hides ranking and ch
   assert.equal(elements.v8RelativeRankNote.textContent, '比較データなし');
   assert.match(elements.v8RelativeNotice.textContent, /比較データなし/);
 });
+
+test('Easy results show the existing relative comparison before the collapsed detailed report', () => {
+  assert.match(html, /function placeQuickRelativeBenchmark\(mode\)/);
+  assert.match(html, /placeQuickRelativeBenchmark\(mode\)/);
+  assert.match(html, /quick\.insertBefore\(relative,importAction\|\|\$\('veblQuickHistory'\)\|\|null\)/);
+  assert.match(html, /id="veblQuickCompareImport"/);
+  assert.match(html, /id="veblQuickOpenBenchmarkImport"/);
+  assert.match(html, /veblDetailedResults'\)\?\.setAttribute\('open',''\)/);
+  assert.match(html, /v8BenchmarkFiles'\)\?\.click\(\)/);
+  assert.match(html, /#veblQuickResult \.v8-relative-benchmark/);
+});
+
+test('manual analysis returns the shared relative comparison to its detailed-report location', () => {
+  assert.match(html, /if\(mode\?\.mode==='manual'\)/);
+  assert.match(html, /quickRelativeOriginalParent\.insertBefore\(relative/);
+  assert.match(html, /if\(importAction\)importAction\.hidden=true/);
+});
+
+
+function loadMediaAdapterForTest(options = {}) {
+  const match = html.match(/<script data-runtime-module="runtime\/01i_html_video_media_adapter\.js">([\s\S]*?)<\/script>/);
+  assert.ok(match, 'HTML video media adapter script must exist');
+  const window = { VEBL: Object.create(null) };
+  const sandbox = { window, Promise, setTimeout, clearTimeout, AbortController };
+  vm.createContext(sandbox);
+  vm.runInContext(match[1], sandbox, { filename: 'index.html#html-video-media-adapter' });
+
+  class FakeVideo {
+    constructor(config = {}) {
+      this.listeners = new Map();
+      this.callbacks = new Map();
+      this.callbackSequence = 0;
+      this.presentedTime = config.presentedTime ?? null;
+      this.ignoreSeek = config.ignoreSeek === true;
+      this.emitSeeked = config.emitSeeked === true;
+      this._currentTime = 0;
+      this.duration = 120;
+      this.readyState = 2;
+      this.networkState = 1;
+      this.videoWidth = 2;
+      this.videoHeight = 2;
+      this.paused = true;
+      this.seeking = false;
+      this.isConnected = true;
+      this.seekable = { length: 1, start: () => 0, end: () => 120 };
+      if (config.noRvf !== true) {
+        this.requestVideoFrameCallback = callback => {
+          const id = ++this.callbackSequence;
+          this.callbacks.set(id, callback);
+          queueMicrotask(() => this.flushFrame(id));
+          return id;
+        };
+        this.cancelVideoFrameCallback = id => this.callbacks.delete(id);
+      }
+    }
+    get currentTime() { return this._currentTime; }
+    set currentTime(value) {
+      if (this.ignoreSeek) {
+        this.seeking = true;
+        return;
+      }
+      this._currentTime = Number(value);
+      this.seeking = false;
+      if (this.emitSeeked) queueMicrotask(() => this.dispatch('seeked'));
+    }
+    addEventListener(name, callback) {
+      if (!this.listeners.has(name)) this.listeners.set(name, new Set());
+      this.listeners.get(name).add(callback);
+    }
+    removeEventListener(name, callback) {
+      this.listeners.get(name)?.delete(callback);
+    }
+    dispatch(name) {
+      for (const callback of [...(this.listeners.get(name) || [])]) callback({ type: name });
+    }
+    flushFrame(id) {
+      const callback = this.callbacks.get(id);
+      if (!callback) return;
+      this.callbacks.delete(id);
+      const mediaTime = this.presentedTime === null ? this.currentTime : this.presentedTime;
+      callback(0, {
+        mediaTime,
+        presentedFrames: ++this.callbackSequence,
+        width: this.videoWidth,
+        height: this.videoHeight
+      });
+    }
+    pause() { this.paused = true; }
+  }
+
+  class FakeCanvas {
+    constructor() {
+      this.width = 0;
+      this.height = 0;
+      this.context = {
+        fillStyle: '',
+        fillRect() {},
+        drawImage() {},
+        getImageData: () => ({ data: new Uint8ClampedArray(this.width * this.height * 4) })
+      };
+    }
+    getContext() { return this.context; }
+  }
+
+  const document = {
+    createElement: type => type === 'canvas' ? new FakeCanvas() : new FakeVideo(),
+    body: { appendChild() {} },
+    documentElement: { appendChild() {} }
+  };
+  const api = window.VEBL.htmlVideoMediaAdapter.create({
+    document,
+    URL: { createObjectURL: () => 'blob:test', revokeObjectURL() {} },
+    captureTimeoutMs: options.captureTimeoutMs ?? 30,
+    seekTimeoutMs: options.seekTimeoutMs ?? 15
+  });
+  return { api, FakeVideo };
+}
+
+test('seek completion event is missing but the strict presented frame is verified', async () => {
+  const target = 1750 / 30;
+  const { api, FakeVideo } = loadMediaAdapterForTest();
+  const video = new FakeVideo({ emitSeeked: false });
+  const handle = await api.attach(video, { role: 'reference' });
+  const frame = await api.capture(handle, target, {
+    width: 1, height: 1, strictTimestamp: true, fps: 30
+  });
+  assert.equal(frame.audit.status, 'verified');
+  assert.equal(frame.audit.method, 'requestVideoFrameCallback.mediaTime');
+  assert.equal(frame.audit.verificationReason, null);
+  assert.ok(Math.abs(frame.audit.mediaTime - target) < 0.001);
+});
+
+test('seek fallback does not bypass strict presented-frame timestamp validation', async () => {
+  const target = 1750 / 30;
+  const { api, FakeVideo } = loadMediaAdapterForTest();
+  const video = new FakeVideo({ presentedTime: target + 0.1 });
+  const handle = await api.attach(video, { role: 'reference' });
+  await assert.rejects(
+    api.capture(handle, target, {
+      width: 1, height: 1, strictTimestamp: true, fps: 30
+    }),
+    /presented frame did not match the expected 30fps frame/
+  );
+});
+
+test('failed seek reports media diagnostics and keeps the measurement error actionable', async () => {
+  const target = 1750 / 30;
+  const { api, FakeVideo } = loadMediaAdapterForTest({ seekTimeoutMs: 10 });
+  const video = new FakeVideo({ noRvf: true, ignoreSeek: true });
+  const handle = await api.attach(video, { role: 'export' });
+  await assert.rejects(
+    api.capture(handle, target, { width: 1, height: 1, strictTimestamp: false }),
+    error => error.code === 'SEEK_TIMEOUT'
+      && error.role === 'export'
+      && error.targetTime === target
+      && /currentTime=0/.test(error.message)
+      && /readyState=2/.test(error.message)
+  );
+});
+
+test('measurement failures remain on the analysis screen until the user chooses to return', () => {
+  const failure = sliceBetween('function showFailure(messageText=', 'function install()');
+  assert.match(failure, /veblProgressScreen.*classList\.remove\('hidden'\)/);
+  assert.match(failure, /veblProgressFailure.*classList\.remove\('hidden'\)/);
+  assert.doesNotMatch(failure, /veblInputNotice/);
+  assert.match(html, /id="veblFailureBackToInput"/);
+  assert.match(html, /veblFailureBackToInput'\)\?\.addEventListener\('click',showInput\)/);
+});
+test('analysis report UI uses the shared VEBL teal theme tokens', () => {
+  const match = html.match(/<style id="v8-vebl-theme-alignment">([\s\S]*?)<\/style>/);
+  assert.ok(match, 'theme-alignment stylesheet must exist');
+  assert.match(match[1], /--v8-report-surface:var\(--panel\)/);
+  assert.match(match[1], /--v8-report-border:var\(--line\)/);
+  assert.match(match[1], /#v8ScoreResults \.v8-report-overview/);
+  assert.match(match[1], /#v8ScoreResults \.v8-report-nav a/);
+});
+
+test('analysis report UI defines a dedicated dark palette', () => {
+  const match = html.match(/<style id="v8-vebl-theme-alignment">([\s\S]*?)<\/style>/);
+  assert.ok(match);
+  assert.match(match[1], /body\.vebl-two-screen\.vebl-theme-dark #v8ScoreResults/);
+  assert.match(match[1], /#111c19/);
+  assert.match(match[1], /#80d0b8/);
+});
+
+test('analysis report UI has responsive layouts for tablet and phone widths', () => {
+  const match = html.match(/<style id="v8-vebl-theme-alignment">([\s\S]*?)<\/style>/);
+  assert.ok(match);
+  assert.match(match[1], /@media\(max-width:900px\)/);
+  assert.match(match[1], /@media\(max-width:700px\)/);
+  assert.match(match[1], /@media\(max-width:460px\)/);
+});
+
+
+test('report canvases refresh when the app theme changes in both result layouts', () => {
+  assert.match(html, /v8InitEnhancedReportUI\.themeObserver=new MutationObserver/);
+  assert.match(html, /attributeFilter:\['class'\]/);
+  assert.match(html, /const details=\$\('v8ScoreResults'\),quick=\$\('veblQuickResult'\)/);
+  assert.match(html, /const quickVisible=!!quick&&!quick\.classList\.contains\('hidden'\)/);
+  assert.match(html, /v8RenderRelativeBenchmark\(report\)/);
+});
+
+test('Easy comparison slot uses the VEBL light and dark theme', () => {
+  assert.match(html, /id="vebl-easy-theme-alignment"/);
+  assert.match(html, /#veblQuickResult \.v8-relative-benchmark\{border-color:var\(--line\)/);
+  assert.match(html, /vebl-theme-dark #veblQuickResult \.v8-relative-benchmark/);
+  assert.match(html, /#veblQuickResult \.v8-relative-chart-legend i\.current\{background:#0f6868\}/);
+});

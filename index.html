@@ -315,7 +315,8 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
 #v8ScoreResults .v8-relative-chart-legend{display:flex;flex-wrap:wrap;gap:8px 15px;margin:6px 2px 0;color:#78879b;font-size:10px}
 #v8ScoreResults .v8-relative-chart-legend span{display:inline-flex;align-items:center;gap:6px}
 #v8ScoreResults .v8-relative-chart-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;background:#84a2c9}
-#v8ScoreResults .v8-relative-chart-legend i.current{background:#3c76ca}
+#v8ScoreResults .v8-relative-chart-legend i{background:#9dbab0}
+#v8ScoreResults .v8-relative-chart-legend i.current{background:#0f6868}
 #v8ScoreResults .v8-relative-chart-legend i.median{width:13px;height:0;border-top:2px dashed #b58c48;background:transparent;border-radius:0}
 #v8ScoreResults .v8-relative-footnote{margin:9px 1px 0;color:#7a8798;font-size:10px;line-height:1.6}
 #v8ScoreResults .v8-relative-actions{display:flex;justify-content:flex-end;margin-top:9px}
@@ -411,6 +412,394 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
 }
 #v8ScoreResults .v8-category-card.is-unmeasured{background:#fbfcfe;border-style:dashed}
 #v8ScoreResults .v8-category-unmeasured{display:flex;align-items:center;height:6px;margin-top:8px;color:#8795a8;font-size:10px}
+</style>
+<style id="veblSeekFailureStyles">
+body.vebl-two-screen .vebl-flow-failure{width:min(820px,100%);margin:18px auto 0;padding:clamp(20px,3vw,30px);border:1px solid #e7c9c2;border-left:4px solid #bb6251;border-radius:14px;background:#fff9f7;color:#50332e;box-shadow:0 5px 18px rgba(89,48,39,.05)}
+body.vebl-two-screen .vebl-flow-failure h2{margin:4px 0 9px;color:#713c32;font-size:20px}
+body.vebl-two-screen .vebl-flow-failure p:not(.vebl-flow-kicker){margin:0 0 16px;color:#765b55;font-size:13px;line-height:1.7;overflow-wrap:anywhere;white-space:pre-wrap}
+body.vebl-two-screen .vebl-flow-failure .vebl-flow-kicker{margin:0;color:#a45d4d}
+body.vebl-two-screen.vebl-theme-dark .vebl-flow-failure{border-color:#704b43;background:#2b211e;color:#f0ded8;box-shadow:0 4px 16px rgba(0,0,0,.22)}
+body.vebl-two-screen.vebl-theme-dark .vebl-flow-failure h2{color:#ffd6c9}
+body.vebl-two-screen.vebl-theme-dark .vebl-flow-failure p:not(.vebl-flow-kicker){color:#dfbbb0}
+body.vebl-two-screen.vebl-theme-dark .vebl-flow-failure .vebl-flow-kicker{color:#efa28e}
+@media(max-width:600px){body.vebl-two-screen .vebl-flow-failure{padding:17px}body.vebl-two-screen .vebl-flow-failure h2{font-size:18px}}
+</style>
+
+<style id="v8-vebl-theme-alignment">
+/* VEBL result report visual alignment.
+   Reuses the two-screen teal/amber theme; report data and scoring logic are untouched. */
+body.vebl-two-screen #veblResultScreen .vebl-quick-result{
+  width:min(1280px,100%);margin:16px auto 24px;padding:clamp(18px,2.7vw,28px);
+  border:1px solid var(--line);border-radius:15px;background:var(--panel);
+  color:var(--text);box-shadow:0 2px 10px rgba(24,56,49,.045)
+}
+body.vebl-two-screen #veblResultScreen .vebl-quick-result-head{margin-bottom:15px}
+body.vebl-two-screen #veblResultScreen .vebl-quick-result-head h2{color:var(--text);font-size:18px;letter-spacing:-.02em}
+body.vebl-two-screen #veblResultScreen .vebl-quick-result-domain{color:#94651c}
+body.vebl-two-screen #veblResultScreen .vebl-quick-result-grid{gap:11px}
+body.vebl-two-screen #veblResultScreen .vebl-quick-result-metric{
+  padding:15px 17px;border:1px solid var(--line);border-radius:11px;
+  background:var(--panel2)
+}
+body.vebl-two-screen #veblResultScreen .vebl-quick-result-metric span{color:var(--muted)}
+body.vebl-two-screen #veblResultScreen .vebl-quick-result-metric strong{color:var(--accent)}
+body.vebl-two-screen #veblResultScreen .vebl-quick-result-metric small{color:var(--muted)}
+body.vebl-two-screen #veblResultScreen .vebl-quick-result-history{
+  border:1px solid #eadfc6;background:#fbf6eb;color:#765a2c
+}
+body.vebl-two-screen #veblResultScreen .vebl-result-details{
+  width:min(1280px,100%);margin:0 auto 56px;padding:0
+}
+body.vebl-two-screen #veblResultScreen .vebl-result-details>summary{
+  padding:15px 18px;border:1px solid var(--line);border-radius:11px;
+  background:var(--panel);color:var(--text);font-size:12px;
+  box-shadow:0 2px 8px rgba(24,56,49,.035)
+}
+body.vebl-two-screen #veblResultScreen .vebl-result-details[open]>summary{
+  margin-bottom:15px;border-color:var(--accent);background:var(--panel2)
+}
+body.vebl-two-screen #v8ScoreResults.v8-report{
+  --v8-report-surface:var(--panel);
+  --v8-report-surface-soft:var(--panel2);
+  --v8-report-border:var(--line);
+  --v8-report-ink:var(--text);
+  --v8-report-muted:var(--muted);
+  --v8-report-accent:var(--accent);
+  --v8-report-accent-soft:#eaf4f1;
+  --v8-report-warn-soft:#fff8e9;
+  --v8-report-warn-ink:#76551a;
+  --v8-report-chart-bg:#10201d;
+  --v8-report-chart-border:#dce7e3;
+  max-width:1280px;width:100%;margin:18px auto 38px;gap:14px;color:var(--v8-report-ink)
+}
+body.vebl-two-screen #v8ScoreResults .v8-report-header{align-items:flex-end;padding:3px 2px 5px}
+body.vebl-two-screen #v8ScoreResults .v8-report-kicker{color:var(--v8-report-accent);letter-spacing:.15em}
+body.vebl-two-screen #v8ScoreResults .v8-report-header h2{color:#1d3934;font-size:clamp(22px,2.8vw,29px)}
+body.vebl-two-screen #v8ScoreResults .v8-report-header p{color:var(--v8-report-muted)}
+body.vebl-two-screen #v8ScoreResults .v8-report-overview{
+  padding:clamp(18px,2.7vw,28px);border-color:var(--v8-report-border);
+  border-radius:15px;background:var(--v8-report-surface);
+  box-shadow:0 3px 12px rgba(24,56,49,.045)
+}
+body.vebl-two-screen #v8ScoreResults .v8-report-score{
+  border-color:#d7e7de;border-radius:12px;
+  background:linear-gradient(145deg,#edf6f1,#f8fbf9)
+}
+body.vebl-two-screen #v8ScoreResults .v8-report-label{color:#52766a}
+body.vebl-two-screen #v8ScoreResults .v8-overall-value{color:#0f6868}
+body.vebl-two-screen #v8ScoreResults .v8-report-score-unit,
+body.vebl-two-screen #v8ScoreResults .v8-report-score-caption{color:#6b8178}
+body.vebl-two-screen #v8ScoreResults .v8-report-stat{
+  border-color:var(--v8-report-border);border-radius:11px;
+  background:var(--v8-report-surface-soft)
+}
+body.vebl-two-screen #v8ScoreResults .v8-report-stat span,
+body.vebl-two-screen #v8ScoreResults .v8-report-stat small{color:var(--v8-report-muted)}
+body.vebl-two-screen #v8ScoreResults .v8-report-stat strong{color:var(--v8-report-ink)}
+body.vebl-two-screen #v8ScoreResults .v8-report-meta{color:var(--v8-report-muted)}
+body.vebl-two-screen #v8ScoreResults .v8-relative-benchmark{
+  border-color:var(--v8-report-border);border-radius:12px;
+  background:var(--v8-report-surface-soft)
+}
+body.vebl-two-screen #v8ScoreResults .v8-relative-head h3{color:#24463e}
+body.vebl-two-screen #v8ScoreResults .v8-relative-head p,
+body.vebl-two-screen #v8ScoreResults .v8-relative-kicker{color:var(--v8-report-muted)}
+body.vebl-two-screen #v8ScoreResults .v8-relative-source{
+  border-color:#e7d8b6;background:var(--v8-report-warn-soft);
+  color:var(--v8-report-warn-ink)
+}
+body.vebl-two-screen #v8ScoreResults .v8-relative-source.real{
+  border-color:#c4e0d1;background:#edf7f1;color:#27664c
+}
+body.vebl-two-screen #v8ScoreResults .v8-relative-stat{
+  border-color:var(--v8-report-border);background:var(--v8-report-surface)
+}
+body.vebl-two-screen #v8ScoreResults .v8-relative-stat span,
+body.vebl-two-screen #v8ScoreResults .v8-relative-stat small{color:var(--v8-report-muted)}
+body.vebl-two-screen #v8ScoreResults .v8-relative-stat strong{color:var(--v8-report-ink)}
+body.vebl-two-screen #v8ScoreResults .v8-relative-chart-wrap{
+  border-color:var(--v8-report-border);background:var(--v8-report-surface)
+}
+body.vebl-two-screen #v8ScoreResults .v8-relative-chart-legend,
+body.vebl-two-screen #v8ScoreResults .v8-relative-footnote,
+body.vebl-two-screen #v8ScoreResults .v8-relative-notice{color:var(--v8-report-muted)}
+body.vebl-two-screen #v8ScoreResults .v8-relative-actions button{
+  border-color:var(--v8-report-border);background:var(--v8-report-surface);
+  color:var(--v8-report-ink)
+}
+body.vebl-two-screen #v8ScoreResults .v8-relative-zoom{
+  border-color:var(--v8-report-border);background:var(--v8-report-surface)
+}
+body.vebl-two-screen #v8ScoreResults .v8-relative-zoom-title{color:var(--v8-report-ink)}
+body.vebl-two-screen #v8ScoreResults .v8-report-context-grid>div{
+  border-color:var(--v8-report-border);background:var(--v8-report-surface-soft)
+}
+body.vebl-two-screen #v8ScoreResults .v8-report-context-grid span{color:var(--v8-report-muted)}
+body.vebl-two-screen #v8ScoreResults .v8-report-context-grid strong{color:var(--v8-report-ink)}
+body.vebl-two-screen #v8ScoreResults .v8-report-subhead h3{color:var(--v8-report-ink)}
+body.vebl-two-screen #v8ScoreResults .v8-report-subhead p,
+body.vebl-two-screen #v8ScoreResults .v8-report-subhead-note{color:var(--v8-report-muted)}
+body.vebl-two-screen #v8ScoreResults .v8-category-card{
+  border-color:var(--v8-report-border);border-radius:12px;
+  background:var(--v8-report-surface);box-shadow:0 1px 5px rgba(24,56,49,.025)
+}
+body.vebl-two-screen #v8ScoreResults .v8-category-card .k,
+body.vebl-two-screen #v8ScoreResults .v8-category-card .k span,
+body.vebl-two-screen #v8ScoreResults .v8-category-card .h{color:var(--v8-report-muted)}
+body.vebl-two-screen #v8ScoreResults .v8-category-card .v{color:var(--v8-report-ink)}
+body.vebl-two-screen #v8ScoreResults .v8-category-card .v7-scorebar{background:#e8f0eb}
+body.vebl-two-screen #v8ScoreResults .v8-category-card .v7-scorebar i{background:linear-gradient(90deg,#6cae99,#0f6868)}
+body.vebl-two-screen #v8ScoreResults .v8-category-card.is-unmeasured{background:var(--v8-report-surface-soft)}
+body.vebl-two-screen #v8ScoreResults .v8-score-note{border-color:var(--v8-report-border)}
+body.vebl-two-screen #v8ScoreResults .v8-report-nav{padding:2px 0 6px;scrollbar-width:thin}
+body.vebl-two-screen #v8ScoreResults .v8-report-nav a{
+  border-color:var(--v8-report-border);background:var(--v8-report-surface);
+  color:#48665b;border-radius:9px
+}
+body.vebl-two-screen #v8ScoreResults .v8-report-nav a:hover,
+body.vebl-two-screen #v8ScoreResults .v8-report-nav a:focus-visible{
+  border-color:#9cc7b3;background:#edf6f1;color:#0f6868
+}
+body.vebl-two-screen #v8ScoreResults .v8-report-panel{
+  border-color:var(--v8-report-border);border-radius:14px;
+  background:var(--v8-report-surface);box-shadow:0 2px 9px rgba(24,56,49,.035)
+}
+body.vebl-two-screen #v8ScoreResults .v8-report-panel-head h2{color:#24443c}
+body.vebl-two-screen #v8ScoreResults .v8-report-panel-head p{color:var(--v8-report-muted)}
+body.vebl-two-screen #v8ScoreResults .v8-report-step{
+  background:var(--v8-report-accent-soft);color:#0f6868;border-radius:9px
+}
+body.vebl-two-screen #v8ScoreResults .v8-report-subsection h3{color:#31594d}
+body.vebl-two-screen #v8ScoreResults .v8-radar-key{
+  border-color:var(--v8-report-border);background:var(--v8-report-surface-soft);color:var(--v8-report-ink)
+}
+body.vebl-two-screen #v8ScoreResults .v8-radar-key strong{color:var(--v8-report-ink)}
+body.vebl-two-screen #v8ScoreResults #v8RadarCanvas{
+  background:var(--v8-report-chart-bg);border-color:var(--v8-report-chart-border)
+}
+body.vebl-two-screen #v8ScoreResults .v8-benchmark-import{
+  border-color:var(--v8-report-border);background:var(--v8-report-surface-soft)
+}
+body.vebl-two-screen #v8ScoreResults .v8-benchmark-import label{color:var(--v8-report-ink)}
+body.vebl-two-screen #v8ScoreResults .v8-major-tool,
+body.vebl-two-screen #v8ScoreResults .v8-degradation-card,
+body.vebl-two-screen #v8ScoreResults .v8-algorithm-card{
+  border-color:var(--v8-report-border);background:var(--v8-report-surface-soft);color:var(--v8-report-ink)
+}
+body.vebl-two-screen #v8ScoreResults .v8-major-tool b,
+body.vebl-two-screen #v8ScoreResults .v8-degradation-card h4,
+body.vebl-two-screen #v8ScoreResults .v8-algorithm-card h4{color:var(--v8-report-ink)}
+body.vebl-two-screen #v8ScoreResults .v8-major-tool small,
+body.vebl-two-screen #v8ScoreResults .v8-degradation-card p,
+body.vebl-two-screen #v8ScoreResults .v8-algorithm-card p,
+body.vebl-two-screen #v8ScoreResults .v8-degradation-card .v8-card-meta,
+body.vebl-two-screen #v8ScoreResults .v8-algorithm-card .v8-card-meta{color:var(--v8-report-muted)}
+body.vebl-two-screen #v8ScoreResults .v8-algorithm-card .v8-confidence{
+  border-color:var(--v8-report-border);background:var(--v8-report-surface);
+  color:var(--v8-report-ink)
+}
+body.vebl-two-screen #v8ScoreResults .v8-benchmark-chart-wrap{
+  border-color:var(--v8-report-chart-border);background:var(--v8-report-chart-bg)
+}
+body.vebl-two-screen #v8ScoreResults .v8-item-table-wrap{border-color:var(--v8-report-border)}
+body.vebl-two-screen #v8ScoreResults .v8-item-table th{
+  background:#edf5f0;color:#38594e;border-color:var(--v8-report-border);text-align:left
+}
+body.vebl-two-screen #v8ScoreResults .v8-item-table td{
+  background:var(--v8-report-surface);color:var(--v8-report-ink);border-color:var(--v8-report-border)
+}
+body.vebl-two-screen #v8ScoreResults .v8-item-table tr:hover td{background:#f2f8f4}
+body.vebl-two-screen #v8ScoreResults .v8-item-score{color:#0f6868}
+body.vebl-two-screen #v8ScoreResults .v8-table-footnote{color:var(--v8-report-muted)}
+body.vebl-two-screen #v8ScoreResults .v8-method-details{
+  border-color:var(--v8-report-border);background:var(--v8-report-surface-soft)
+}
+body.vebl-two-screen #v8ScoreResults .v8-method-details summary{color:var(--v8-report-ink)}
+body.vebl-two-screen #v8ScoreResults .v8-method-content p{color:var(--v8-report-muted)}
+@media(max-width:900px){
+  body.vebl-two-screen #v8ScoreResults .v8-report-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){
+  body.vebl-two-screen #veblResultScreen .vebl-quick-result-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body.vebl-two-screen #veblResultScreen .vebl-quick-result-metric:first-child{grid-column:1/-1}
+  body.vebl-two-screen #v8ScoreResults .v8-relative-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body.vebl-two-screen #v8ScoreResults .v8-relative-stats .v8-relative-stat:first-child{grid-column:1/-1}
+  body.vebl-two-screen #v8ScoreResults .v8-report-context-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:460px){
+  body.vebl-two-screen #veblResultScreen .vebl-quick-result{padding:15px}
+  body.vebl-two-screen #veblResultScreen .vebl-quick-result-grid{gap:8px}
+  body.vebl-two-screen #v8ScoreResults .v8-report-category-grid{grid-template-columns:1fr}
+  body.vebl-two-screen #v8ScoreResults .v8-report-context-grid{grid-template-columns:1fr}
+  body.vebl-two-screen #v8ScoreResults .v8-report-nav{margin-right:-2px;padding-bottom:8px}
+  body.vebl-two-screen #v8ScoreResults .v8-report-panel{padding:15px}
+  body.vebl-two-screen #v8ScoreResults .v8-item-table-wrap{overflow-x:auto}
+}
+body.vebl-two-screen.vebl-theme-dark #veblResultScreen .vebl-quick-result{
+  border-color:#354a43;background:#182321;color:#e5eee9;
+  box-shadow:0 2px 10px rgba(0,0,0,.2)
+}
+body.vebl-two-screen.vebl-theme-dark #veblResultScreen .vebl-quick-result-head h2,
+body.vebl-two-screen.vebl-theme-dark #veblResultScreen .vebl-quick-result-metric span,
+body.vebl-two-screen.vebl-theme-dark #veblResultScreen .vebl-quick-result-metric small{color:#c5d4cd}
+body.vebl-two-screen.vebl-theme-dark #veblResultScreen .vebl-quick-result-domain{color:#efc477}
+body.vebl-two-screen.vebl-theme-dark #veblResultScreen .vebl-quick-result-metric{
+  border-color:#354a43;background:#202e2a
+}
+body.vebl-two-screen.vebl-theme-dark #veblResultScreen .vebl-quick-result-metric strong{color:#80d0b8}
+body.vebl-two-screen.vebl-theme-dark #veblResultScreen .vebl-quick-result-history{
+  border-color:#735a30;background:#332b1d;color:#f0d9a8
+}
+body.vebl-two-screen.vebl-theme-dark #veblResultScreen .vebl-result-details>summary{
+  border-color:#354a43;background:#182321;color:#e5eee9
+}
+body.vebl-two-screen.vebl-theme-dark #veblResultScreen .vebl-result-details[open]>summary{
+  border-color:#4a8b76;background:#202e2a
+}
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults.v8-report{
+  --v8-report-accent-soft:#24463c;
+  --v8-report-warn-soft:#382e1d;
+  --v8-report-warn-ink:#f0c16d;
+  --v8-report-chart-bg:#111c19;
+  --v8-report-chart-border:#354a43;
+}
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-report-header h2,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-report-panel-head h2,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-report-subsection h3{color:#e5eee9!important}
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-report-header p,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-report-meta,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-report-panel-head p,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-relative-head p,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-relative-kicker,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-relative-chart-legend,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-relative-notice,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-report-context-grid span,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-report-stat span,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-report-stat small,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-category-card .k,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-category-card .h,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-major-tool small,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-degradation-card p,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-algorithm-card p,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-method-content p{color:#a5b7ae!important}
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-report-overview,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-report-panel{
+  background:#182321!important;border-color:#354a43!important;color:#e5eee9!important;
+  box-shadow:0 2px 10px rgba(0,0,0,.18)!important
+}
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-report-score{
+  background:#1d302a!important;border-color:#3b584c!important
+}
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-report-label{color:#9ccfba!important}
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-overall-value,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-item-score{color:#80d0b8!important}
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-report-score-unit,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-report-score-caption,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-relative-stat span,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-relative-stat small,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-report-context-grid span,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-table-footnote{color:#a5b7ae!important}
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-report-stat,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-relative-stat,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-report-context-grid>div,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-category-card,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-report-nav a,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-benchmark-import,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-major-tool,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-degradation-card,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-algorithm-card,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-method-details{
+  background:#202e2a!important;border-color:#354a43!important;color:#e5eee9!important
+}
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-relative-benchmark,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-relative-chart-wrap,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-relative-zoom{
+  background:#1b2824!important;border-color:#354a43!important
+}
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-relative-head h3,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-relative-stat strong,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-report-stat strong,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-report-context-grid strong,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-category-card .v,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-method-details summary,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-major-tool b,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-degradation-card h4,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-algorithm-card h4{color:#e5eee9!important}
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-relative-chart-legend i{background:#527c70}
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-relative-chart-legend i.current{background:#55b2a4}
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-relative-source.real{
+  background:#1c3025!important;border-color:#397450!important;color:#a4e4b6!important
+}
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-relative-source{
+  background:#332b1d!important;border-color:#735a30!important;color:#f0d9a8!important
+}
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-relative-actions button{
+  background:#202e2a!important;border-color:#40564d!important;color:#d4e1da!important
+}
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-report-nav a:hover,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-report-nav a:focus-visible{
+  background:#21473e!important;border-color:#4a8b76!important;color:#e5eee9!important
+}
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-report-step{
+  background:#24463c!important;color:#a6ddc7!important
+}
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults #v8RadarCanvas,
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-benchmark-chart-wrap{
+  background:#111c19!important;border-color:#354a43!important
+}
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-radar-key{
+  background:#202e2a!important;border-color:#354a43!important;color:#e5eee9!important
+}
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-category-card .v7-scorebar{background:#354a43!important}
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-item-table th{
+  background:#202e2a!important;color:#dce7e1!important;border-color:#354a43!important
+}
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-item-table td{
+  background:#182321!important;color:#dce7e1!important;border-color:#354a43!important
+}
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-item-table tr:hover td{background:#20332e!important}
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-method-details summary{color:#e5eee9!important}
+body.vebl-two-screen.vebl-theme-dark #v8ScoreResults .v8-algorithm-card .v8-confidence{
+  background:#182321!important;border-color:#40564d!important;color:#d4e1da!important
+}
+@media(prefers-reduced-motion:reduce){
+  body.vebl-two-screen #veblResultScreen .vebl-quick-result,
+  body.vebl-two-screen #v8ScoreResults .v8-report-nav a{transition:none!important}
+}
+</style>
+<style id="vebl-easy-theme-alignment">
+body.vebl-two-screen #veblQuickResult .v8-relative-benchmark{border-color:var(--line)!important;background:var(--panel2)!important;color:var(--text)!important}
+body.vebl-two-screen #veblQuickResult .v8-relative-head h3{color:#24463e}
+body.vebl-two-screen #veblQuickResult .v8-relative-kicker,
+body.vebl-two-screen #veblQuickResult .v8-relative-head p,
+body.vebl-two-screen #veblQuickResult .v8-relative-chart-legend,
+body.vebl-two-screen #veblQuickResult .v8-relative-footnote,
+body.vebl-two-screen #veblQuickResult .v8-relative-notice{color:var(--muted)!important}
+body.vebl-two-screen #veblQuickResult .v8-relative-stat{border-color:var(--line)!important;background:var(--panel)!important}
+body.vebl-two-screen #veblQuickResult .v8-relative-stat span,
+body.vebl-two-screen #veblQuickResult .v8-relative-stat small{color:var(--muted)!important}
+body.vebl-two-screen #veblQuickResult .v8-relative-stat strong{color:var(--text)!important}
+body.vebl-two-screen #veblQuickResult .v8-relative-chart-wrap,
+body.vebl-two-screen #veblQuickResult .v8-relative-zoom{border-color:var(--line)!important;background:var(--panel)!important}
+body.vebl-two-screen #veblQuickResult .v8-relative-zoom-title{color:var(--text)!important}
+body.vebl-two-screen #veblQuickResult .v8-relative-actions button{border-color:var(--line)!important;background:var(--panel)!important;color:var(--text)!important}
+body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-benchmark,
+body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-chart-wrap,
+body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-zoom{border-color:#354a43!important;background:#1b2824!important;color:#e5eee9!important}
+body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-head h3,
+body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-zoom-title,
+body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-stat strong{color:#e5eee9!important}
+body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-kicker,
+body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-head p,
+body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-chart-legend,
+body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-footnote,
+body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-notice,
+body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-stat span,
+body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-stat small{color:#a5b7ae!important}
+body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-stat,
+body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-actions button{border-color:#354a43!important;background:#202e2a!important;color:#e5eee9!important}
+body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-chart-legend i{background:#527c70}
+body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-chart-legend i.current{background:#55b2a4}
 </style>
 </head>
 <body class="vebl-redesigned vebl-two-screen vebl-booting">
@@ -2698,6 +3087,41 @@ body.vebl-two-screen #veblResultScreen .vebl-flow-back{font-size:12px}
  .vebl-quick-result{padding:19px}
  .vebl-manual-top{align-items:flex-start;flex-direction:column}
 }
+
+/* Easy mode: surface the existing relative-comparison panel in the first result view. */
+#veblQuickResult .v8-relative-benchmark{margin-top:17px;padding:16px 17px;border:1px solid #dce5f0;border-radius:14px;background:#fff}
+#veblQuickResult .v8-relative-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+#veblQuickResult .v8-relative-kicker{font-size:9px;font-weight:850;letter-spacing:.14em;color:#8192aa}
+#veblQuickResult .v8-relative-head h3{margin:3px 0 4px;color:#263b5a;font-size:16px}
+#veblQuickResult .v8-relative-head p{margin:0;color:#718097;font-size:11px;line-height:1.55}
+#veblQuickResult .v8-relative-source{display:inline-flex;align-items:center;flex:0 0 auto;padding:5px 9px;border:1px solid #e2c98f;border-radius:999px;background:#fff8e9;color:#76591d;font-size:10px;font-weight:800}
+#veblQuickResult .v8-relative-source.real{border-color:#b7d9c5;background:#effaf3;color:#286344}
+#veblQuickResult .v8-relative-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:13px}
+#veblQuickResult .v8-relative-stat{min-width:0;padding:10px 12px;border:1px solid #e5eaf1;border-radius:10px;background:#f8fafd}
+#veblQuickResult .v8-relative-stat span{display:block;color:#78879b;font-size:10px;font-weight:700}
+#veblQuickResult .v8-relative-stat strong{display:block;margin:4px 0 1px;color:#293f61;font-size:20px;font-weight:850;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#veblQuickResult .v8-relative-stat small{display:block;color:#8794a6;font-size:9px;line-height:1.45}
+#veblQuickResult .v8-relative-chart-wrap{margin-top:13px;padding:10px 11px 7px;border:1px solid #e6ebf2;border-radius:11px;background:#fbfcfe}
+#veblQuickResult #v8RelativeBenchmarkChart,#veblQuickResult #v8RelativeZoomChart{display:block;width:100%;height:auto}
+#veblQuickResult .v8-relative-chart-legend{display:flex;flex-wrap:wrap;gap:8px 15px;margin:6px 2px 0;color:#78879b;font-size:10px}
+#veblQuickResult .v8-relative-chart-legend span{display:inline-flex;align-items:center;gap:6px}
+#veblQuickResult .v8-relative-chart-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;background:#84a2c9}
+#veblQuickResult .v8-relative-chart-legend i{background:#9dbab0}
+#veblQuickResult .v8-relative-chart-legend i.current{background:#0f6868}
+#veblQuickResult .v8-relative-chart-legend i.median{width:13px;height:0;border-top:2px dashed #b58c48;background:transparent;border-radius:0}
+#veblQuickResult .v8-relative-footnote{margin:9px 1px 0;color:#7a8798;font-size:10px;line-height:1.6}
+#veblQuickResult .v8-relative-actions{display:flex;justify-content:flex-end;margin-top:9px}
+#veblQuickResult .v8-relative-actions button{padding:6px 10px;border-color:#d9e2ee;background:#f8fafd;color:#526783;font-size:10px}
+#veblQuickResult .v8-relative-zoom{margin-top:9px;padding:10px;border:1px solid #e0e7f1;border-radius:10px;background:#fbfcfe}
+#veblQuickResult .v8-relative-zoom-title{margin:0 0 5px;color:#52647e;font-size:10px;font-weight:750}
+#veblQuickResult .v8-relative-notice{margin:10px 1px 0;color:#7d8999;font-size:10px;line-height:1.6}
+@media(max-width:700px){#veblQuickResult .v8-relative-benchmark{padding:12px}#veblQuickResult .v8-relative-head{display:block}#veblQuickResult .v8-relative-source{margin-top:8px}#veblQuickResult .v8-relative-stats{grid-template-columns:repeat(3,minmax(0,1fr))}#veblQuickResult .v8-relative-stat{padding:8px}#veblQuickResult .v8-relative-stat strong{font-size:17px}}
+@media(max-width:460px){#veblQuickResult .v8-relative-stats{grid-template-columns:1fr 1fr}#veblQuickResult .v8-relative-stats .v8-relative-stat:first-child{grid-column:1/-1}}
+
+#veblQuickResult .vebl-quick-compare-import{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:11px;padding:12px 14px;border:1px solid #e8dfcb;border-radius:11px;background:#fcfaf5;color:#775b2e}
+#veblQuickResult .vebl-quick-compare-import p{margin:0;font-size:11px;line-height:1.5}
+#veblQuickResult .vebl-quick-compare-import button{flex:0 0 auto;border:1px solid #d8bf8c;background:#fffaf0;color:#765820;border-radius:9px;padding:8px 12px;font-size:11px;font-weight:750}
+@media(max-width:600px){#veblQuickResult .vebl-quick-compare-import{align-items:stretch;flex-direction:column}#veblQuickResult .vebl-quick-compare-import button{width:100%}}
 </style>
 
 <style id="veblModernButtonSystem20261206">
@@ -5742,6 +6166,10 @@ function v8DrawRelativeChart(canvas,rows,median,minScore=0,maxScore=100){
  if(!canvas)return;
  const ctx=canvas.getContext?.('2d');
  if(!ctx)return;
+ const dark=document.body?.classList?.contains('vebl-theme-dark')===true;
+ const palette=dark
+  ?{bg:'#111c19',grid:'#354a43',tick:'#a5b7ae',median:'#d6aa5f',currentLabel:'#9bdcca',otherLabel:'#c5d4cd',currentBar:'#55b2a4',otherBar:'#527c70',value:'#e5eee9',caption:'#a5b7ae'}
+  :{bg:'#fbfdfc',grid:'#e0eae4',tick:'#829189',median:'#b58c48',currentLabel:'#0f6868',otherLabel:'#526b62',currentBar:'#0f6868',otherBar:'#9dbab0',value:'#304b42',caption:'#71847c'};
  const availableWidth=canvas.parentElement?.clientWidth||canvas.clientWidth||1100;
  const width=Math.max(320,Math.min(1100,Math.floor(availableWidth-18)));
  const compact=width<480,medium=width<760;
@@ -5750,35 +6178,35 @@ function v8DrawRelativeChart(canvas,rows,median,minScore=0,maxScore=100){
  const barWidth=Math.max(80,width-left-right),height=Math.max(132,top+rows.length*rowHeight+32);
  const fontSize=compact?9:medium?10:12,labelLimit=compact?18:medium?26:36;
  canvas.width=width;canvas.height=height;
- ctx.clearRect(0,0,width,height);ctx.fillStyle='#fbfcfe';ctx.fillRect(0,0,width,height);
+ ctx.clearRect(0,0,width,height);ctx.fillStyle=palette.bg;ctx.fillRect(0,0,width,height);
  ctx.font=fontSize+'px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';ctx.textBaseline='middle';
  const span=maxScore-minScore;
  const ticks=minScore===0?[0,25,50,75,100]:[95,96,97,98,99,100];
  ticks.forEach(tick=>{
   const x=left+barWidth*(tick-minScore)/span;
-  ctx.strokeStyle='#e1e7ef';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,top-10);ctx.lineTo(x,top+rows.length*rowHeight-6);ctx.stroke();
-  ctx.fillStyle='#8794a7';ctx.textAlign='center';ctx.fillText(String(tick),x,top+rows.length*rowHeight+8);
+  ctx.strokeStyle=palette.grid;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,top-10);ctx.lineTo(x,top+rows.length*rowHeight-6);ctx.stroke();
+  ctx.fillStyle=palette.tick;ctx.textAlign='center';ctx.fillText(String(tick),x,top+rows.length*rowHeight+8);
  });
  if(Number.isFinite(median)){
   const medianX=left+barWidth*(Math.min(maxScore,Math.max(minScore,median))-minScore)/span;
-  ctx.save();ctx.strokeStyle='#b58c48';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(medianX,top-14);ctx.lineTo(medianX,top+rows.length*rowHeight-6);ctx.stroke();ctx.restore();
+  ctx.save();ctx.strokeStyle=palette.median;ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(medianX,top-14);ctx.lineTo(medianX,top+rows.length*rowHeight-6);ctx.stroke();ctx.restore();
  }
  rows.forEach((row,index)=>{
   const y=top+index*rowHeight;
   const label=(row.isCurrent?'今回：':'')+String(row.software||'未記録');
-  ctx.textAlign='right';ctx.fillStyle=row.isCurrent?'#294f86':'#53657e';ctx.font=(row.isCurrent?'700 ':'')+fontSize+'px system-ui';
+  ctx.textAlign='right';ctx.fillStyle=row.isCurrent?palette.currentLabel:palette.otherLabel;ctx.font=(row.isCurrent?'700 ':'')+fontSize+'px system-ui';
   ctx.fillText(label.length>labelLimit?label.slice(0,labelLimit-1)+'…':label,left-8,y+10);
   const score=Number.isFinite(row.overallScore)?Math.max(minScore,Math.min(maxScore,row.overallScore)):minScore;
   const bar=Math.max(0,barWidth*(score-minScore)/span);
-  ctx.fillStyle=row.isCurrent?'#3c76ca':'#84a2c9';ctx.beginPath();
+  ctx.fillStyle=row.isCurrent?palette.currentBar:palette.otherBar;ctx.beginPath();
   if(typeof ctx.roundRect==='function')ctx.roundRect(left,y+2,bar,17,5);else ctx.rect(left,y+2,bar,17);
   ctx.fill();
   const value=Number.isFinite(row.overallScore)?row.overallScore.toFixed(2):'N/A';
-  ctx.font='700 '+fontSize+'px system-ui';ctx.fillStyle='#344965';
+  ctx.font='700 '+fontSize+'px system-ui';ctx.fillStyle=palette.value;
   if(left+bar+40>width-4){ctx.textAlign='right';ctx.fillText(value,width-5,y+10);}
   else{ctx.textAlign='left';ctx.fillText(value,left+bar+6,y+10);}
  });
- ctx.fillStyle='#7b899d';ctx.font=(compact?9:10)+'px system-ui';ctx.textAlign='left';
+ ctx.fillStyle=palette.caption;ctx.font=(compact?9:10)+'px system-ui';ctx.textAlign='left';
  ctx.fillText(minScore===0?'総合スコア（0〜100点）':'拡大表示：95点を起点とする補助目盛り',left,15);
 }
 function v8RelativeBenchmarkRecords(report){
@@ -5888,18 +6316,22 @@ function v8RenderRadar(report){
  const canvas=$('v8RadarCanvas');if(!canvas)return;
  const ctx=canvas.getContext('2d');if(!ctx)return;
  const w=canvas.width,h=canvas.height,cx=w/2,cy=h/2+8,r=158,n=report.categories.length;
- ctx.clearRect(0,0,w,h);ctx.fillStyle='#0a111a';ctx.fillRect(0,0,w,h);
+ const dark=document.body?.classList?.contains('vebl-theme-dark')===true;
+ const palette=dark
+  ?{bg:'#111c19',grid:'#354a43',axis:'#9db5aa',label:'#d0ddd6',fill:'rgba(85,178,164,.22)',line:'#67c1ae',point:'#a7e2d4',pointBorder:'#111c19'}
+  :{bg:'#10201d',grid:'#2e4941',axis:'#9db5aa',label:'#d0ddd6',fill:'rgba(15,104,104,.28)',line:'#55b2a4',point:'#b1e5d7',pointBorder:'#10201d'};
+ ctx.clearRect(0,0,w,h);ctx.fillStyle=palette.bg;ctx.fillRect(0,0,w,h);
  const pointAt=(i,value)=>{const a=-Math.PI/2+i*2*Math.PI/n,rr=r*value/100;return{x:cx+Math.cos(a)*rr,y:cy+Math.sin(a)*rr};};
- ctx.strokeStyle='#29394f';ctx.lineWidth=1;
- for(let level=20;level<=100;level+=20){ctx.beginPath();for(let i=0;i<n;i++){const p=pointAt(i,level);if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}ctx.closePath();ctx.stroke();ctx.fillStyle='#75869d';ctx.font='10px system-ui';ctx.fillText(String(level),cx+5,cy-r*level/100-4);}
- for(let i=0;i<n;i++){const p=pointAt(i,100);ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(p.x,p.y);ctx.stroke();const a=-Math.PI/2+i*2*Math.PI/n,lp=pointAt(i,119);ctx.fillStyle='#c3cee0';ctx.font='12px system-ui';ctx.textAlign=Math.cos(a)>.25?'left':Math.cos(a)<-.25?'right':'center';ctx.textBaseline=Math.sin(a)>.3?'top':Math.sin(a)<-.3?'bottom':'middle';ctx.fillText(report.categories[i].label,lp.x,lp.y);}
+ ctx.strokeStyle=palette.grid;ctx.lineWidth=1;
+ for(let level=20;level<=100;level+=20){ctx.beginPath();for(let i=0;i<n;i++){const p=pointAt(i,level);if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}ctx.closePath();ctx.stroke();ctx.fillStyle=palette.axis;ctx.font='10px system-ui';ctx.fillText(String(level),cx+5,cy-r*level/100-4);}
+ for(let i=0;i<n;i++){const p=pointAt(i,100);ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(p.x,p.y);ctx.stroke();const a=-Math.PI/2+i*2*Math.PI/n,lp=pointAt(i,119);ctx.fillStyle=palette.label;ctx.font='12px system-ui';ctx.textAlign=Math.cos(a)>.25?'left':Math.cos(a)<-.25?'right':'center';ctx.textBaseline=Math.sin(a)>.3?'top':Math.sin(a)<-.3?'bottom':'middle';ctx.fillText(report.categories[i].label,lp.x,lp.y);}
  const vals=report.categories.map(x=>Number.isFinite(x.score)?x.score:null);
  if(vals.every(Number.isFinite)){
-  ctx.beginPath();vals.forEach((v,i)=>{const p=pointAt(i,v);if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});ctx.closePath();ctx.fillStyle='rgba(106,164,235,.22)';ctx.fill();ctx.strokeStyle='#80b5ff';ctx.lineWidth=3;ctx.stroke();
+  ctx.beginPath();vals.forEach((v,i)=>{const p=pointAt(i,v);if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});ctx.closePath();ctx.fillStyle=palette.fill;ctx.fill();ctx.strokeStyle=palette.line;ctx.lineWidth=3;ctx.stroke();
  }else{
-  for(let i=0;i<n;i++){const next=(i+1)%n;if(vals[i]==null||vals[next]==null)continue;const a=pointAt(i,vals[i]),b=pointAt(next,vals[next]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle='#80b5ff';ctx.lineWidth=3;ctx.stroke();}
+  for(let i=0;i<n;i++){const next=(i+1)%n;if(vals[i]==null||vals[next]==null)continue;const a=pointAt(i,vals[i]),b=pointAt(next,vals[next]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle=palette.line;ctx.lineWidth=3;ctx.stroke();}
  }
- vals.forEach((v,i)=>{if(v==null)return;const p=pointAt(i,v);ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fillStyle='#b8d6ff';ctx.fill();ctx.strokeStyle='#0a111a';ctx.lineWidth=2;ctx.stroke();});
+ vals.forEach((v,i)=>{if(v==null)return;const p=pointAt(i,v);ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fillStyle=palette.point;ctx.fill();ctx.strokeStyle=palette.pointBorder;ctx.lineWidth=2;ctx.stroke();});
  const legend=$('v8RadarLegend');legend.textContent='';
  report.categories.forEach(cat=>{const row=document.createElement('div');row.className='v8-radar-key';const name=document.createElement('span');name.textContent=cat.label+' · '+Math.round(cat.weight*100)+'%';const score=document.createElement('strong');score.textContent=Number.isFinite(cat.score)?cat.score.toFixed(2)+'点':'N/A';row.append(name,score);legend.appendChild(row);});
 }
@@ -6214,17 +6646,21 @@ function v8RenderBenchmarkComparison(report){
  const chartRows=current?[current,...compatible]:compatible;
  const ctx=chart.getContext('2d');
  if(ctx){
-  const rowH=42;chart.width=1100;chart.height=Math.max(190,chartRows.length*rowH+62);ctx.clearRect(0,0,chart.width,chart.height);ctx.fillStyle='#0a111a';ctx.fillRect(0,0,chart.width,chart.height);
+  const dark=document.body?.classList?.contains('vebl-theme-dark')===true;
+  const palette=dark
+   ?{bg:'#111c19',grid:'#354a43',tick:'#a5b7ae',currentLabel:'#9bdcca',otherLabel:'#c5d4cd',currentBar:'#55b2a4',otherBar:'#527c70',value:'#e5eee9',empty:'#c5d4cd'}
+   :{bg:'#10201d',grid:'#2e4941',tick:'#a5b7ae',currentLabel:'#b1e5d7',otherLabel:'#c5d4cd',currentBar:'#0f8a78',otherBar:'#527c70',value:'#edf5f0',empty:'#c5d4cd'};
+  const rowH=42;chart.width=1100;chart.height=Math.max(190,chartRows.length*rowH+62);ctx.clearRect(0,0,chart.width,chart.height);ctx.fillStyle=palette.bg;ctx.fillRect(0,0,chart.width,chart.height);
   ctx.font='12px system-ui';ctx.textBaseline='middle';
-  if(!chartRows.length){ctx.fillStyle='#aebbd0';ctx.font='700 14px system-ui';ctx.fillText('比較データなし',24,48);ctx.font='12px system-ui';ctx.fillText('VEBL詳細JSONを読み込むと、条件が一致する実測レポートを比較できます。',24,74);}
+  if(!chartRows.length){ctx.fillStyle=palette.empty;ctx.font='700 14px system-ui';ctx.fillText('比較データなし',24,48);ctx.font='12px system-ui';ctx.fillText('VEBL詳細JSONを読み込むと、条件が一致する実測レポートを比較できます。',24,74);}
   else{
    const left=270,top=30,barW=720;
-   for(let tick=0;tick<=100;tick+=20){const x=left+barW*tick/100;ctx.strokeStyle='#29394f';ctx.beginPath();ctx.moveTo(x,top-8);ctx.lineTo(x,chart.height-18);ctx.stroke();ctx.fillStyle='#8494aa';ctx.textAlign='center';ctx.fillText(String(tick),x,chart.height-9);}
+   for(let tick=0;tick<=100;tick+=20){const x=left+barW*tick/100;ctx.strokeStyle=palette.grid;ctx.beginPath();ctx.moveTo(x,top-8);ctx.lineTo(x,chart.height-18);ctx.stroke();ctx.fillStyle=palette.tick;ctx.textAlign='center';ctx.fillText(String(tick),x,chart.height-9);}
    chartRows.forEach((row,i)=>{
-    const y=top+i*rowH+12;ctx.textAlign='right';ctx.fillStyle=row.isCurrent?'#d8e8ff':'#aebbd0';ctx.fillText((row.isCurrent?'今回：':'')+String(row.software).slice(0,34),left-14,y+9);
+    const y=top+i*rowH+12;ctx.textAlign='right';ctx.fillStyle=row.isCurrent?palette.currentLabel:palette.otherLabel;ctx.fillText((row.isCurrent?'今回：':'')+String(row.software).slice(0,34),left-14,y+9);
     const value=Number.isFinite(row.overallScore)?Math.max(0,Math.min(100,row.overallScore)):0;
-    ctx.fillStyle=row.isCurrent?'#4d8fe0':'#547e74';ctx.fillRect(left,y,barW*value/100,18);
-    ctx.textAlign='left';ctx.fillStyle='#edf2fa';ctx.fillText(Number.isFinite(row.overallScore)?value.toFixed(2):'N/A',left+barW*value/100+8,y+9);
+    ctx.fillStyle=row.isCurrent?palette.currentBar:palette.otherBar;ctx.fillRect(left,y,barW*value/100,18);
+    ctx.textAlign='left';ctx.fillStyle=palette.value;ctx.fillText(Number.isFinite(row.overallScore)?value.toFixed(2):'N/A',left+barW*value/100+8,y+9);
    });
   }
  }
@@ -6251,6 +6687,18 @@ async function v8ImportBenchmarkFiles(fileList){
 }
 function v8InitEnhancedReportUI(){
  v8LoadBenchmarkStore();v8RenderBenchmarkComparison(v8State.scoreReport);v8RenderRelativeBenchmark(v8State.scoreReport);
+ if(!v8InitEnhancedReportUI.themeObserver&&typeof MutationObserver==='function'&&document.body){
+  v8InitEnhancedReportUI.themeObserver=new MutationObserver(()=>{
+   const report=v8State.scoreReport;
+   const details=$('v8ScoreResults'),quick=$('veblQuickResult');
+   const detailsVisible=!!details&&!details.classList.contains('hidden');
+   const quickVisible=!!quick&&!quick.classList.contains('hidden');
+   if(!report||(!detailsVisible&&!quickVisible))return;
+   if(detailsVisible){v8RenderRadar(report);v8RenderBenchmarkComparison(report);}
+   v8RenderRelativeBenchmark(report);
+  });
+  v8InitEnhancedReportUI.themeObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
+ }
  $('v8BenchmarkFiles')?.addEventListener('change',event=>{v8ImportBenchmarkFiles(event.target.files);event.target.value='';});
  $('v8ClearBenchmarkData')?.addEventListener('click',()=>{
   if(!confirm('登録済みの比較データを削除しますか？'))return;
@@ -8871,7 +9319,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
   return{ok:Math.abs(deltaSeconds)<=tol+1e-6,reason:Math.abs(deltaSeconds)<=tol+1e-6?'expected-frame-pts-match':'frame-pts-mismatch',requestedTime:targetTime,expectedFrameIndex,expectedMediaTime,mediaTime,deltaSeconds,deltaMs:deltaSeconds*1000,targetDeltaMs:(mediaTime-targetTime)*1000,toleranceFrames,toleranceSeconds:tol,presentedFrames:Number.isFinite(meta?.presentedFrames)?meta.presentedFrames:null,width:Number.isFinite(meta?.width)?meta.width:null,height:Number.isFinite(meta?.height)?meta.height:null,presentationTime:Number.isFinite(meta?.presentationTime)?meta.presentationTime:null,expectedDisplayTime:Number.isFinite(meta?.expectedDisplayTime)?meta.expectedDisplayTime:null,processingDuration:Number.isFinite(meta?.processingDuration)?meta.processingDuration:null};
  };
  function create(options={}){
-  const doc=options.document||document,Url=options.URL||URL,timeoutMs=Math.max(1000,Number(options.timeoutMs)||30000),captureTimeoutMs=Math.max(1000,Number(options.captureTimeoutMs)||5000);
+  const doc=options.document||document,Url=options.URL||URL,timeoutMs=Math.max(1000,Number(options.timeoutMs)||30000),captureTimeoutMs=Math.max(1000,Number(options.captureTimeoutMs)||5000),seekTimeoutMs=Math.max(1000,Number(options.seekTimeoutMs)||10000);
   const handles=new Set();
   const makeElement=()=>{
    const video=doc.createElement('video');video.preload='auto';video.muted=true;video.defaultMuted=true;video.playsInline=true;video.autoplay=false;video.controls=false;video.loop=false;video.tabIndex=-1;video.setAttribute('aria-hidden','true');
@@ -8930,19 +9378,35 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
    const image=context.getImageData(0,0,width,height);
    return{width,height,data:image.data};
   };
-  const seekTo=(video,target,signal,timeout=captureTimeoutMs)=>new Promise((resolve,reject)=>{
+  const seekDiagnostics=video=>{
+   const state={currentTime:Number.isFinite(Number(video.currentTime))?Number(video.currentTime):null,seeking:video.seeking===true,readyState:Number(video.readyState)||0,networkState:Number(video.networkState)||0,width:Number(video.videoWidth)||0,height:Number(video.videoHeight)||0,seekable:[]};
+   try{for(let i=0;i<Math.min(4,Number(video.seekable?.length)||0);i++)state.seekable.push([Number(video.seekable.start(i)),Number(video.seekable.end(i))]);}catch(_){}
+   return state;
+  };
+  const seekTo=(video,target,signal,timeout=seekTimeoutMs,{allowDecodedFallback=false,requireSettled=true,role='video'}={})=>new Promise((resolve,reject)=>{
    assertActive(signal);
-   if(Math.abs(Number(video.currentTime)-target)<=.0005){resolve();return;}
+   if(Math.abs(Number(video.currentTime)-target)<=.0005){resolve({method:'already-at-target',targetTime:target,currentTime:Number(video.currentTime)});return;}
    let timer=null;
    const clean=()=>{if(timer!==null)clearTimeout(timer);video.removeEventListener('seeked',done);video.removeEventListener('error',bad);signal?.removeEventListener?.('abort',abort);};
-   const done=()=>{if(Math.abs(Number(video.currentTime)-target)>.002)return;clean();resolve();};
-   const bad=()=>{clean();reject(new Error('Video decoder error while seeking.'));};
+   const done=()=>{if(Math.abs(Number(video.currentTime)-target)>.002)return;clean();resolve({method:'seeked-event',targetTime:target,currentTime:Number(video.currentTime)});};
+   const bad=()=>{clean();reject(Object.assign(new Error(`${role}: video decoder error while seeking at ${target.toFixed(6)}s.`),{code:'SEEK_DECODE_ERROR',role,targetTime:target,diagnostics:seekDiagnostics(video)}));};
    const abort=()=>{clean();reject(abortError(signal?.reason));};
    video.addEventListener('seeked',done);video.addEventListener('error',bad,{once:true});signal?.addEventListener?.('abort',abort,{once:true});
-   timer=setTimeout(()=>{clean();reject(new Error(`Seek timed out at ${target.toFixed(6)}s.`));},timeout);
+   timer=setTimeout(()=>{
+    const diagnostics=seekDiagnostics(video),atTarget=Number.isFinite(diagnostics.currentTime)&&Math.abs(diagnostics.currentTime-target)<=.002,decoded=diagnostics.readyState>=2&&diagnostics.width>0&&diagnostics.height>0,settled=!diagnostics.seeking;
+    // Some WebKit builds update currentTime and expose the decoded frame without
+    // delivering a seeked event. In that case, strict captures still require
+    // requestVideoFrameCallback to verify the actual presented-frame timestamp.
+    if(allowDecodedFallback&&atTarget&&decoded&&(!requireSettled||settled)){
+     clean();resolve({method:'decoded-currentTime-fallback',targetTime:target,currentTime:diagnostics.currentTime,diagnostics});return;
+    }
+    clean();
+    const detail=`currentTime=${diagnostics.currentTime??'N/A'}, seeking=${diagnostics.seeking}, readyState=${diagnostics.readyState}, networkState=${diagnostics.networkState}, frame=${diagnostics.width}x${diagnostics.height}`;
+    reject(Object.assign(new Error(`${role}: Seek timed out at ${target.toFixed(6)}s (${detail}).`),{code:'SEEK_TIMEOUT',role,targetTime:target,diagnostics}));
+   },timeout);
    try{video.currentTime=target;}catch(error){clean();reject(error);}
   });
-  const waitPresented=async(handle,targetTime,{signal,strictTimestamp=false,allowUnverifiedFallback=false,fps=30,toleranceFrames=.15,toleranceSeconds=null,timeout=captureTimeoutMs,presentationTimeout=timeout}={})=>{
+  const waitPresented=async(handle,targetTime,{signal,strictTimestamp=false,allowUnverifiedFallback=false,fps=30,toleranceFrames=.15,toleranceSeconds=null,timeout=seekTimeoutMs,presentationTimeout=Math.max(captureTimeoutMs,seekTimeoutMs)}={})=>{
    const v=handle.video;assertActive(signal);
    const duration=Number(v.duration),target=Number(targetTime);
    if(!Number.isFinite(target)||target<0||!Number.isFinite(duration)||target>duration-.001)throw new RangeError(`${handle.role}: requested time ${target} is outside media duration ${duration}.`);
@@ -8954,9 +9418,9 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
     const step=strictTimestamp?1/fps:.08;
     let nudge=Math.max(0,target-step);
     if(Math.abs(nudge-target)<=.0005)nudge=Math.min(duration-.002,target+step);
-    if(Math.abs(nudge-target)>.0005)await seekTo(v,nudge,signal,timeout);
+    if(Math.abs(nudge-target)>.0005)await seekTo(v,nudge,signal,timeout,{allowDecodedFallback:hasRvf,requireSettled:!strictTimestamp,role:handle.role});
    }
-   if(!hasRvf){await seekTo(v,target,signal,timeout);await new Promise(r=>setTimeout(r,35));return{meta:{mediaTime:Number(v.currentTime)},check:{ok:false,reason:'timestamp-unavailable',requestedTime:target,mediaTime:Number(v.currentTime)}};}
+   if(!hasRvf){await seekTo(v,target,signal,timeout,{allowDecodedFallback:true,requireSettled:true,role:handle.role});await new Promise(r=>setTimeout(r,35));return{meta:{mediaTime:Number(v.currentTime)},check:{ok:false,reason:'timestamp-unavailable',requestedTime:target,mediaTime:Number(v.currentTime)}};}
    const framePromise=new Promise((resolve,reject)=>{
     let settled=false,timer=null,callbackId=null,callbackCount=0,matched=null;
     const clean=()=>{if(timer!==null)clearTimeout(timer);signal?.removeEventListener?.('abort',onAbort);if(callbackId!==null&&typeof v.cancelVideoFrameCallback==='function'){try{v.cancelVideoFrameCallback(callbackId);}catch(_){}}callbackId=null;};
@@ -8979,18 +9443,18 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
     requestNext();
    });
    // Start presentation monitoring before assigning the requested seek target.
-   const seekPromise=seekTo(v,target,signal,timeout);
+   const seekPromise=seekTo(v,target,signal,timeout,{allowDecodedFallback:true,requireSettled:!strictTimestamp,role:handle.role});
    const [matched]=await Promise.all([framePromise,seekPromise]);
    if(matched.check?.reason==='presentation-callback-timeout'){const mediaTime=Number(v.currentTime);if(v.readyState<2||!(v.videoWidth>0&&v.videoHeight>0)||!Number.isFinite(mediaTime)||Math.abs(mediaTime-target)>.002)throw new Error(`${handle.role}: presented-frame callback timed out and no decoded frame is available at ${target.toFixed(6)}s.`);}
    return matched;
   };
-  const capture=async(handle,time,{width,height,signal,strictTimestamp=false,allowUnverifiedFallback=false,presentationTimeout=captureTimeoutMs,fps=30,toleranceFrames=.15}={})=>{
+  const capture=async(handle,time,{width,height,signal,strictTimestamp=false,allowUnverifiedFallback=false,presentationTimeout=Math.max(captureTimeoutMs,seekTimeoutMs),fps=30,toleranceFrames=.15}={})=>{
    if(!handle||handle.closed)throw new Error('Media handle is closed.');assertActive(signal);
    const v=handle.video;v.pause();
    if(typeof v.requestVideoFrameCallback!=='function'){
     if(strictTimestamp)throw new Error(`${handle.role}: strict frame capture requires requestVideoFrameCallback.`);
     // Generic/manual mode may continue, but its capture audit remains explicitly unverified.
-    await seekTo(v,Number(time),signal,captureTimeoutMs);
+    await seekTo(v,Number(time),signal,seekTimeoutMs,{allowDecodedFallback:true,requireSettled:true,role:handle.role});
     await new Promise(r=>setTimeout(r,35));
     return{...drawContain(handle,width,height),audit:{status:'unverified',method:'seek-plus-settle-delay',requestedTime:Number(time),currentTime:Number(v.currentTime)}};
    }
@@ -9017,7 +9481,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
   // V62: legacy seek-and-settle visual signature (separate from presented-frame proof).
   const captureFingerprint=async(handle,time,{signal}={})=>{
    if(!handle||handle.closed)throw new Error('Media handle is closed.');
-   await seekTo(handle.video,Number(time),signal,captureTimeoutMs);
+   await seekTo(handle.video,Number(time),signal,seekTimeoutMs,{role:handle.role});
    await new Promise(resolve=>setTimeout(resolve,50));
    return signatureFromVideo(handle);
   };
@@ -9026,7 +9490,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
    if(!handle||handle.closed)throw new Error('Media handle is closed.');
    const v=handle.video,target=Number(time);v.pause();
    const nudge=Math.max(0,target-.08);
-   if(Math.abs(Number(v.currentTime)-nudge)>.001)await seekTo(v,nudge,signal,captureTimeoutMs);
+   if(Math.abs(Number(v.currentTime)-nudge)>.001)await seekTo(v,nudge,signal,seekTimeoutMs,{allowDecodedFallback:true,requireSettled:true,role:handle.role});
    const match=await waitPresented(handle,target,{signal,strictTimestamp:false,fps:null,toleranceSeconds});
    return{signature:signatureFromVideo(handle),mediaTime:Number(match.meta?.mediaTime),presentedFrames:Number.isFinite(match.meta?.presentedFrames)?match.meta.presentedFrames:null};
   };
@@ -9071,8 +9535,8 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
     // Force a fresh presented frame at the start boundary for both media elements.
     for(const role of ['reference','export']){
      const target=start+(role==='export'?offsetSeconds:0),video=handles[role].video,nudge=Math.max(0,target-.08);
-     await seekTo(video,nudge,signal,captureTimeoutMs);
-     await seekTo(video,target,signal,captureTimeoutMs);
+     await seekTo(video,nudge,signal,seekTimeoutMs,{allowDecodedFallback:true,requireSettled:true,role});
+     await seekTo(video,target,signal,seekTimeoutMs,{allowDecodedFallback:true,requireSettled:true,role});
     }
     assertActive(signal);
     return await new Promise((resolve,reject)=>{
@@ -9162,7 +9626,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
   const close=async handle=>{
    if(!handle||handle.closed)return;handle.closed=true;handles.delete(handle);
    if(handle.ownedVideo===false){
-    try{handle.video.pause();if(Number.isFinite(handle.restoreCurrentTime)&&handle.video.readyState>=1&&Math.abs(Number(handle.video.currentTime)-handle.restoreCurrentTime)>.002)await seekTo(handle.video,handle.restoreCurrentTime,null,captureTimeoutMs);}catch(_){}
+    try{handle.video.pause();if(Number.isFinite(handle.restoreCurrentTime)&&handle.video.readyState>=1&&Math.abs(Number(handle.video.currentTime)-handle.restoreCurrentTime)>.002)await seekTo(handle.video,handle.restoreCurrentTime,null,seekTimeoutMs,{role:handle.role});}catch(_){}
     try{handle.canvas&&(handle.canvas.width=1,handle.canvas.height=1);}catch(_){}
     return;
    }
@@ -13666,9 +14130,12 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
   if(ref)ref.textContent=fileLabel(files.source,'基準動画を読み込んでいます');
   if(out)out.textContent=fileLabel(files.export,'書き出し動画を読み込んでいます');
  }
- function showInput(){processing=false;clearTimeout(returnTimer);$('veblProgressScreen')?.classList.add('hidden');$('veblProgressScreen')?.setAttribute('aria-hidden','true');$('veblResultScreen')?.classList.add('hidden');$('veblResultScreen')?.setAttribute('aria-hidden','true');$('veblInputNotice')?.classList.add('hidden');window.scrollTo({top:0,behavior:'auto'});}
+ function showInput(){processing=false;clearTimeout(returnTimer);$('veblProgressScreen')?.classList.add('hidden');$('veblProgressScreen')?.setAttribute('aria-hidden','true');$('veblProgressFailure')?.classList.add('hidden');$('veblProgressCard')?.classList.remove('hidden');$('veblResultScreen')?.classList.add('hidden');$('veblResultScreen')?.setAttribute('aria-hidden','true');$('veblInputNotice')?.classList.add('hidden');window.scrollTo({top:0,behavior:'auto'});}
  function showProgress(){
   clearTimeout(returnTimer);processing=true;
+  $('veblProgressFailure')?.classList.add('hidden');$('veblProgressCard')?.classList.remove('hidden');
+  const kicker=$('veblProgressKicker');if(kicker)kicker.textContent='ANALYSIS IN PROGRESS';
+  const title=$('veblProgressTitle');if(title)title.textContent='動画を分析しています';
   $('veblResultScreen')?.classList.add('hidden');$('veblResultScreen')?.setAttribute('aria-hidden','true');
   const screen=$('veblProgressScreen');if(screen){screen.classList.remove('hidden');screen.setAttribute('aria-hidden','false');}
   const cancel=$('cancelBtn');if(cancel){cancel.disabled=false;cancel.focus({preventScroll:true});}
@@ -13686,8 +14153,12 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
   if(!processing)return;
   processing=false;clearTimeout(returnTimer);
   const message=String(messageText||executionSnapshot?.message||'分析を完了できませんでした。入力ファイルと条件を確認してください。');
-  $('veblProgressScreen')?.classList.add('hidden');$('veblProgressScreen')?.setAttribute('aria-hidden','true');
-  const notice=$('veblInputNotice');if(notice){notice.textContent=message;notice.classList.remove('hidden');}
+  const progress=$('veblProgressScreen');progress?.classList.remove('hidden');progress?.setAttribute('aria-hidden','false');
+  const kicker=$('veblProgressKicker');if(kicker)kicker.textContent='ANALYSIS FAILED';
+  const title=$('veblProgressTitle');if(title)title.textContent='分析を中断しました';
+  $('veblProgressCard')?.classList.add('hidden');
+  const failure=$('veblProgressFailure');failure?.classList.remove('hidden');
+  const failureMessage=$('veblProgressFailureMessage');if(failureMessage)failureMessage.textContent=message;
   window.scrollTo({top:0,behavior:'auto'});
  }
  function install(){
@@ -13696,6 +14167,7 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
   const results=$('results'),launch=$('veblAnalysisLaunchPanel'),analyze=$('analyzeBtn'),bar=$('analysisBar')?.closest('.bar'),status=$('analysisStatus'),cancel=$('cancelBtn'),reset=$('resetBtn');
   if(!measure||!compare||!workspace||!results||!launch||!analyze||!bar||!status||!cancel){console.error('VEBL dual upload flow: required nodes not found');return;}
   initialized=true;
+  $('veblFailureBackToInput')?.addEventListener('click',showInput);
 
   // Convert the built-in reference area into an explicit, verified file picker.
   const grid=compare.querySelector(':scope > .grid2');
@@ -13727,7 +14199,7 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
 
   // Create a dedicated progress view; reuse the engine's real progress elements.
   const progress=document.createElement('section');progress.id='veblProgressScreen';progress.className='vebl-flow-screen hidden';progress.setAttribute('aria-hidden','true');
-  progress.innerHTML=`<div class="vebl-flow-shell"><header class="vebl-flow-topbar"><div class="vebl-flow-brand"><span class="vebl-flow-brand-mark">V</span><span>VEBL · ANALYSIS</span></div><span class="vebl-title-local">● ローカル処理</span></header><main class="vebl-flow-main"><p class="vebl-flow-kicker">ANALYSIS IN PROGRESS</p><h1 class="vebl-flow-title">動画を分析しています</h1><p class="vebl-flow-lead">解析状況を表示します。完了後は結果画面へ移動します。</p><section class="vebl-flow-progress-card"><div class="vebl-flow-filepair"><div class="vebl-flow-fileitem"><small>基準動画</small><strong id="veblProgressReference">未選択</strong></div><div class="vebl-flow-fileitem"><small>書き出し動画</small><strong id="veblProgressExport">未選択</strong></div></div><div class="vebl-flow-progress-head"><div class="vebl-flow-progress-task"><small>現在の処理</small><span id="veblProgressStatusCopy" aria-live="polite">解析の準備をしています</span><small id="veblProgressTaskDetail"></small></div><strong id="veblProgressPercent">0%</strong></div><div class="vebl-flow-progress-track" id="veblProgressTrack"></div><div class="vebl-flow-progress-foot"><div><small>解析中はこの画面を開いたままにしてください。</small></div><div id="veblProgressCancelSlot"></div></div></section></main></div>`;
+  progress.innerHTML=`<div class="vebl-flow-shell"><header class="vebl-flow-topbar"><div class="vebl-flow-brand"><span class="vebl-flow-brand-mark">V</span><span>VEBL · ANALYSIS</span></div><span class="vebl-title-local">● ローカル処理</span></header><main class="vebl-flow-main"><p class="vebl-flow-kicker" id="veblProgressKicker">ANALYSIS IN PROGRESS</p><h1 class="vebl-flow-title" id="veblProgressTitle">動画を分析しています</h1><p class="vebl-flow-lead">解析状況を表示します。完了後は結果画面へ移動します。</p><section class="vebl-flow-progress-card" id="veblProgressCard"><div class="vebl-flow-filepair"><div class="vebl-flow-fileitem"><small>基準動画</small><strong id="veblProgressReference">未選択</strong></div><div class="vebl-flow-fileitem"><small>書き出し動画</small><strong id="veblProgressExport">未選択</strong></div></div><div class="vebl-flow-progress-head"><div class="vebl-flow-progress-task"><small>現在の処理</small><span id="veblProgressStatusCopy" aria-live="polite">解析の準備をしています</span><small id="veblProgressTaskDetail"></small></div><strong id="veblProgressPercent">0%</strong></div><div class="vebl-flow-progress-track" id="veblProgressTrack"></div><div class="vebl-flow-progress-foot"><div><small>解析中はこの画面を開いたままにしてください。</small></div><div id="veblProgressCancelSlot"></div></div></section><section class="vebl-flow-failure hidden" id="veblProgressFailure" role="alert" aria-live="assertive"><p class="vebl-flow-kicker">ANALYSIS STOPPED</p><h2>分析を完了できませんでした</h2><p id="veblProgressFailureMessage"></p><button type="button" class="vebl-flow-back" id="veblFailureBackToInput">動画選択画面へ戻る</button></section></main></div>`;
   measure.append(progress);
   const track=$('veblProgressTrack');if(track){bar.classList.add('vebl-native-progress-bar');track.append(bar);}
   const statusSlot=$('veblProgressStatusCopy');if(statusSlot)statusSlot.insertAdjacentElement('afterend',status);
@@ -13976,13 +14448,30 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
  function setupManualHistory(){
   const host=$('veblManualHistoryDetails'),panel=$('veblSessionHistoryPanel');if(host&&panel)host.append(panel);
  }
+ let quickRelativeOriginalParent=null,quickRelativeOriginalNext=null;
+ function placeQuickRelativeBenchmark(mode){
+  const relative=$('v8RelativeBenchmark'),quick=$('veblQuickResult'),importAction=$('veblQuickCompareImport');
+  if(!relative||!quick)return;
+  if(!quickRelativeOriginalParent){quickRelativeOriginalParent=relative.parentNode;quickRelativeOriginalNext=relative.nextSibling;}
+  if(mode?.mode==='manual'){
+   if(quickRelativeOriginalParent&&relative.parentNode!==quickRelativeOriginalParent){
+    quickRelativeOriginalParent.insertBefore(relative,quickRelativeOriginalNext?.parentNode===quickRelativeOriginalParent?quickRelativeOriginalNext:null);
+   }
+   if(importAction)importAction.hidden=true;
+   return;
+  }
+  if(importAction)importAction.hidden=false;
+  if(relative.parentNode!==quick||relative.nextElementSibling!==importAction){
+   quick.insertBefore(relative,importAction||$('veblQuickHistory')||null);
+  }
+ }
  function addSimpleResult(){
   const screen=$('veblResultScreen');if(!screen)return;
   const main=screen.querySelector('.vebl-flow-main');const body=screen.querySelector('.vebl-flow-result-body');const results=$('results');
   if(!main||!body||!results)return;
   if(!$('veblQuickResult')){
    const card=document.createElement('section');card.id='veblQuickResult';card.className='vebl-quick-result';
-   card.innerHTML=`<div class="vebl-quick-result-head"><h2>今回の結果</h2><span class="vebl-quick-result-domain" id="veblQuickResultDomain"></span></div><div class="vebl-quick-result-grid"><div class="vebl-quick-result-metric"><span>総合スコア</span><strong id="veblQuickOverall">—</strong><small id="veblQuickGrade">/ 100</small></div><div class="vebl-quick-result-metric"><span>画素忠実度</span><strong id="veblQuickPixel">—</strong><small>％</small></div><div class="vebl-quick-result-metric"><span>PSNR（RGB）</span><strong id="veblQuickPsnr">—</strong><small>dB</small></div></div><div id="veblQuickHistory" class="vebl-quick-result-history" hidden></div>`;
+   card.innerHTML=`<div class="vebl-quick-result-head"><h2>今回の結果</h2><span class="vebl-quick-result-domain" id="veblQuickResultDomain"></span></div><div class="vebl-quick-result-grid"><div class="vebl-quick-result-metric"><span>総合スコア</span><strong id="veblQuickOverall">—</strong><small id="veblQuickGrade">/ 100</small></div><div class="vebl-quick-result-metric"><span>画素忠実度</span><strong id="veblQuickPixel">—</strong><small>％</small></div><div class="vebl-quick-result-metric"><span>PSNR（RGB）</span><strong id="veblQuickPsnr">—</strong><small>dB</small></div></div><div class="vebl-quick-compare-import" id="veblQuickCompareImport"><p>同じ基準素材・採点モデル・測定条件に合う実測レポートだけを比較します。登録データはこのブラウザー内に保存されます。</p><button type="button" id="veblQuickOpenBenchmarkImport">比較レポートJSONを登録・更新</button></div><div id="veblQuickHistory" class="vebl-quick-result-history" hidden></div>`;
    main.append(card);
   }
   if(!body.querySelector('.vebl-result-details')){const details=document.createElement('details');details.className='vebl-result-details';details.id='veblDetailedResults';const summary=document.createElement('summary');summary.textContent='詳細な分析結果を表示';body.append(details);details.append(summary,results);}
@@ -13992,14 +14481,21 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
  function updateQuickResult(){
   const set=(target,source)=>{const el=$(target),from=$(source);if(el&&from)el.textContent=(from.textContent||'—').trim();};
   set('veblQuickOverall','overallScore');set('veblQuickPixel','pixelFidelityScore');set('veblQuickPsnr','avgPsnr');set('veblQuickGrade','overallGrade');
-  const domainLabel=$('veblQuickResultDomain');if(domainLabel){const mode=window.VEBL.engine.workflow.getMode()||{};domainLabel.textContent=mode.mode==='manual'&&selectedDomain?selectedDomain.label:'イージー分析';}
-  const hist=$('veblQuickHistory');if(hist){const mode=window.VEBL.engine.workflow.getMode()||{};if(mode.mode==='manual'&&selectedDomain){const list=manualRows(selectedDomain.id);const current=list.length?scoreOf(list[0]):null;const previous=list.length>1?scoreOf(list[1]):null;const past=list.slice(1).map(scoreOf).filter(v=>v!==null);const avg=past.length?past.reduce((a,b)=>a+b,0)/past.length:null;const delta=current!==null&&previous!==null?current-previous:null;const signed=delta===null?'—':`${delta>0?'+':''}${delta.toFixed(2)}`;hist.hidden=false;hist.innerHTML=`<div class="vebl-quick-history-head"><strong>${esc(selectedDomain.label)} · ${list.length}回蓄積</strong><span>直近 ${fmtScore(current)}</span></div><div class="vebl-quick-history-grid"><span>前回 <b>${fmtScore(previous)}</b></span><span>過去平均 <b>${fmtScore(avg)}</b></span><span>前回比 <b>${signed}</b></span></div>`;}else hist.hidden=true;}
+  const mode=window.VEBL.engine.workflow.getMode()||{};
+  const domainLabel=$('veblQuickResultDomain');if(domainLabel)domainLabel.textContent=mode.mode==='manual'&&selectedDomain?selectedDomain.label:'イージー分析';
+  placeQuickRelativeBenchmark(mode);
+  const hist=$('veblQuickHistory');if(hist){if(mode.mode==='manual'&&selectedDomain){const list=manualRows(selectedDomain.id);const current=list.length?scoreOf(list[0]):null;const previous=list.length>1?scoreOf(list[1]):null;const past=list.slice(1).map(scoreOf).filter(v=>v!==null);const avg=past.length?past.reduce((a,b)=>a+b,0)/past.length:null;const delta=current!==null&&previous!==null?current-previous:null;const signed=delta===null?'—':`${delta>0?'+':''}${delta.toFixed(2)}`;hist.hidden=false;hist.innerHTML=`<div class="vebl-quick-history-head"><strong>${esc(selectedDomain.label)} · ${list.length}回蓄積</strong><span>直近 ${fmtScore(current)}</span></div><div class="vebl-quick-history-grid"><span>前回 <b>${fmtScore(previous)}</b></span><span>過去平均 <b>${fmtScore(avg)}</b></span><span>前回比 <b>${signed}</b></span></div>`;}else hist.hidden=true;}
  }
  function install(){
   if(installed)return;
   const title=$('veblTitleScreen'),workspace=$('veblWorkspace'),measure=$('veblScreen_measure');if(!title||!workspace||!measure)return;
   installed=true;
   addTitleInfo();renderManualScreen();setupManualHistory();makeInputPane();addSimpleResult();
+  $('veblQuickOpenBenchmarkImport')?.addEventListener('click',()=>{
+   $('veblDetailedResults')?.setAttribute('open','');
+   $('v8BenchmarkPanel')?.scrollIntoView({behavior:'smooth',block:'start'});
+   $('v8BenchmarkFiles')?.click();
+  });
   // Intercept the two title actions before legacy click handlers, routing Manual through its domain step.
   document.addEventListener('click',event=>{
    const button=event.target instanceof Element?event.target.closest('#veblTitleScreen [data-title-mode]'):null;if(!button)return;
