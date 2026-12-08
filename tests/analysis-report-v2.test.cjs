@@ -554,7 +554,7 @@ test('uploaded Canva and Weilo results have a published standalone comparison ch
   assert.equal(data.comparability.strictOutputStreamEquivalenceVerified, false);
   assert.equal(data.records[0].categories.length, 6);
   assert.equal(data.records[1].categories.length, 6);
-  assert.match(chart, /canva-weilo-score-comparison-2026-12-08\\.svg/);
-  assert.match(svg, /VEBL 総合スコア/);
-  assert.match(html, /docs\\/bench-results\\/canva-weilo-score-comparison-2026-12-08\\.html/);
+  assert.ok(chart.includes('canva-weilo-score-comparison-2026-12-08.svg'));
+  assert.ok(svg.includes('VEBL 総合スコア'));
+  assert.ok(html.includes('docs/bench-results/canva-weilo-score-comparison-2026-12-08.html'));
 });
