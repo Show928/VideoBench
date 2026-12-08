@@ -37,7 +37,7 @@
 - [ ] PC、iPad/iOS Safari、Android等での実機確認。
 - [ ] GUI表示値とダウンロードJSON/CSVの数値・測定状態の照合。
 - [x] V2新形式・旧V8/V9形式・比較コレクションの再読込を対象とするNode.js回帰テストを追加。
-- [ ] GitHub Actionsの回帰テストを実行し、成功結果を確認。
+- [x] GitHub Actionsの回帰テスト19項目を実行し、成功結果を確認（Node.js 22、run `47993215302`）。
 - [ ] 比較データなし、同条件0件、条件不一致、同点、N/Aの全状態をGitHub Pages実機で受入確認。
 - [ ] 将来対応の環境別基準データセットの仕様策定・生成・選択・比較機能。
 
@@ -324,7 +324,7 @@ GUIはこの統合レポートオブジェクトを表示し、JSON出力も同�
 - レポート画面とCSVに、レポート形式バージョン・採点モデルID・変換元schemaを別項目で表示・記録。
 - JSON出力名：VEBL_Analysis_Report_v2.json。CSV出力名：VEBL_Analysis_Report_v2.csv。人工校正データは別JSONとして維持。
 - 回帰テスト：tests/analysis-report-v2.test.cjs。Node.js 22の標準test runnerで実行する。自動実行workflow：.github/workflows/analysis-report-regression.yml。
-- Workflowはactiveを確認したが、GitHub Actionsの実行結果は取得できていないため、CI合格とは記録しない。
+- GitHub Actions：PR #1 のコード・テストコミット `9daa63fee80f0da177cdc07c845a88de3f7c506f` で成功（run `47993215302`、Node.js 22、回帰テスト19項目）。
 - ソースレベル確認：89本のインラインJavaScript構文検査PASS。比較・取込の独立検査9項目、除外理由の独立検査5項目を実行してPASS（状態テストの一部は重複）。
 - GitHub Pages配信版・実機表示・JSONとの値照合は未確認のため、分析GUI全体は未完了。
 
@@ -333,6 +333,6 @@ GUIはこの統合レポートオブジェクトを表示し、JSON出力も同�
 
 - `index.html` の既存テーマ（ライト：ティール／アンバー、ダーク：深緑系）を基準として、結果画面の要約カード・詳細レポート・相対比較・部門カード・表・ナビゲーションの表示色を統一。
 - 結果画面と詳細レポートの横幅・余白を調整し、画面幅に応じたカード配置を追加。
-- `tests/analysis-report-v2.test.cjs` にテーマトークン、ダークテーマ、レスポンシブ表示の回帰確認を追加。
+- `tests/analysis-report-v2.test.cjs` にテーマトークン、ダークテーマ、レスポンシブ表示、テーマ切替時のCanvas再描画の回帰確認を追加。Node.js 22で19項目すべて成功（run `47993215302`）。
 - 今回は表示専用CSSとテストのみを変更。採点計算・測定・比較照合・JSON/CSV生成処理は変更していない。
 - 分析GUI全体の完了条件（実測JSON受入、GitHub Pages配信確認、PC/iPad/スマートフォン実機確認）は引き続き未完了。
