@@ -38,17 +38,29 @@ function makeElement() {
         return next;
       }
     },
-    setAttribute() {}
+    setAttribute() {},
+    clientWidth: 1100,
+    parentElement: { clientWidth: 1100 },
+    drawnText: [],
+    getContext() {
+      const target = this;
+      return {
+        clearRect() {}, fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
+        roundRect() {}, rect() {}, fill() {},
+        fillText(value) { target.drawnText.push(String(value)); }
+      };
+    }
   };
 }
 
 [
   'v8RelativeBenchmark', 'v8RelativeSource', 'v8RelativeChartWrap',
-  'v8RelativeEmptyState', 'v8RelativeBenchmarkChart', 'v8RelativeChartLegend'
+  'v8RelativeEmptyState', 'v8RelativeBenchmarkChart', 'v8RelativeChartLegend', 'v8RelativeChartNote'
 ].forEach(id => { elements[id] = makeElement(); });
 
 const sandbox = {
   v8State: { benchmarks: [] },
+  document: { body: { classList: { contains: () => false } } },
   $: id => elements[id] || null
 };
 vm.createContext(sandbox);
@@ -247,16 +259,47 @@ test('report version and scoring model are separately visible in the GUI and CSV
 });
 
 test('comparison UI keeps a 0–100 horizontal-chart placeholder when no comparison data exists', () => {
-  sandbox.v8State.benchmarks = [];
-  sandbox.v8RenderRelativeBenchmark(makeReport());
-  assert.equal(elements.v8RelativeSource.textContent, '比較データなし');
-  assert.equal(elements.v8RelativeChartWrap.hidden, false);
-  assert.equal(elements.v8RelativeEmptyState.classList.contains('hidden'), false);
-  assert.equal(elements.v8RelativeBenchmarkChart.classList.contains('hidden'), true);
-  assert.equal(elements.v8RelativeChartLegend.classList.contains('hidden'), true);
+  const referenceRows = V8_REFERENCE_BENCHMARKS.splice(0);
+  try {
+    sandbox.v8State.benchmarks = [];
+    sandbox.v8RenderRelativeBenchmark(makeReport());
+    assert.equal(elements.v8RelativeSource.textContent, '比較データなし');
+    assert.equal(elements.v8RelativeChartWrap.hidden, false);
+    assert.equal(elements.v8RelativeEmptyState.classList.contains('hidden'), false);
+    assert.equal(elements.v8RelativeBenchmarkChart.classList.contains('hidden'), true);
+    assert.equal(elements.v8RelativeChartLegend.classList.contains('hidden'), true);
+  } finally {
+    V8_REFERENCE_BENCHMARKS.push(...referenceRows);
+  }
   const panel = html.slice(html.indexOf('id="v8RelativeBenchmark"'), html.indexOf('</section>', html.indexOf('id="v8RelativeBenchmark"')));
   assert.ok(panel.includes('<span>0</span><span>25</span><span>50</span><span>75</span><span>100</span>'));
   assert.doesNotMatch(panel, /順位|中央値|平均|最高値との差|95〜100/);
+});
+
+test('bundled Canva and Weilo reference scores render separately when strict same-condition data is unavailable', () => {
+  sandbox.v8State.benchmarks = [];
+  elements.v8RelativeBenchmarkChart.drawnText = [];
+  sandbox.v8RenderRelativeBenchmark(makeReport());
+  assert.equal(V8_REFERENCE_BENCHMARKS.length, 2);
+  assert.equal(elements.v8RelativeSource.textContent, '参考ベンチマーク（VEBL V68）');
+  assert.equal(elements.v8RelativeEmptyState.classList.contains('hidden'), true);
+  assert.equal(elements.v8RelativeBenchmarkChart.classList.contains('hidden'), false);
+  assert.equal(elements.v8RelativeChartLegend.textContent, '参考ベンチマーク：Canva・Weilo');
+  for (const value of ['Canva', 'Weilo', '99.19', '99.37']) {
+    assert.ok(elements.v8RelativeBenchmarkChart.drawnText.some(text => text.includes(value)), `chart should draw ${value}`);
+  }
+  assert.ok(elements.v8RelativeChartNote.textContent.includes('今回のスコアは重ねず'));
+  assert.equal(elements.v8RelativeBenchmarkChart.drawnText.some(text => text.includes('今回：')), false);
+});
+
+test('V68 Canva and Weilo references are excluded from strict current-model comparison', () => {
+  const report = makeReport();
+  const context = sandbox.v8BenchmarkContextFromReport(report);
+  assert.equal(V8_REFERENCE_BENCHMARKS.length, 2);
+  assert.equal(V8_REFERENCE_BENCHMARKS.every(row => row.referenceOnly === true), true);
+  assert.equal(sandbox.v8SameBenchmarkContext(context, V8_REFERENCE_BENCHMARKS[0]), false);
+  assert.equal(sandbox.v8SameBenchmarkContext(context, V8_REFERENCE_BENCHMARKS[1]), false);
+  assert.equal(sandbox.v8RelativeBenchmarkRecords(report).length, 0);
 });
 
 test('same-condition data reveals actual horizontal bars and measured values only', () => {

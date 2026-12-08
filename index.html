@@ -305,6 +305,7 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
 #v8ScoreResults .v8-relative-head p{margin:0;color:#718097;font-size:11px;line-height:1.55}
 #v8ScoreResults .v8-relative-source{display:inline-flex;align-items:center;flex:0 0 auto;padding:5px 9px;border:1px solid #e2c98f;border-radius:999px;background:#fff8e9;color:#76591d;font-size:10px;font-weight:800}
 #v8ScoreResults .v8-relative-source.real{border-color:#b7d9c5;background:#effaf3;color:#286344}
+#v8ScoreResults .v8-relative-source.reference{border-color:#d8ccef;background:#f5f1fc;color:#5e4c86}
 #v8ScoreResults .v8-relative-chart-wrap{margin-top:13px;padding:10px 11px 8px;border:1px solid #e6ebf2;border-radius:11px;background:#fbfcfe}
 #v8ScoreResults .v8-relative-chart-empty-plot{min-height:154px;display:grid;place-items:center;padding:18px 16px;border:1px solid #e2eae5;border-bottom:0;border-radius:8px 8px 0 0;background-color:#f7faf8;background-image:repeating-linear-gradient(90deg,transparent 0,transparent calc(25% - 1px),#e5ece8 calc(25% - 1px),#e5ece8 25%)}
 #v8ScoreResults .v8-relative-chart-empty-copy{display:flex;flex-direction:column;align-items:center;gap:6px;max-width:460px;padding:14px 20px;border:1px solid #e2eae5;border-radius:10px;background:rgba(255,255,255,.92);box-shadow:0 3px 14px rgba(31,60,48,.06);text-align:center}
@@ -1306,7 +1307,7 @@ body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-chart-legend 
       <div>
         <span class="v8-relative-kicker">SOFTWARE COMPARISON</span>
         <h3 id="v8RelativeBenchmarkTitle">他ソフトとの相対比較</h3>
-        <p>同じ測定条件の実測スコアを、ソフト別の横棒グラフで比較します。</p>
+        <p>同条件データを優先し、同条件データがない場合は参考ベンチマークを分けて表示します。</p>
       </div>
       <span class="v8-relative-source" id="v8RelativeSource">比較データなし</span>
     </div>
@@ -1330,7 +1331,7 @@ body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-chart-legend 
         <span><i></i>比較ソフト</span>
       </div>
     </div>
-    <p class="small"><a href="docs/bench-results/canva-weilo-score-comparison-2026-12-08.html">アップロード済みのCanva・Weiloスコア比較を見る</a>（VEBL V68の参考比較。現行モデルの厳密な同条件比較とは別）</p>
+    <p class="small"><span id="v8RelativeChartNote">Canva・WeiloはVEBL V68の参考値です。現行モデルと直接比較するデータではありません。</span>　<a href="docs/bench-results/canva-weilo-score-comparison-2026-12-08.html">元データと比較条件を見る</a></p>
   </section>
   <div class="v8-report-context-grid" aria-label="分析対象と出力情報">
     <div><span>分析日時</span><strong id="v8ReportCreatedAt">未取得</strong></div>
@@ -6201,6 +6202,44 @@ function v8DrawRelativeChart(canvas,rows){
  ctx.fillStyle=palette.caption;ctx.font=(compact?9:10)+'px system-ui';ctx.textAlign='left';
  ctx.fillText('VEBL総合スコア（0〜100点）',left,15);
 }
+const V8_REFERENCE_BENCHMARKS = [
+ {
+  id:'reference-v68-canva-2026-12-08',software:'Canva',profile:'H.264 / 20 Mbps',createdAt:'2026-12-08T08:47:19.788Z',
+  overallScore:99.18988769209635,scoreModel:'standalone-score-v1',sourceSchema:'VEBL-RunReport-V68-1.0',
+  reference:{name:'VEBL_Universal_Test_Master_1080p30_SDR_v2.mp4',size:23192943,sha256:'6dadb504ff3886050e5b9a4f8c1c308608b62a61f47e5a5625804ece238eed37'},
+  conditions:null,knownConditions:{workflowMode:'easy',workflowScope:'overall',analysisMode:'standard',sampleCount:256,planVersion:'VEBL-SamplePlanCore-1.0',algorithm:'deterministic-scene-stratified-adjacent-pairs',fps:30,sceneCount:16,startSeconds:0,endSeconds:110,offsetSeconds:0,configuredExportProfile:'H.264 / 20 Mbps'},
+  output:{codec:'',codecProfile:'',pixelFormat:'',width:1920,height:1080,fps:null,bitrate:null},
+  categories:[
+   {key:'spatial',label:'空間画質・解像感',score:99.03190382983414,weight:.25},
+   {key:'temporal',label:'時間方向品質',score:99.0855802885631,weight:.2},
+   {key:'color',label:'色・階調',score:99.18507952217418,weight:.2},
+   {key:'geometry',label:'画面構造・幾何精度',score:99.67824704262762,weight:.1},
+   {key:'rendering',label:'圧縮・テクスチャ忠実度',score:98.95679796355381,weight:.15},
+   {key:'stream',label:'時間・ストリーム整合性',score:99.66753471190076,weight:.1}
+  ],
+  environment:{platform:'MacIntel',userAgentFamily:'CriOS 159 / Safari 605.1.15'},
+  importedFrom:'CanvaResult.zip',referenceOnly:true,
+  limitations:['表示名はZIPファイル名由来。元レポートのsoftware欄は「自作ソフト」。','出力codec profile・pixel format・実測bitrateは未記録。','採点モデルはVEBL V68 / standalone-score-v1。']
+ },
+ {
+  id:'reference-v68-weilo-2026-12-08',software:'Weilo',profile:'H.264 / 20 Mbps',createdAt:'2026-12-08T09:11:40.780Z',
+  overallScore:99.36857946665542,scoreModel:'standalone-score-v1',sourceSchema:'VEBL-RunReport-V68-1.0',
+  reference:{name:'VEBL_Universal_Test_Master_1080p30_SDR_v2.mp4',size:23192943,sha256:'6dadb504ff3886050e5b9a4f8c1c308608b62a61f47e5a5625804ece238eed37'},
+  conditions:null,knownConditions:{workflowMode:'easy',workflowScope:'overall',analysisMode:'standard',sampleCount:256,planVersion:'VEBL-SamplePlanCore-1.0',algorithm:'deterministic-scene-stratified-adjacent-pairs',fps:30,sceneCount:16,startSeconds:0,endSeconds:110,offsetSeconds:0,configuredExportProfile:'H.264 / 20 Mbps'},
+  output:{codec:'',codecProfile:'',pixelFormat:'',width:1920,height:1080,fps:null,bitrate:null},
+  categories:[
+   {key:'spatial',label:'空間画質・解像感',score:99.44786800829208,weight:.25},
+   {key:'temporal',label:'時間方向品質',score:99.54132566171299,weight:.2},
+   {key:'color',label:'色・階調',score:98.65160160612665,weight:.2},
+   {key:'geometry',label:'画面構造・幾何精度',score:99.76456375298072,weight:.1},
+   {key:'rendering',label:'圧縮・テクスチャ忠実度',score:99.42661810663802,weight:.15},
+   {key:'stream',label:'時間・ストリーム整合性',score:99.78303069111381,weight:.1}
+  ],
+  environment:{platform:'MacIntel',userAgentFamily:'CriOS 159 / Safari 605.1.15'},
+  importedFrom:'WeiloResult.zip',referenceOnly:true,
+  limitations:['表示名はZIPファイル名由来。元レポートのsoftware欄は「自作ソフト」。','出力codec profile・pixel format・実測bitrateは未記録。','採点モデルはVEBL V68 / standalone-score-v1。']
+ }
+];
 function v8RelativeBenchmarkRecords(report){
  const context=v8BenchmarkContextFromReport(report);
  return (v8State.benchmarks||[]).filter(record=>v8SameBenchmarkContext(context,record));
@@ -6210,19 +6249,32 @@ function v8RenderRelativeBenchmark(report){
  if(!root)return;
  const source=$('v8RelativeSource'),empty=$('v8RelativeEmptyState'),canvas=$('v8RelativeBenchmarkChart'),legend=$('v8RelativeChartLegend');
  const setNoData=()=>{
-  if(source){source.textContent='比較データなし';source.classList.remove('real');}
+  if(source){source.textContent='比較データなし';source.classList.remove('real','reference');}
   if(empty)empty.classList.remove('hidden');
   if(canvas)canvas.classList.add('hidden');
-  if(legend)legend.classList.add('hidden');
+  if(legend){legend.classList.remove('hidden');legend.innerHTML='<span><i class="current"></i>今回の出力</span><span><i></i>比較ソフト</span>';}
+  const note=$('v8RelativeChartNote');if(note)note.textContent='同条件の実測比較データが登録されると、今回のスコアと並べて表示します。';
  };
  const score=report?.summary?.overallScore;
  if(!Number.isFinite(score)){setNoData();return;}
  const comparators=v8RelativeBenchmarkRecords(report);
- if(!comparators.length){setNoData();return;}
- if(source){source.textContent='同条件の実測データ';source.classList.add('real');}
+ if(!comparators.length){
+  const references=Array.isArray(V8_REFERENCE_BENCHMARKS)?V8_REFERENCE_BENCHMARKS:[];
+  if(!references.length){setNoData();return;}
+  if(source){source.textContent='参考ベンチマーク（VEBL V68）';source.classList.remove('real');source.classList.add('reference');}
+  if(empty)empty.classList.add('hidden');
+  if(canvas)canvas.classList.remove('hidden');
+  if(legend){legend.classList.remove('hidden');legend.textContent='参考ベンチマーク：Canva・Weilo';}
+  const note=$('v8RelativeChartNote');
+  if(note)note.textContent='Canva・Weiloの実測値です（VEBL V68 / standalone-score-v1）。採点モデルと出力ストリーム情報が現行レポートと一致・確認できないため、今回のスコアは重ねず参考値のみを表示しています。ソフト名はアップロードZIP名に基づきます。';
+  v8DrawRelativeChart(canvas,references.map(row=>({software:row.software,overallScore:row.overallScore})));
+  return;
+ }
+ if(source){source.textContent='同条件の実測データ';source.classList.remove('reference');source.classList.add('real');}
  if(empty)empty.classList.add('hidden');
  if(canvas)canvas.classList.remove('hidden');
- if(legend)legend.classList.remove('hidden');
+ if(legend){legend.classList.remove('hidden');legend.innerHTML='<span><i class="current"></i>今回の出力</span><span><i></i>比較ソフト</span>';}
+ const note=$('v8RelativeChartNote');if(note)note.textContent='同じ基準素材・採点モデル・測定条件・出力仕様が一致した実測データと今回の結果を表示しています。';
  const current={software:String(report.software||'今回の出力'),overallScore:score,isCurrent:true};
  const rows=[current,...comparators.map(row=>({software:row.software,overallScore:row.overallScore,profile:row.profile,createdAt:row.createdAt}))].sort((a,b)=>b.overallScore-a.overallScore);
  const visible=rows.slice(0,3);
@@ -6568,7 +6620,7 @@ function v8RenderBenchmarkComparison(report){
  const tools=$('v8MajorToolList'),body=$('v8BenchmarkBody'),chart=$('v8BenchmarkChart');
  if(!tools||!body||!chart)return;
  tools.textContent='';body.textContent='';
- const imported=Array.isArray(v8State.benchmarks)?v8State.benchmarks:[];
+ const imported=[...V8_REFERENCE_BENCHMARKS,...(Array.isArray(v8State.benchmarks)?v8State.benchmarks:[])];
  const currentContext=report?v8BenchmarkContextFromReport(report):null;
  V8_MAJOR_TOOLS.forEach(tool=>{
   const matches=imported.filter(x=>tool.aliases.length?v8ToolMatches(x,tool):!V8_MAJOR_TOOLS.slice(0,-1).some(t=>v8ToolMatches(x,t)));
@@ -6624,7 +6676,7 @@ function v8RenderBenchmarkComparison(report){
   }
  }
  const note=$('v8BenchmarkChartNote');
- if(note)note.textContent=report?(compatible.length?'基準素材・採点モデル・測定モード・シーン構成・サンプル数・出力仕様が一致する実測データ '+compatible.length+' 件を表示しています。':'比較データなし。条件情報が不足または不一致のJSONは、順位チャートから除外しています。'):'スコア算出後に今回の出力と比較対象を表示します。';
+ if(note)note.textContent=report?(compatible.length?'基準素材・採点モデル・測定モード・シーン構成・サンプル数・出力仕様が一致する実測データ '+compatible.length+' 件を表示しています。':'同条件の比較対象はありません。Canva・Weiloの2件はVEBL V68 / standalone-score-v1の参考値として表に分離表示しています。'):'スコア算出後に今回の出力と比較対象を表示します。';
 }
 function v8RenderEnhancedReport(report){
  v8RenderRadar(report);v8RenderDegradation(report);v8RenderAlgorithmInference(report);v8RenderBenchmarkComparison(report);v8RenderRelativeBenchmark(report);
