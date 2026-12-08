@@ -285,3 +285,10 @@ test('analysis report UI has responsive layouts for tablet and phone widths', ()
   assert.match(match[1], /@media\(max-width:700px\)/);
   assert.match(match[1], /@media\(max-width:460px\)/);
 });
+
+
+test('report canvases are refreshed when the app theme changes', () => {
+  assert.match(html, /v8InitEnhancedReportUI\.themeObserver=new MutationObserver/);
+  assert.match(html, /attributeFilter:\['class'\]/);
+  assert.match(html, /v8RenderRadar\(report\);v8RenderBenchmarkComparison\(report\);v8RenderRelativeBenchmark\(report\)/);
+});
