@@ -259,3 +259,151 @@ test('comparison UI displays the explicit no-data state and hides ranking and ch
   assert.equal(elements.v8RelativeRankNote.textContent, '比較データなし');
   assert.match(elements.v8RelativeNotice.textContent, /比較データなし/);
 });
+
+
+function loadMediaAdapterForTest(options = {}) {
+  const match = html.match(/<script data-runtime-module="runtime\/01i_html_video_media_adapter\.js">([\s\S]*?)<\/script>/);
+  assert.ok(match, 'HTML video media adapter script must exist');
+  const window = { VEBL: Object.create(null) };
+  const sandbox = { window, Promise, setTimeout, clearTimeout, AbortController };
+  vm.createContext(sandbox);
+  vm.runInContext(match[1], sandbox, { filename: 'index.html#html-video-media-adapter' });
+
+  class FakeVideo {
+    constructor(config = {}) {
+      this.listeners = new Map();
+      this.callbacks = new Map();
+      this.callbackSequence = 0;
+      this.presentedTime = config.presentedTime ?? null;
+      this.ignoreSeek = config.ignoreSeek === true;
+      this.emitSeeked = config.emitSeeked === true;
+      this._currentTime = 0;
+      this.duration = 120;
+      this.readyState = 2;
+      this.networkState = 1;
+      this.videoWidth = 2;
+      this.videoHeight = 2;
+      this.paused = true;
+      this.seeking = false;
+      this.isConnected = true;
+      this.seekable = { length: 1, start: () => 0, end: () => 120 };
+      if (config.noRvf !== true) {
+        this.requestVideoFrameCallback = callback => {
+          const id = ++this.callbackSequence;
+          this.callbacks.set(id, callback);
+          queueMicrotask(() => this.flushFrame(id));
+          return id;
+        };
+        this.cancelVideoFrameCallback = id => this.callbacks.delete(id);
+      }
+    }
+    get currentTime() { return this._currentTime; }
+    set currentTime(value) {
+      if (this.ignoreSeek) {
+        this.seeking = true;
+        return;
+      }
+      this._currentTime = Number(value);
+      this.seeking = false;
+      if (this.emitSeeked) queueMicrotask(() => this.dispatch('seeked'));
+    }
+    addEventListener(name, callback) {
+      if (!this.listeners.has(name)) this.listeners.set(name, new Set());
+      this.listeners.get(name).add(callback);
+    }
+    removeEventListener(name, callback) {
+      this.listeners.get(name)?.delete(callback);
+    }
+    dispatch(name) {
+      for (const callback of [...(this.listeners.get(name) || [])]) callback({ type: name });
+    }
+    flushFrame(id) {
+      const callback = this.callbacks.get(id);
+      if (!callback) return;
+      this.callbacks.delete(id);
+      const mediaTime = this.presentedTime === null ? this.currentTime : this.presentedTime;
+      callback(0, {
+        mediaTime,
+        presentedFrames: ++this.callbackSequence,
+        width: this.videoWidth,
+        height: this.videoHeight
+      });
+    }
+    pause() { this.paused = true; }
+  }
+
+  class FakeCanvas {
+    constructor() {
+      this.width = 0;
+      this.height = 0;
+      this.context = {
+        fillStyle: '',
+        fillRect() {},
+        drawImage() {},
+        getImageData: () => ({ data: new Uint8ClampedArray(this.width * this.height * 4) })
+      };
+    }
+    getContext() { return this.context; }
+  }
+
+  const document = {
+    createElement: type => type === 'canvas' ? new FakeCanvas() : new FakeVideo(),
+    body: { appendChild() {} },
+    documentElement: { appendChild() {} }
+  };
+  const api = window.VEBL.htmlVideoMediaAdapter.create({
+    document,
+    URL: { createObjectURL: () => 'blob:test', revokeObjectURL() {} },
+    captureTimeoutMs: options.captureTimeoutMs ?? 30,
+    seekTimeoutMs: options.seekTimeoutMs ?? 15
+  });
+  return { api, FakeVideo };
+}
+
+test('seek completion event is missing but the strict presented frame is verified', async () => {
+  const { api, FakeVideo } = loadMediaAdapterForTest();
+  const video = new FakeVideo({ emitSeeked: false });
+  const handle = await api.attach(video, { role: 'reference' });
+  const frame = await api.capture(handle, 58.333333, {
+    width: 1, height: 1, strictTimestamp: true, fps: 30
+  });
+  assert.equal(frame.audit.status, 'verified');
+  assert.equal(frame.audit.method, 'requestVideoFrameCallback.mediaTime');
+  assert.equal(frame.audit.verificationReason, null);
+  assert.ok(Math.abs(frame.audit.mediaTime - 58.333333) < 0.001);
+});
+
+test('seek fallback does not bypass strict presented-frame timestamp validation', async () => {
+  const { api, FakeVideo } = loadMediaAdapterForTest();
+  const video = new FakeVideo({ presentedTime: 58.433333 });
+  const handle = await api.attach(video, { role: 'reference' });
+  await assert.rejects(
+    api.capture(handle, 58.333333, {
+      width: 1, height: 1, strictTimestamp: true, fps: 30
+    }),
+    /presented frame did not match the expected 30fps frame/
+  );
+});
+
+test('failed seek reports media diagnostics and keeps the measurement error actionable', async () => {
+  const { api, FakeVideo } = loadMediaAdapterForTest({ seekTimeoutMs: 10 });
+  const video = new FakeVideo({ noRvf: true, ignoreSeek: true });
+  const handle = await api.attach(video, { role: 'export' });
+  await assert.rejects(
+    api.capture(handle, 58.333333, { width: 1, height: 1, strictTimestamp: false }),
+    error => error.code === 'SEEK_TIMEOUT'
+      && error.role === 'export'
+      && error.targetTime === 58.333333
+      && /currentTime=0/.test(error.message)
+      && /readyState=2/.test(error.message)
+  );
+});
+
+test('measurement failures remain on the analysis screen until the user chooses to return', () => {
+  const failure = sliceBetween('function showFailure(messageText=', 'function install()');
+  assert.match(failure, /veblProgressScreen.*classList\.remove\('hidden'\)/);
+  assert.match(failure, /veblProgressFailure.*classList\.remove\('hidden'\)/);
+  assert.doesNotMatch(failure, /veblInputNotice/);
+  assert.match(html, /id="veblFailureBackToInput"/);
+  assert.match(html, /veblFailureBackToInput'\)\?\.addEventListener\('click',showInput\)/);
+});
