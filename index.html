@@ -4430,7 +4430,7 @@ const v68VideoLoadGeneration={source:0,export:0},v68PendingVideoLoad={source:nul
       let task;
       try{task=start();}catch(error){manualLoadButton.disabled=false;manualLoadButton.textContent='もう一度タップして読み込み';return;}
       Promise.resolve(task).then(()=>{
-       if(window.__veblVideoLoadGate?.[which]==='ready'){manualLoadButton.textContent='読み込み済み';manualLoadButton.style.display='none';}
+       if(v82LoadedMediaFile[which]===file&&v.readyState>=HTMLMediaElement.HAVE_CURRENT_DATA){manualLoadButton.textContent='読み込み済み';manualLoadButton.style.display='none';}
        else{manualLoadButton.disabled=false;manualLoadButton.textContent='もう一度タップして読み込み';}
       }).catch(()=>{
        manualLoadButton.disabled=false;
