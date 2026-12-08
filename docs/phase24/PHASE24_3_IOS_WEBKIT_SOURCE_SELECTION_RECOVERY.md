@@ -1,30 +1,36 @@
 # Phase 24.3 — iOS WebKit media source-selection recovery
 
-## Diagnostic basis
+> **履歴上の記録。** 当初の「2×2 CSS px・低opacityのメディア面」方式は廃止済み。現行実装は実寸の可視プレビューを使用する（可視プレビュー化: `593b6fc9b6fe1f1202571409896ae08ef21b78dd`、旧2px CSSの整理: `cacbf4dfaf44dce96c0f904d08b8587d7af75d16`）。
 
-The 2026-12-07 Phase24 diagnostics show that the master MP4 is downloaded and SHA-256 verified, but both the Blob-backed `srcObject` path and the Object URL path time out before any recorded `loadstart` / `loadedmetadata` event. The video element remains at `readyState=0` and `networkState=0`. The same failure occurs for both automatic retrieval and manual file selection.
+## 診断の起点
 
-This points to media-source selection / decode startup rather than HTTP delivery or file identity.
+2026-12-07の診断では、基準MP4の取得・SHA-256照合は成功した一方、Object URLとBlob `srcObject` の2経路が `loadstart` / `loadedmetadata` より前にタイムアウトし、`readyState=0` / `networkState=0` のままだった。これは配信やファイル同一性の失敗ではなく、メディアソース選択段階の問題を示す。コーデック非対応を確定する証拠ではない。
 
-## Changes
+## 当初の対応と置き換え
 
-- Detect Chrome for iOS (`CriOS`) and Firefox for iOS (`FxiOS`) explicitly, in addition to iPad/iPhone platform detection.
-- For Apple mobile WebKit, remove the `hidden` / `display:none` state from the two video elements and keep them as a 2×2 CSS-pixel, low-opacity surface inside the viewport. This preserves a rendered media element for WebKit media startup while keeping it unobtrusive.
-- Prefer an Object URL on the first Apple mobile WebKit attempt; use Blob `srcObject` as the alternate attempt when supported.
-- On Apple mobile WebKit, use `preload="metadata"`, set `muted` and `playsInline`, and do not call `video.load()` after assigning the new `src` / `srcObject`. Source assignment itself initiates media resource selection; avoiding the extra call also avoids a known class of WebKit Blob-URL event irregularities.
-- Request muted playback on Apple mobile WebKit to prompt first-frame decoding. Pause only after a frame has been rendered and verified through Canvas.
-- Add an 8-second resource-selection watchdog. If the media element remains at `HAVE_NOTHING` and `NETWORK_EMPTY`, record `RESOURCE_NOT_SELECTED` and immediately try the alternate source mode rather than spending the full metadata timeout.
-- Extend diagnostics with `src`, `currentSrc`, `srcObject` type, `isConnected`, CSS class, preload mode, and `canPlayType('video/mp4')`, plus `progress` / `playing` events.
+- Chrome for iOS (`CriOS`) / Firefox for iOS (`FxiOS`) を含めてApple mobile WebKitを判定する。
+- 初期実装では動画要素を2×2 pxの低opacity surfaceとして表示していた。
+- この方式は、実寸の可視インラインプレビュー方式に置き換えた。reference/export別のプレビュー領域へvideo要素を移し、`display:block`、幅100%、opacity 1、visibility visibleとする。
+- 自動再生は要求しない（`autoplay=false`）。ミュート・inline条件で読み込み、referenceは操作コントロールなし、exportはコントロールあり。先頭フレームをCanvasで確認後にpauseする。
+- 旧 `vebl-media-engine-surface` 2px CSSと、それに対応する旧クラス・インラインスタイル解除処理は整理済み。
 
-## Preserved behavior
+## 現行のソース選択フロー
 
-- Master MP4 file-size and SHA-256 verification remain unchanged.
-- The 256-sample / 16-scene plan, score formulas, weights, and scoring pipeline remain unchanged.
-- Phase24.2's fail-closed measurement-start guard remains in place.
-- No automatic upload or external diagnostics transfer was added.
+Apple mobile WebKitでは、既存の限定された3経路を使用する。
 
-## Static validation
+1. Object URLを割り当てて `load()` を呼ぶ。
+2. Blob `srcObject` を使う代替経路。選択状態が空のままなら300 ms後に限定再試行する。
+3. 基準マスターについて、取得サイズとSHA-256が検証済みの場合に限り、同一originのHTTPS URLを最後の代替経路として使用する。
 
-- All 89 executable inline JavaScript blocks parsed successfully.
-- Confirmed the WebKit surface, iOS detection, metadata preload, no post-assignment `load()` on Apple mobile WebKit, muted playback kick, watchdog, source diagnostics, and Phase24.2 start guard.
-- Real iPad / Chrome for iOS runtime behavior still requires verification after GitHub Pages deploys this commit.
+比較動画には、検証済みマスターURLのフォールバックを適用しない。動画のsource selection、metadata、first-frame/decodeは別々に記録する。新しいファイル選択が始まった場合は前の試行をキャンセルし、古い試行を現行選択として採用しない。
+
+## 保護対象
+
+- 公式マスターのサイズとSHA-256照合。
+- Easy / Overallの256サンプル、16シーン、採点式・重み・計算。
+- 測定開始時のfail-closed readiness gate。
+- ローカル診断とユーザー操作による保存。自動アップロードは行わない。
+
+## 検証境界
+
+静的コード整理と構文検査は実施できるが、可視プレビューへの移行だけで実機のソース選択成功が証明されるわけではない。iPadOS Safari / Chrome for iOSで、ビルドcommit、`media-surface-promoted-to-visible-player`、最終bounding rect、`loadstart`、`loadedmetadata`、`first-frame-ready`を再採取する。referenceとexportを独立に確認し、実機検証が完了するまでPhase 24.6は未完了とする。
