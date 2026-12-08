@@ -1,0 +1,33 @@
+name: Extract uploaded benchmark scores
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/extract-uploaded-benchmark-results.cjs'
+      - '.github/workflows/extract-uploaded-benchmark-results.yml'
+      - 'docs/bench-results/*CanvaResult.zip'
+      - 'docs/bench-results/*WeiloResult.zip'
+
+permissions:
+  contents: read
+
+jobs:
+  extract-uploaded-scores:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Extract score and report files from uploaded archives
+        run: node scripts/extract-uploaded-benchmark-results.cjs
+      - name: Upload extracted score files for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: uploaded-benchmark-score-files
+          path: benchmark-score-extract/
+          if-no-files-found: error
+          retention-days: 1
