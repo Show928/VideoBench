@@ -234,7 +234,7 @@ Premiere Pro、DaVinci Resolve等が独自に表示する品質値・書き出�
 - 回帰テスト：tests/analysis-report-v2.test.cjs（Node.js標準test runner）。
 - 自動実行設定：.github/workflows/analysis-report-regression.yml。
 - ソースレベルの確認：89本のインラインJavaScript構文検査PASS。比較・取り込み関連の独立検査14項目相当PASS。
-- GitHub Actionsの実行結果は取得できていないため、CI合格とは記録しない。
+- GitHub Actions：PR #1 のコード・テストコミット `9daa63fee80f0da177cdc07c845a88de3f7c506f` で成功（run `47993215302`）。Node.js 22 の回帰テスト19項目を実行。
 - GitHub Pages配信版とiOS/SkyLeap実機の画面操作・ファイル出力の確認は未完了。
 
 
@@ -245,4 +245,4 @@ Premiere Pro、DaVinci Resolve等が独自に表示する品質値・書き出�
 - ライトテーマは本体の `--panel` / `--panel2` / `--line` / `--text` / `--muted` / `--accent` を使用。ダークテーマも既存の `vebl-theme-dark` に追従。
 - 要約カードと詳細レポートの最大幅をそろえ、タブレット・スマートフォン向けの2列／1列レイアウトを追加。
 - 表示専用CSSと回帰テストのみを変更。採点式、スコア値、比較条件、JSON/CSV出力処理は変更しない。
-- 受入確認：GitHub Actionsと実機での視覚確認は別途実施する。
+- 受入確認：GitHub Actionsの回帰テスト19項目は成功。GitHub Pages配信版とPC/iPad/スマートフォン実機での視覚・操作確認は別途必要。
