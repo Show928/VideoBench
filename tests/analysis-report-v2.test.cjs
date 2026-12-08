@@ -307,6 +307,7 @@ function loadMediaAdapterForTest(options = {}) {
       this.callbackSequence = 0;
       this.callbackRequestCount = 0;
       this.staleFrameCallbacks = Number(config.staleFrameCallbacks) || 0;
+      this.onlyFirstCallback = config.onlyFirstCallback === true;
       this.presentedTime = config.presentedTime ?? null;
       this.ignoreSeek = config.ignoreSeek === true;
       this.emitSeeked = config.emitSeeked === true;
@@ -325,7 +326,7 @@ function loadMediaAdapterForTest(options = {}) {
           const id = ++this.callbackSequence;
           const requestIndex = ++this.callbackRequestCount;
           this.callbacks.set(id, { callback, requestIndex });
-          setTimeout(() => this.flushFrame(id), 0);
+          if (!this.onlyFirstCallback || requestIndex === 1) setTimeout(() => this.flushFrame(id), 0);
           return id;
         };
         this.cancelVideoFrameCallback = id => this.callbacks.delete(id);
@@ -448,6 +449,21 @@ test('strict capture continues beyond twelve stale callbacks and verifies the ex
   assert.equal(frame.audit.status, 'verified');
   assert.equal(frame.audit.method, 'requestVideoFrameCallback.mediaTime');
   assert.ok(Math.abs(frame.audit.mediaTime - target) < 0.001);
+});
+
+test('strict capture accepts the planned frame-center timestamp from a single paused-video callback', async () => {
+  const target = 10.5 / 30;
+  const { api, FakeVideo } = loadMediaAdapterForTest({ captureTimeoutMs: 120, seekTimeoutMs: 20 });
+  const video = new FakeVideo({ presentedTime: target, onlyFirstCallback: true });
+  const handle = await api.attach(video, { role: 'export' });
+  const frame = await api.capture(handle, target, {
+    width: 1, height: 1, strictTimestamp: true, fps: 30
+  });
+  assert.equal(video.callbackRequestCount, 1);
+  assert.equal(frame.audit.status, 'verified');
+  assert.equal(frame.audit.method, 'requestVideoFrameCallback.mediaTime');
+  assert.equal(frame.audit.timestampConvention, 'sample-center-time');
+  assert.equal(frame.audit.callbackCount, 1);
 });
 
 test('all presented-frame capture paths keep polling until verified or timed out', () => {
