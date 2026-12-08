@@ -319,6 +319,7 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
 #v8ScoreResults .v8-relative-chart-legend span{display:inline-flex;align-items:center;gap:6px}
 #v8ScoreResults .v8-relative-chart-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;background:#9dbab0}
 #v8ScoreResults .v8-relative-chart-legend i.current{background:#0f6868}
+#v8ScoreResults .v8-relative-chart-legend i.reference{background:#a68adf}
 @media(max-width:700px){#v8ScoreResults .v8-relative-benchmark{padding:12px}#v8ScoreResults .v8-relative-head{display:block}#v8ScoreResults .v8-relative-source{margin-top:8px}#v8ScoreResults .v8-relative-chart-empty-plot{min-height:140px;padding:12px 8px}#v8ScoreResults .v8-relative-chart-empty-copy{padding:12px 14px}}
 #v8ScoreResults .v8-report-context-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:15px}
 #v8ScoreResults .v8-report-context-grid>div{min-width:0;padding:10px 12px;border:1px solid #e4eaf2;border-radius:10px;background:rgba(255,255,255,.78)}
@@ -6163,8 +6164,8 @@ function v8DrawRelativeChart(canvas,rows){
  if(!ctx)return;
  const dark=document.body?.classList?.contains('vebl-theme-dark')===true;
  const palette=dark
-  ?{bg:'#111c19',grid:'#354a43',tick:'#a5b7ae',currentLabel:'#9bdcca',otherLabel:'#c5d4cd',currentBar:'#55b2a4',otherBar:'#527c70',value:'#e5eee9',caption:'#a5b7ae'}
-  :{bg:'#fbfdfc',grid:'#e0eae4',tick:'#829189',currentLabel:'#0f6868',otherLabel:'#526b62',currentBar:'#0f6868',otherBar:'#9dbab0',value:'#304b42',caption:'#71847c'};
+  ?{bg:'#111c19',grid:'#354a43',tick:'#a5b7ae',currentLabel:'#9bdcca',otherLabel:'#c5d4cd',referenceLabel:'#d0bdf2',currentBar:'#55b2a4',otherBar:'#527c70',referenceBar:'#a68adf',value:'#e5eee9',caption:'#a5b7ae'}
+  :{bg:'#fbfdfc',grid:'#e0eae4',tick:'#829189',currentLabel:'#0f6868',otherLabel:'#526b62',referenceLabel:'#725a9e',currentBar:'#0f6868',otherBar:'#9dbab0',referenceBar:'#a68adf',value:'#304b42',caption:'#71847c'};
  const availableWidth=canvas.parentElement?.clientWidth||canvas.clientWidth||1100;
  const width=Math.max(320,Math.min(1100,Math.floor(availableWidth-18)));
  const compact=width<480,medium=width<760;
@@ -6185,13 +6186,13 @@ function v8DrawRelativeChart(canvas,rows){
  });
  rows.forEach((row,index)=>{
   const y=top+index*rowHeight;
-  const label=(row.isCurrent?'今回：':'')+String(row.software||'未記録');
-  ctx.textAlign='right';ctx.fillStyle=row.isCurrent?palette.currentLabel:palette.otherLabel;
+  const label=row.isCurrent?'今回の結果':String(row.displayLabel||row.software||'未記録');
+  ctx.textAlign='right';ctx.fillStyle=row.isCurrent?palette.currentLabel:row.isReference?palette.referenceLabel:palette.otherLabel;
   ctx.font=(row.isCurrent?'700 ':'')+fontSize+'px system-ui';
   ctx.fillText(label.length>labelLimit?label.slice(0,labelLimit-1)+'…':label,left-8,y+10);
   const score=Number.isFinite(row.overallScore)?Math.max(minScore,Math.min(maxScore,row.overallScore)):minScore;
   const bar=Math.max(0,barWidth*(score-minScore)/span);
-  ctx.fillStyle=row.isCurrent?palette.currentBar:palette.otherBar;ctx.beginPath();
+  ctx.fillStyle=row.isCurrent?palette.currentBar:row.isReference?palette.referenceBar:palette.otherBar;ctx.beginPath();
   if(typeof ctx.roundRect==='function')ctx.roundRect(left,y+2,bar,17,5);else ctx.rect(left,y+2,bar,17);
   ctx.fill();
   const value=Number.isFinite(row.overallScore)?row.overallScore.toFixed(2):'N/A';
@@ -6252,35 +6253,38 @@ function v8RenderRelativeBenchmark(report){
   if(source){source.textContent='比較データなし';source.classList.remove('real','reference');}
   if(empty)empty.classList.remove('hidden');
   if(canvas)canvas.classList.add('hidden');
-  if(legend){legend.classList.add('hidden');legend.innerHTML='<span><i class="current"></i>今回の出力</span><span><i></i>比較ソフト</span>';}
-  const note=$('v8RelativeChartNote');if(note)note.textContent='同条件の実測比較データが登録されると、今回のスコアと並べて表示します。';
+  if(legend)legend.classList.add('hidden');
+  const note=$('v8RelativeChartNote');if(note)note.textContent='比較可能なスコアがありません。';
  };
  const score=report?.summary?.overallScore;
  if(!Number.isFinite(score)){setNoData();return;}
  const comparators=v8RelativeBenchmarkRecords(report);
- if(!comparators.length){
-  const references=Array.isArray(V8_REFERENCE_BENCHMARKS)?V8_REFERENCE_BENCHMARKS:[];
-  if(!references.length){setNoData();return;}
-  if(source){source.textContent='参考ベンチマーク（VEBL V68）';source.classList.remove('real');source.classList.add('reference');}
-  if(empty)empty.classList.add('hidden');
-  if(canvas)canvas.classList.remove('hidden');
-  if(legend){legend.classList.remove('hidden');legend.textContent='参考ベンチマーク：Canva・Weilo';}
-  const note=$('v8RelativeChartNote');
-  if(note)note.textContent='Canva・Weiloの実測値です（VEBL V68 / standalone-score-v1）。採点モデルと出力ストリーム情報が現行レポートと一致・確認できないため、今回のスコアは重ねず参考値のみを表示しています。ソフト名はアップロードZIP名に基づきます。';
-  v8DrawRelativeChart(canvas,references.map(row=>({software:row.software,overallScore:row.overallScore})));
-  return;
+ const references=(Array.isArray(V8_REFERENCE_BENCHMARKS)?V8_REFERENCE_BENCHMARKS:[])
+  .filter(row=>Number.isFinite(row.overallScore))
+  .map(row=>({...row,isReference:true,displayLabel:String(row.software||'未記録')+'（V68参考）'}));
+ if(!comparators.length&&!references.length){setNoData();return;}
+ if(source){
+  source.textContent=comparators.length?'今回＋同条件＋参考データ':'今回の結果＋参考データ';
+  source.classList.toggle('real',comparators.length>0);
+  source.classList.add('reference');
  }
- if(source){source.textContent='同条件の実測データ';source.classList.remove('reference');source.classList.add('real');}
  if(empty)empty.classList.add('hidden');
  if(canvas)canvas.classList.remove('hidden');
- if(legend){legend.classList.remove('hidden');legend.innerHTML='<span><i class="current"></i>今回の出力</span><span><i></i>比較ソフト</span>';}
- const note=$('v8RelativeChartNote');if(note)note.textContent='同じ基準素材・採点モデル・測定条件・出力仕様が一致した実測データと今回の結果を表示しています。';
- const current={software:String(report.software||'今回の出力'),overallScore:score,isCurrent:true};
- const rows=[current,...comparators.map(row=>({software:row.software,overallScore:row.overallScore,profile:row.profile,createdAt:row.createdAt}))].sort((a,b)=>b.overallScore-a.overallScore);
- const visible=rows.slice(0,3);
- if(!visible.includes(current))visible.push(current);
- visible.sort((a,b)=>b.overallScore-a.overallScore);
- v8DrawRelativeChart(canvas,visible);
+ if(legend){
+  legend.classList.remove('hidden');
+  legend.innerHTML='<span><i class="current"></i>今回の結果</span><span><i></i>同条件比較</span><span><i class="reference"></i>V68参考値</span>';
+ }
+ const note=$('v8RelativeChartNote');
+ if(note)note.textContent='スコア数値の高い順に表示しています。今回の結果は現行採点モデル、Canva・WeiloはVEBL V68 / standalone-score-v1の参考値です。採点モデルが異なるため、V68参考値との並び順は数値順であり、同一条件での性能順位を示すものではありません。ソフト名はアップロードZIP名に基づきます。';
+ const current={software:String(report.software||'今回の結果'),displayLabel:'今回の結果',overallScore:score,isCurrent:true,scoreModel:report.scoreModel||''};
+ const sameConditionRows=comparators.map(row=>({
+  software:row.software,displayLabel:String(row.software||'未記録'),overallScore:row.overallScore,
+  profile:row.profile,createdAt:row.createdAt,scoreModel:row.scoreModel
+ }));
+ const rows=[current,...sameConditionRows,...references]
+  .filter(row=>Number.isFinite(row.overallScore))
+  .sort((a,b)=>b.overallScore-a.overallScore||(a.isCurrent?-1:b.isCurrent?1:String(a.software).localeCompare(String(b.software),'ja')));
+ v8DrawRelativeChart(canvas,rows);
 }
 function v8ReportItem(report,key){return (report?.items||[]).find(x=>x.key===key)||null;}
 function v8ItemScore(report,key){const item=v8ReportItem(report,key);return item&&Number.isFinite(item.score)?item.score:null;}

@@ -277,20 +277,44 @@ test('comparison UI keeps a 0–100 horizontal-chart placeholder when no compari
   assert.doesNotMatch(panel, /順位|中央値|平均|最高値との差|95〜100/);
 });
 
-test('bundled Canva and Weilo reference scores render separately when strict same-condition data is unavailable', () => {
+test('current result is included with Canva and Weilo and all bars are sorted by descending score', () => {
   sandbox.v8State.benchmarks = [];
   elements.v8RelativeBenchmarkChart.drawnText = [];
-  sandbox.v8RenderRelativeBenchmark(makeReport());
-  assert.equal(sandbox.__V8_REFERENCE_BENCHMARKS.length, 2);
-  assert.equal(elements.v8RelativeSource.textContent, '参考ベンチマーク（VEBL V68）');
+  const report = makeReport({ summary: { overallScore: 99.25 } });
+  sandbox.v8RenderRelativeBenchmark(report);
+  assert.equal(elements.v8RelativeSource.textContent, '今回の結果＋参考データ');
   assert.equal(elements.v8RelativeEmptyState.classList.contains('hidden'), true);
   assert.equal(elements.v8RelativeBenchmarkChart.classList.contains('hidden'), false);
-  assert.equal(elements.v8RelativeChartLegend.textContent, '参考ベンチマーク：Canva・Weilo');
-  for (const value of ['Canva', 'Weilo', '99.19', '99.37']) {
-    assert.ok(elements.v8RelativeBenchmarkChart.drawnText.some(text => text.includes(value)), `chart should draw ${value}`);
-  }
-  assert.ok(elements.v8RelativeChartNote.textContent.includes('今回のスコアは重ねず'));
-  assert.equal(elements.v8RelativeBenchmarkChart.drawnText.some(text => text.includes('今回：')), false);
+  assert.ok(elements.v8RelativeChartLegend.textContent.includes('今回の結果'));
+  assert.ok(elements.v8RelativeChartLegend.textContent.includes('V68参考値'));
+  const labels = elements.v8RelativeBenchmarkChart.drawnText.filter(text =>
+    ['今回の結果', 'Canva（V68参考）', 'Weilo（V68参考）'].includes(text)
+  );
+  assert.deepEqual(labels, ['Weilo（V68参考）', '今回の結果', 'Canva（V68参考）']);
+  assert.ok(elements.v8RelativeChartNote.textContent.includes('同一条件での性能順位を示すものではありません'));
+});
+
+test('strict same-condition competitors and reference benchmarks are all retained and sorted', () => {
+  const report = makeReport({ summary: { overallScore: 98.5 } });
+  const comparators = [
+    makeReport({ analysisId: 'high-score', software: 'High Editor', summary: { overallScore: 99.8 } }),
+    makeReport({ analysisId: 'mid-score', software: 'Mid Editor', summary: { overallScore: 99.3 } }),
+    makeReport({ analysisId: 'low-score', software: 'Low Editor', summary: { overallScore: 97.1 } }),
+    makeReport({ analysisId: 'extra-score', software: 'Extra Editor', summary: { overallScore: 99.6 } })
+  ];
+  sandbox.v8State.benchmarks = comparators.flatMap((item, index) =>
+    sandbox.v8ParseBenchmarkFile(item, 'comparator-' + index + '.json')
+  );
+  elements.v8RelativeBenchmarkChart.drawnText = [];
+  sandbox.v8RenderRelativeBenchmark(report);
+  const order = elements.v8RelativeBenchmarkChart.drawnText.filter(text =>
+    ['High Editor', 'Extra Editor', 'Weilo（V68参考）', 'Mid Editor', 'Canva（V68参考）', '今回の結果', 'Low Editor'].includes(text)
+  );
+  assert.deepEqual(order, [
+    'High Editor', 'Extra Editor', 'Weilo（V68参考）', 'Mid Editor',
+    'Canva（V68参考）', '今回の結果', 'Low Editor'
+  ]);
+  assert.equal(order.length, 7);
 });
 
 test('V68 Canva and Weilo references are excluded from strict current-model comparison', () => {
@@ -308,7 +332,7 @@ test('same-condition data reveals actual horizontal bars and measured values onl
   const comparator = makeReport({ analysisId: 'analysis-test-comparator', software: 'Other Editor', summary: { overallScore: 97.25 } });
   sandbox.v8State.benchmarks = sandbox.v8ParseBenchmarkFile(comparator, 'comparator.json');
   sandbox.v8RenderRelativeBenchmark(report);
-  assert.equal(elements.v8RelativeSource.textContent, '同条件の実測データ');
+  assert.equal(elements.v8RelativeSource.textContent, '今回＋同条件＋参考データ');
   assert.equal(elements.v8RelativeEmptyState.classList.contains('hidden'), true);
   assert.equal(elements.v8RelativeBenchmarkChart.classList.contains('hidden'), false);
   assert.equal(elements.v8RelativeChartLegend.classList.contains('hidden'), false);
@@ -316,6 +340,7 @@ test('same-condition data reveals actual horizontal bars and measured values onl
   assert.ok(draw.includes('const ticks=[0,25,50,75,100]'));
   assert.ok(draw.includes('row.overallScore.toFixed(2)'));
   assert.doesNotMatch(draw, /median|95|順位/);
+  assert.ok(draw.includes('row.isReference?palette.referenceBar:palette.otherBar'));
 });
 
 test('Easy results show the existing relative comparison before the collapsed detailed report', () => {
