@@ -1416,9 +1416,6 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
 </section>
 <div class="footer">Video Export Benchmark Lab V87 · Native Signal Precision and Color Normalization</div>
 </div>
-<style id="phase24_3_ios_media_surface">
-.vebl-media-engine-surface{display:block!important;position:fixed!important;left:0!important;top:0!important;width:2px!important;height:2px!important;min-width:2px!important;min-height:2px!important;max-width:2px!important;max-height:2px!important;opacity:.01!important;overflow:hidden!important;pointer-events:none!important;z-index:1!important;transform:none!important}
-</style>
 <video class="hidden" id="sourceVideo" muted="" playsinline="" preload="metadata" aria-hidden="true" tabindex="-1"></video><video class="hidden" id="exportVideo" muted="" playsinline="" preload="metadata" aria-hidden="true" tabindex="-1"></video><canvas class="hidden" id="workA"></canvas><canvas class="hidden" id="workB"></canvas><canvas class="hidden" height="1080" id="renderCanvas" width="1920"></canvas>
 <style id="v23PairQueueStyles">
 #v23PairQueuePanel .v17-meter{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -4247,8 +4244,7 @@ const v68VideoLoadGeneration={source:0,export:0},v68PendingVideoLoad={source:nul
     const anchor=badge||pickerAnchor;
     anchor?.insertAdjacentElement('afterend',preview);
    }
-   v.classList.remove('hidden','vebl-media-engine-surface');v.removeAttribute('aria-hidden');v.removeAttribute('tabindex');
-   ['left','top','right','bottom','position','width','height','min-width','min-height','max-width','max-height','opacity','overflow','pointer-events','z-index','transform'].forEach(name=>v.style.removeProperty(name));
+   v.classList.remove('hidden');v.removeAttribute('aria-hidden');v.removeAttribute('tabindex');
    if(preview){preview.dataset.active='true';preview.appendChild(v);}
    v.controls=isExport;v.autoplay=false;v.muted=true;v.playsInline=true;v.preload='auto';
    if(isExport)v.setAttribute('controls','');else v.removeAttribute('controls');
