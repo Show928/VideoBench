@@ -6607,6 +6607,14 @@ async function v8ImportBenchmarkFiles(fileList){
 }
 function v8InitEnhancedReportUI(){
  v8LoadBenchmarkStore();v8RenderBenchmarkComparison(v8State.scoreReport);v8RenderRelativeBenchmark(v8State.scoreReport);
+ if(!v8InitEnhancedReportUI.themeObserver&&typeof MutationObserver==='function'&&document.body){
+  v8InitEnhancedReportUI.themeObserver=new MutationObserver(()=>{
+   const report=v8State.scoreReport;
+   if(!report||$('v8ScoreResults')?.classList.contains('hidden'))return;
+   v8RenderRadar(report);v8RenderBenchmarkComparison(report);v8RenderRelativeBenchmark(report);
+  });
+  v8InitEnhancedReportUI.themeObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
+ }
  $('v8BenchmarkFiles')?.addEventListener('change',event=>{v8ImportBenchmarkFiles(event.target.files);event.target.value='';});
  $('v8ClearBenchmarkData')?.addEventListener('click',()=>{
   if(!confirm('登録済みの比較データを削除しますか？'))return;
