@@ -195,7 +195,7 @@ test('sampling-plan and output mismatches are excluded from same-condition compa
 test('compatible reports have no exclusion reasons', () => {
   const report = makeReport();
   const record = sandbox.v8ParseBenchmarkFile(report, 'same.json')[0];
-  assert.deepEqual(sandbox.v8BenchmarkMismatchReasons(sandbox.v8BenchmarkContextFromReport(report), record), []);
+  assert.equal(sandbox.v8BenchmarkMismatchReasons(sandbox.v8BenchmarkContextFromReport(report), record).length, 0);
 });
 
 test('sample-count differences are reported explicitly', () => {
