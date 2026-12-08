@@ -65,6 +65,7 @@ const sandbox = {
 };
 vm.createContext(sandbox);
 vm.runInContext(extracted, sandbox, { filename: 'index.html#benchmark-comparison' });
+vm.runInContext('globalThis.__V8_REFERENCE_BENCHMARKS = V8_REFERENCE_BENCHMARKS;', sandbox);
 
 const conditions = {
   workflowMode: 'easy',
@@ -259,7 +260,7 @@ test('report version and scoring model are separately visible in the GUI and CSV
 });
 
 test('comparison UI keeps a 0–100 horizontal-chart placeholder when no comparison data exists', () => {
-  const referenceRows = V8_REFERENCE_BENCHMARKS.splice(0);
+  const referenceRows = sandbox.__V8_REFERENCE_BENCHMARKS.splice(0);
   try {
     sandbox.v8State.benchmarks = [];
     sandbox.v8RenderRelativeBenchmark(makeReport());
@@ -269,7 +270,7 @@ test('comparison UI keeps a 0–100 horizontal-chart placeholder when no compari
     assert.equal(elements.v8RelativeBenchmarkChart.classList.contains('hidden'), true);
     assert.equal(elements.v8RelativeChartLegend.classList.contains('hidden'), true);
   } finally {
-    V8_REFERENCE_BENCHMARKS.push(...referenceRows);
+    sandbox.__V8_REFERENCE_BENCHMARKS.push(...referenceRows);
   }
   const panel = html.slice(html.indexOf('id="v8RelativeBenchmark"'), html.indexOf('</section>', html.indexOf('id="v8RelativeBenchmark"')));
   assert.ok(panel.includes('<span>0</span><span>25</span><span>50</span><span>75</span><span>100</span>'));
@@ -280,7 +281,7 @@ test('bundled Canva and Weilo reference scores render separately when strict sam
   sandbox.v8State.benchmarks = [];
   elements.v8RelativeBenchmarkChart.drawnText = [];
   sandbox.v8RenderRelativeBenchmark(makeReport());
-  assert.equal(V8_REFERENCE_BENCHMARKS.length, 2);
+  assert.equal(sandbox.__V8_REFERENCE_BENCHMARKS.length, 2);
   assert.equal(elements.v8RelativeSource.textContent, '参考ベンチマーク（VEBL V68）');
   assert.equal(elements.v8RelativeEmptyState.classList.contains('hidden'), true);
   assert.equal(elements.v8RelativeBenchmarkChart.classList.contains('hidden'), false);
@@ -295,10 +296,10 @@ test('bundled Canva and Weilo reference scores render separately when strict sam
 test('V68 Canva and Weilo references are excluded from strict current-model comparison', () => {
   const report = makeReport();
   const context = sandbox.v8BenchmarkContextFromReport(report);
-  assert.equal(V8_REFERENCE_BENCHMARKS.length, 2);
-  assert.equal(V8_REFERENCE_BENCHMARKS.every(row => row.referenceOnly === true), true);
-  assert.equal(sandbox.v8SameBenchmarkContext(context, V8_REFERENCE_BENCHMARKS[0]), false);
-  assert.equal(sandbox.v8SameBenchmarkContext(context, V8_REFERENCE_BENCHMARKS[1]), false);
+  assert.equal(sandbox.__V8_REFERENCE_BENCHMARKS.length, 2);
+  assert.equal(sandbox.__V8_REFERENCE_BENCHMARKS.every(row => row.referenceOnly === true), true);
+  assert.equal(sandbox.v8SameBenchmarkContext(context, sandbox.__V8_REFERENCE_BENCHMARKS[0]), false);
+  assert.equal(sandbox.v8SameBenchmarkContext(context, sandbox.__V8_REFERENCE_BENCHMARKS[1]), false);
   assert.equal(sandbox.v8RelativeBenchmarkRecords(report).length, 0);
 });
 

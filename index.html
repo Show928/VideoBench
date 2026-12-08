@@ -6202,6 +6202,10 @@ function v8DrawRelativeChart(canvas,rows){
  ctx.fillStyle=palette.caption;ctx.font=(compact?9:10)+'px system-ui';ctx.textAlign='left';
  ctx.fillText('VEBL総合スコア（0〜100点）',left,15);
 }
+function v8RelativeBenchmarkRecords(report){
+ const context=v8BenchmarkContextFromReport(report);
+ return (v8State.benchmarks||[]).filter(record=>v8SameBenchmarkContext(context,record));
+}
 const V8_REFERENCE_BENCHMARKS = [
  {
   id:'reference-v68-canva-2026-12-08',software:'Canva',profile:'H.264 / 20 Mbps',createdAt:'2026-12-08T08:47:19.788Z',
@@ -6240,10 +6244,6 @@ const V8_REFERENCE_BENCHMARKS = [
   limitations:['表示名はZIPファイル名由来。元レポートのsoftware欄は「自作ソフト」。','出力codec profile・pixel format・実測bitrateは未記録。','採点モデルはVEBL V68 / standalone-score-v1。']
  }
 ];
-function v8RelativeBenchmarkRecords(report){
- const context=v8BenchmarkContextFromReport(report);
- return (v8State.benchmarks||[]).filter(record=>v8SameBenchmarkContext(context,record));
-}
 function v8RenderRelativeBenchmark(report){
  const root=$('v8RelativeBenchmark');
  if(!root)return;
