@@ -6142,7 +6142,7 @@ function v8RenderBenchmarkComparison(report){
  if(ctx){
   const rowH=42;chart.width=1100;chart.height=Math.max(190,chartRows.length*rowH+62);ctx.clearRect(0,0,chart.width,chart.height);ctx.fillStyle='#0a111a';ctx.fillRect(0,0,chart.width,chart.height);
   ctx.font='12px system-ui';ctx.textBaseline='middle';
-  if(!chartRows.length){ctx.fillStyle='#aebbd0';ctx.fillText('比較レポートがありません。VEBL詳細JSONを読み込んでください。',24,48);}
+  if(!chartRows.length){ctx.fillStyle='#aebbd0';ctx.font='700 14px system-ui';ctx.fillText('比較データなし',24,48);ctx.font='12px system-ui';ctx.fillText('VEBL詳細JSONを読み込むと、条件が一致する実測レポートを比較できます。',24,74);}
   else{
    const left=270,top=30,barW=720;
    for(let tick=0;tick<=100;tick+=20){const x=left+barW*tick/100;ctx.strokeStyle='#29394f';ctx.beginPath();ctx.moveTo(x,top-8);ctx.lineTo(x,chart.height-18);ctx.stroke();ctx.fillStyle='#8494aa';ctx.textAlign='center';ctx.fillText(String(tick),x,chart.height-9);}
@@ -6155,7 +6155,7 @@ function v8RenderBenchmarkComparison(report){
   }
  }
  const note=$('v8BenchmarkChartNote');
- if(note)note.textContent=report?(compatible.length?'基準素材・採点モデル・測定モード・シーン構成・サンプル数・出力仕様が一致する実測データ '+compatible.length+' 件を表示しています。':'同条件の実測データはありません。条件情報が不足または不一致のJSONは、順位チャートから除外しています。'):'スコア算出後に今回の出力と比較対象を表示します。';
+ if(note)note.textContent=report?(compatible.length?'基準素材・採点モデル・測定モード・シーン構成・サンプル数・出力仕様が一致する実測データ '+compatible.length+' 件を表示しています。':'比較データなし。条件情報が不足または不一致のJSONは、順位チャートから除外しています。'):'スコア算出後に今回の出力と比較対象を表示します。';
 }
 function v8RenderEnhancedReport(report){
  v8RenderRadar(report);v8RenderDegradation(report);v8RenderAlgorithmInference(report);v8RenderBenchmarkComparison(report);v8RenderRelativeBenchmark(report);
