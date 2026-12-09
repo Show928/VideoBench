@@ -780,6 +780,12 @@ body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-chart-empty-c
 body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-chart-empty-copy small,
 body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-chart-axis,
 body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-chart-axis-caption{color:#a5b7ae!important}
+
+.v8-category-card[role="link"]{cursor:pointer}
+.v8-category-card[role="link"]:focus-visible{outline:2px solid var(--accent,#0f6868);outline-offset:3px}
+.v8-radar-series-mark{display:inline-block;width:16px;height:3px;border-radius:3px;flex:0 0 auto;vertical-align:middle}
+.v8-radar-series-key{gap:8px}
+.v8-radar-compare-note{grid-column:1/-1;margin:2px 0 0}
 </style>
 <style id="vebl-easy-theme-alignment">
 body.vebl-two-screen #veblQuickResult .v8-relative-benchmark{border-color:var(--line)!important;background:var(--panel2)!important;color:var(--text)!important}
@@ -6330,7 +6336,9 @@ function v8InferAlgorithmFamilies(report){
 function v8RenderRadar(report){
  const canvas=$('v8RadarCanvas');if(!canvas)return;
  const ctx=canvas.getContext('2d');if(!ctx)return;
- const w=canvas.width,h=canvas.height,cx=w/2,cy=h/2+8,r=158,n=report.categories.length;
+ const categories=Array.isArray(report?.categories)?report.categories:[];
+ if(!categories.length)return;
+ const w=canvas.width,h=canvas.height,cx=w/2,cy=h/2+8,r=158,n=categories.length;
  const dark=document.body?.classList?.contains('vebl-theme-dark')===true;
  const palette=dark
   ?{bg:'#111c19',grid:'#354a43',axis:'#9db5aa',label:'#d0ddd6',fill:'rgba(85,178,164,.22)',line:'#67c1ae',point:'#a7e2d4',pointBorder:'#111c19'}
@@ -6339,16 +6347,49 @@ function v8RenderRadar(report){
  const pointAt=(i,value)=>{const a=-Math.PI/2+i*2*Math.PI/n,rr=r*value/100;return{x:cx+Math.cos(a)*rr,y:cy+Math.sin(a)*rr};};
  ctx.strokeStyle=palette.grid;ctx.lineWidth=1;
  for(let level=20;level<=100;level+=20){ctx.beginPath();for(let i=0;i<n;i++){const p=pointAt(i,level);if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}ctx.closePath();ctx.stroke();ctx.fillStyle=palette.axis;ctx.font='10px system-ui';ctx.fillText(String(level),cx+5,cy-r*level/100-4);}
- for(let i=0;i<n;i++){const p=pointAt(i,100);ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(p.x,p.y);ctx.stroke();const a=-Math.PI/2+i*2*Math.PI/n,lp=pointAt(i,119);ctx.fillStyle=palette.label;ctx.font='12px system-ui';ctx.textAlign=Math.cos(a)>.25?'left':Math.cos(a)<-.25?'right':'center';ctx.textBaseline=Math.sin(a)>.3?'top':Math.sin(a)<-.3?'bottom':'middle';ctx.fillText(report.categories[i].label,lp.x,lp.y);}
- const vals=report.categories.map(x=>Number.isFinite(x.score)?x.score:null);
+ for(let i=0;i<n;i++){const p=pointAt(i,100);ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(p.x,p.y);ctx.stroke();const a=-Math.PI/2+i*2*Math.PI/n,lp=pointAt(i,119);ctx.fillStyle=palette.label;ctx.font='12px system-ui';ctx.textAlign=Math.cos(a)>.25?'left':Math.cos(a)<-.25?'right':'center';ctx.textBaseline=Math.sin(a)>.3?'top':Math.sin(a)<-.3?'bottom':'middle';ctx.fillText(categories[i].label,lp.x,lp.y);}
+ const drawSeries=(values,color,width,pointRadius,pointColor=color)=>{
+  for(let i=0;i<n;i++){
+   const next=(i+1)%n;if(values[i]==null||values[next]==null)continue;
+   const a=pointAt(i,values[i]),b=pointAt(next,values[next]);
+   ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+  }
+  values.forEach((value,i)=>{if(value==null)return;const p=pointAt(i,value);ctx.beginPath();ctx.arc(p.x,p.y,pointRadius,0,Math.PI*2);ctx.fillStyle=pointColor;ctx.fill();ctx.strokeStyle=palette.bg;ctx.lineWidth=1.5;ctx.stroke();});
+ };
+ const vals=categories.map(x=>Number.isFinite(x.score)?x.score:null);
  if(vals.every(Number.isFinite)){
   ctx.beginPath();vals.forEach((v,i)=>{const p=pointAt(i,v);if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});ctx.closePath();ctx.fillStyle=palette.fill;ctx.fill();ctx.strokeStyle=palette.line;ctx.lineWidth=3;ctx.stroke();
- }else{
-  for(let i=0;i<n;i++){const next=(i+1)%n;if(vals[i]==null||vals[next]==null)continue;const a=pointAt(i,vals[i]),b=pointAt(next,vals[next]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle=palette.line;ctx.lineWidth=3;ctx.stroke();}
- }
+ }else drawSeries(vals,palette.line,3,5,palette.point);
  vals.forEach((v,i)=>{if(v==null)return;const p=pointAt(i,v);ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fillStyle=palette.point;ctx.fill();ctx.strokeStyle=palette.pointBorder;ctx.lineWidth=2;ctx.stroke();});
- const legend=$('v8RadarLegend');legend.textContent='';
- report.categories.forEach(cat=>{const row=document.createElement('div');row.className='v8-radar-key';const name=document.createElement('span');name.textContent=cat.label+' · '+Math.round(cat.weight*100)+'%';const score=document.createElement('strong');score.textContent=Number.isFinite(cat.score)?cat.score.toFixed(2)+'点':'N/A';row.append(name,score);legend.appendChild(row);});
+ const comparisonColors=['#e2a34a','#9b83cf','#4f9bb2'];
+ const radarRows=(typeof v8RelativeBenchmarkRecords==='function'?v8RelativeBenchmarkRecords(report):[])
+  .filter(row=>Number.isFinite(row.overallScore)&&Array.isArray(row.categories))
+  .sort((a,b)=>b.overallScore-a.overallScore||String(a.software||'').localeCompare(String(b.software||''),'ja'))
+  .slice(0,3);
+ radarRows.forEach((record,index)=>{
+  const values=categories.map(category=>{const match=record.categories.find(item=>item.key===category.key);return Number.isFinite(match?.score)?match.score:null;});
+  drawSeries(values,comparisonColors[index],2.2,3,comparisonColors[index]);
+ });
+ const legend=$('v8RadarLegend');
+ if(legend){
+  legend.textContent='';
+  const addSeries=(label,score,color)=>{
+   const row=document.createElement('div');row.className='v8-radar-key v8-radar-series-key';
+   const mark=document.createElement('i');mark.className='v8-radar-series-mark';mark.style.backgroundColor=color;
+   const name=document.createElement('span');name.textContent=label;
+   const value=document.createElement('strong');value.textContent=Number.isFinite(score)?score.toFixed(2)+'点':'N/A';
+   row.append(mark,name,value);legend.appendChild(row);
+  };
+  addSeries('今回の結果',report.summary?.overallScore,palette.line);
+  radarRows.forEach((record,index)=>addSeries(String(record.software||'比較対象'),record.overallScore,comparisonColors[index]));
+  categories.forEach(cat=>{const row=document.createElement('div');row.className='v8-radar-key';const name=document.createElement('span');name.textContent=cat.label+' · '+Math.round(cat.weight*100)+'%';const score=document.createElement('strong');score.textContent=Number.isFinite(cat.score)?cat.score.toFixed(2)+'点':'N/A';row.append(name,score);legend.appendChild(row);});
+  if(radarRows.length){
+   const note=document.createElement('p');note.className='small v8-radar-compare-note';
+   const total=v8RelativeBenchmarkRecords(report).length;
+   note.textContent='同条件比較のうち総合スコア上位'+radarRows.length+'件を重ねています。'+(total>radarRows.length?'（全'+total+'件中）':'');
+   legend.appendChild(note);
+  }
+ }
 }
 function v8RenderDegradation(report){
  const root=$('v8DegradationCards');if(!root)return;root.textContent='';
@@ -6745,8 +6786,15 @@ function v8RenderScoreReport(r){
  $('v8ReportOutput').textContent=[output.name,formatBytes(output.size),outStream.codec,outStream.pixelFormat,(outStream.width&&outStream.height)?`${outStream.width}×${outStream.height}`:''].filter(Boolean).join(' · ')||'未取得';
  const hash=typeof reference.sha256==='string'?reference.sha256:'',hashEl=$('v8ReportHash');
  hashEl.textContent=hash?`確認済み · ${hash.slice(0,12)}…`:'未検証';hashEl.title=hash||'基準素材のSHA-256は未検証です';
- const cc=$('v8CategoryCards');cc.innerHTML='';r.categories.forEach(c=>{const el=document.createElement('div');el.className='v7-card v8-category-card'+(c.score==null?' is-unmeasured':'');el.title=c.score==null?'この部門は未測定です':`詳細値：${c.score.toFixed(9)} / 100`;const scoreWidth=c.score==null?0:Math.max(0,Math.min(100,c.score));const meter=c.score==null?'<div class="v8-category-unmeasured">未測定</div>':`<div class="v7-scorebar"><i style="width:${scoreWidth}%"></i></div>`;el.innerHTML=`<div class="k">${c.label}<span>${(c.weight*100).toFixed(0)}% 配点</span></div><div class="v">${c.score==null?'N/A':c.score.toFixed(1)}${c.score==null?'':' <small>/ 100</small>'}</div>${meter}<div class="h">適用グループ ${c.applicableGroups}</div>`;cc.appendChild(el);});
- const body=$('v8ItemBody');body.innerHTML='';r.items.forEach(x=>{const tr=document.createElement('tr');const vals=[String(x.n).padStart(2,'0'),V8_CATEGORY_LABELS[x.cat],x.label,x.score==null?'N/A':x.score.toFixed(1),x.detail||'—',x.status];vals.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===3){td.className='v8-item-score';if(x.score!=null)td.title=`詳細値：${x.score.toFixed(9)}`;}tr.appendChild(td);});body.appendChild(tr);});
+ const cc=$('v8CategoryCards');cc.innerHTML='';r.categories.forEach(c=>{const el=document.createElement('div');el.className='v7-card v8-category-card'+(c.score==null?' is-unmeasured':'');el.title=c.score==null?'この部門は未測定です':`詳細値：${c.score.toFixed(9)} / 100`;const scoreWidth=c.score==null?0:Math.max(0,Math.min(100,c.score));const meter=c.score==null?'<div class="v8-category-unmeasured">未測定</div>':`<div class="v7-scorebar"><i style="width:${scoreWidth}%"></i></div>`;el.innerHTML=`<div class="k">${c.label}<span>${(c.weight*100).toFixed(0)}% 配点</span></div><div class="v">${c.score==null?'N/A':c.score.toFixed(1)}${c.score==null?'':' <small>/ 100</small>'}</div>${meter}<div class="h">適用グループ ${c.applicableGroups}</div>`;const firstItem=r.items.find(item=>item.cat===c.key);
+ if(firstItem){
+  el.tabIndex=0;el.setAttribute('role','link');el.setAttribute('aria-label',c.label+'の検査項目詳細へ移動');
+  const navigate=()=>document.getElementById?.('v8-item-'+firstItem.key)?.scrollIntoView?.({behavior:'smooth',block:'center'});
+  el.addEventListener('click',navigate);
+  el.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault?.();navigate();}});
+ }
+ cc.appendChild(el);});
+ const body=$('v8ItemBody');body.innerHTML='';r.items.forEach(x=>{const tr=document.createElement('tr');tr.id='v8-item-'+String(x.key||x.n);const vals=[String(x.n).padStart(2,'0'),V8_CATEGORY_LABELS[x.cat],x.label,x.score==null?'N/A':x.score.toFixed(1),x.detail||'—',x.status];vals.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===3){td.className='v8-item-score';if(x.score!=null)td.title=`詳細値：${x.score.toFixed(9)}`;}tr.appendChild(td);});body.appendChild(tr);});
  $('v8ScoreNote').textContent=`採点モデル ${r.scoreModel}。完全一致の信号忠実度は100点。1コード値以上の差はV6のMAE/RMSEにより減点します。相関のある blur/texture と flicker/pumping は同一グループ内で重複加算しません。${r.summary.temporalExtensionApplied?'V9の全フレーム時間分析によるフリッカー・重複・ポンピング・ゴースティング疑い・フローティング疑い・モスキート変動を反映しています。':'V9は未実行のため、時間方向はV7値を使用し、V9追加項目はN/Aです。'} N/A項目は0点とせず除外し、適用可能なカテゴリのウェイトを再正規化します。`;
  $('v8MethodDetails').innerHTML=`<p><b>カテゴリ配点：</b>空間28% / 時間22% / 色20% / 幾何10% / 信号忠実度10% / ストリーム10%。一部カテゴリがN/Aの場合、残りのカテゴリウェイトを合計100%に再正規化します。</p><p><b>カテゴリ内：</b>各グループを幾何平均で統合。blurとtexture、flickerとpumpingは相関グループとして最も低いスコアを採用し、同じ傾向を二重に大きく減点しないようにします。</p><p><b>総合点：</b>有効カテゴリを固定ウェイトによる加重幾何平均で統合します。カテゴリの重みが大きいほど総合点への影響が強くなります。</p><p><b>V9拡張：</b>V9を実行した場合、フリッカー・重複・ポンピングはV9の時間方向解析値で置き換え、ゴースティング疑い・テクスチャフローティング疑い・モスキートノイズ時間変動を追加します。V9を実行していない場合、追加3項目はN/Aとして除外します。</p><p><b>注意：</b>この総合点はVEBL独自モデルです。人間の主観品質や他社製品の公的評価尺度と同一ではありません。V7検出器のgain係数はまだ主観校正されていないため、現時点では「暫定スコア」として扱います。</p>`;
  v8RenderEnhancedReport(r);

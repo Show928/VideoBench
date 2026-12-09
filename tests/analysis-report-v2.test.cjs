@@ -631,3 +631,216 @@ test('uploaded Canva and Weilo results have a published standalone comparison ch
   assert.ok(svg.includes('VEBL 総合スコア'));
   assert.ok(html.includes('docs/bench-results/canva-weilo-score-comparison-2026-12-08.html'));
 });
+
+
+test('same-condition comparison sorts tied scores deterministically and skips invalid rows', () => {
+  const report = makeReport({ summary: { overallScore: 98.5 } });
+  const alpha = sandbox.v8ParseBenchmarkFile(makeReport({
+    analysisId: 'tie-alpha', software: 'Alpha Editor', summary: { overallScore: 98.5 }
+  }), 'alpha.json')[0];
+  const beta = sandbox.v8ParseBenchmarkFile(makeReport({
+    analysisId: 'tie-beta', software: 'Beta Editor', summary: { overallScore: 98.5 }
+  }), 'beta.json')[0];
+  const low = sandbox.v8ParseBenchmarkFile(makeReport({
+    analysisId: 'tie-low', software: 'Low Editor', summary: { overallScore: 96.5 }
+  }), 'low.json')[0];
+  const invalid = { ...alpha, id: 'invalid-score', software: 'Invalid Score Editor', overallScore: NaN };
+  const wrongOutputReport = makeReport({
+    analysisId: 'wrong-output', software: 'Wrong Pixel Format',
+    comparisonContext: {
+      ...makeReport().comparisonContext,
+      streams: { output: { ...output, pixelFormat: 'yuv422p' } }
+    }
+  });
+  const wrongOutput = sandbox.v8ParseBenchmarkFile(wrongOutputReport, 'wrong-output.json')[0];
+  sandbox.v8State.benchmarks = [alpha, beta, low, invalid, wrongOutput];
+  elements.v8RelativeBenchmarkChart.drawnText = [];
+  sandbox.v8RenderRelativeBenchmark(report);
+  const labels = elements.v8RelativeBenchmarkChart.drawnText.filter(text =>
+    ['今回の結果', 'Alpha Editor', 'Beta Editor', 'Low Editor', 'Invalid Score Editor', 'Wrong Pixel Format', 'Canva（V68参考）', 'Weilo（V68参考）'].includes(text)
+  );
+  assert.deepEqual(labels, [
+    'Weilo（V68参考）', 'Canva（V68参考）', '今回の結果',
+    'Alpha Editor', 'Beta Editor', 'Low Editor'
+  ]);
+});
+
+test('missing output stream metadata is excluded from strict comparison with an explicit reason', () => {
+  const report = makeReport();
+  const record = sandbox.v8ParseBenchmarkFile(report, 'missing-output.json')[0];
+  record.output = { ...record.output, codecProfile: '' };
+  const reasons = sandbox.v8BenchmarkMismatchReasons(sandbox.v8BenchmarkContextFromReport(report), record);
+  assert.ok(reasons.includes('出力ストリーム情報不足'));
+  assert.equal(sandbox.v8SameBenchmarkContext(sandbox.v8BenchmarkContextFromReport(report), record), false);
+});
+
+function loadScoreReportRenderer(report) {
+  const roots = Object.create(null);
+  const created = [];
+  const makeElement = tagName => {
+    const element = {
+      tagName: String(tagName || 'DIV').toUpperCase(),
+      children: [], attributes: {}, listeners: Object.create(null), style: {},
+      className: '', title: '', hidden: false, tabIndex: -1, scrolled: false,
+      classList: {
+        values: new Set(),
+        add(name) { this.values.add(name); },
+        remove(name) { this.values.delete(name); },
+        contains(name) { return this.values.has(name); }
+      },
+      setAttribute(name, value) { this.attributes[name] = String(value); },
+      addEventListener(name, callback) {
+        if (!this.listeners[name]) this.listeners[name] = [];
+        this.listeners[name].push(callback);
+      },
+      appendChild(child) { this.children.push(child); return child; },
+      append(...children) { this.children.push(...children); },
+      scrollIntoView() { this.scrolled = true; }
+    };
+    let htmlValue = '', textValue = '';
+    Object.defineProperty(element, 'innerHTML', {
+      get() { return htmlValue; },
+      set(value) {
+        htmlValue = String(value); textValue = htmlValue.replace(/<[^>]*>/g, '');
+        if (htmlValue === '') this.children = [];
+      }
+    });
+    Object.defineProperty(element, 'textContent', {
+      get() { return textValue; },
+      set(value) { textValue = String(value); if (textValue === '') this.children = []; }
+    });
+    return element;
+  };
+  [
+    'v8ScoreResults','v8OverallScore','v8SummaryCategories','v8SummaryItems',
+    'v8SummaryCoverage','v8SummaryTemporal','v8OverallMeta','v8ReportCreatedAt',
+    'v8ReportSoftware','v8ReportProfile','v8ReportReference','v8ReportOutput',
+    'v8ReportHash','v8CategoryCards','v8ItemBody','v8ScoreNote','v8MethodDetails'
+  ].forEach(id => { roots[id] = makeElement('DIV'); });
+  const document = {
+    createElement(tag) { const element = makeElement(tag); created.push(element); return element; },
+    getElementById(id) { return Object.values(roots).concat(created).find(element => element.id === id) || null; }
+  };
+  const sandbox = {
+    document, $: id => roots[id] || null,
+    V8_CATEGORY_LABELS: {
+      spatial: '空間画質', temporal: '時間方向', color: '色・階調',
+      geometry: '幾何', rendering: '信号忠実度', stream: 'ストリーム'
+    },
+    enhancedReport: null,
+    v8RenderEnhancedReport(value) { this.enhancedReport = value; }
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(sliceBetween('function v8RenderScoreReport(r){', 'function v8CalibrationFrame('),
+    sandbox, { filename: 'index.html#score-report-renderer' });
+  sandbox.v8RenderScoreReport(report);
+  return { roots, created, sandbox };
+}
+
+test('score report GUI renders report values and category cards navigate to item details', () => {
+  const report = makeReport({
+    createdAt: '2026-12-08T12:34:56.000Z',
+    summary: {
+      overallScore: 98.7654321, applicableCategories: 5, totalCategories: 6,
+      applicableItems: 17, totalItems: 19, frameCoverage: 99.5, temporalExtensionApplied: true
+    },
+    categories: [
+      { key: 'spatial', label: '空間画質', score: 97.89, weight: 0.28, applicableGroups: 3 }
+    ],
+    items: [
+      { key: 'blur', n: 2, cat: 'spatial', label: 'ぼけ', score: 96.789, detail: 'severity=0.03', status: '測定済み' }
+    ],
+    comparisonContext: {
+      ...makeReport().comparisonContext,
+      reference: { name: 'master.mp4', size: 23200000, sha256: 'a'.repeat(64) },
+      output: { name: 'result.mp4', size: 12000000 },
+      streams: { output: { ...output, codec: 'h264', pixelFormat: 'yuv420p', width: 1920, height: 1080 } }
+    }
+  });
+  const { roots, created, sandbox } = loadScoreReportRenderer(report);
+  assert.equal(roots.v8OverallScore.textContent, '98.8');
+  assert.match(roots.v8OverallScore.title, /98\.765432100/);
+  assert.equal(roots.v8SummaryCategories.textContent, '5/6');
+  assert.equal(roots.v8SummaryItems.textContent, '17/19');
+  assert.equal(roots.v8SummaryCoverage.textContent, '99.5%');
+  assert.equal(roots.v8SummaryTemporal.textContent, '適用');
+  assert.match(roots.v8OverallMeta.textContent, /VEBL-Analysis-Report-2.0/);
+  assert.equal(roots.v8ItemBody.children[0].id, 'v8-item-blur');
+  assert.equal(roots.v8ItemBody.children[0].children[3].textContent, '96.8');
+  const card = roots.v8CategoryCards.children[0];
+  assert.equal(card.attributes.role, 'link');
+  assert.equal(card.tabIndex, 0);
+  assert.match(card.attributes['aria-label'], /検査項目詳細へ移動/);
+  card.listeners.click[0]();
+  assert.equal(created.find(element => element.id === 'v8-item-blur').scrolled, true);
+  assert.equal(sandbox.enhancedReport, report);
+});
+
+test('score report GUI preserves N/A instead of rendering missing values as zero', () => {
+  const report = makeReport({
+    summary: {
+      overallScore: null, applicableCategories: 0, totalCategories: 6,
+      applicableItems: 0, totalItems: 19, frameCoverage: null, temporalExtensionApplied: false
+    },
+    categories: [
+      { key: 'spatial', label: '空間画質', score: null, weight: 0.28, applicableGroups: 0 }
+    ],
+    items: [
+      { key: 'blur', n: 2, cat: 'spatial', label: 'ぼけ', score: null, detail: '信号不足', status: '対象外' }
+    ]
+  });
+  const { roots } = loadScoreReportRenderer(report);
+  assert.equal(roots.v8OverallScore.textContent, 'N/A');
+  assert.equal(roots.v8SummaryCoverage.textContent, 'N/A');
+  assert.match(roots.v8CategoryCards.children[0].innerHTML, /未測定|N\/A/);
+  assert.equal(roots.v8ItemBody.children[0].children[3].textContent, 'N/A');
+});
+
+test('six-category radar overlays exact-condition comparison rows and labels the series', () => {
+  const radarSource = sliceBetween('function v8RenderRadar(report){', 'function v8RenderDegradation(report){');
+  const strokes = [];
+  const ctx = {
+    clearRect(){}, fillRect(){}, beginPath(){}, moveTo(){}, lineTo(){}, closePath(){}, fill(){},
+    stroke(){ strokes.push(this.strokeStyle); }, fillText(){}, arc(){}
+  };
+  const legend = {
+    children: [],
+    set textContent(value) { this._textContent = String(value); if (value === '') this.children = []; },
+    get textContent() { return this._textContent || ''; },
+    appendChild(child) { this.children.push(child); }
+  };
+  const canvas = { width: 760, height: 520, getContext: () => ctx };
+  const record = {
+    software: 'Same-condition Editor', overallScore: 99,
+    categories: [
+      { key: 'spatial', score: 99 }, { key: 'temporal', score: 98 },
+      { key: 'color', score: 97 }, { key: 'geometry', score: 96 },
+      { key: 'rendering', score: 95 }, { key: 'stream', score: 94 }
+    ]
+  };
+  const sandbox = {
+    $: id => id === 'v8RadarCanvas' ? canvas : id === 'v8RadarLegend' ? legend : null,
+    document: {
+      body: { classList: { contains: () => false } },
+      createElement: () => ({ children: [], style: {}, append(...items) { this.children.push(...items); } })
+    },
+    v8RelativeBenchmarkRecords: () => [record]
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(radarSource, sandbox, { filename: 'index.html#radar-renderer' });
+  sandbox.v8RenderRadar({
+    summary: { overallScore: 98 },
+    categories: [
+      { key: 'spatial', label: '空間画質', score: 98, weight: 0.28 },
+      { key: 'temporal', label: '時間方向', score: 98, weight: 0.22 },
+      { key: 'color', label: '色・階調', score: 98, weight: 0.20 },
+      { key: 'geometry', label: '幾何', score: 98, weight: 0.10 },
+      { key: 'rendering', label: '信号忠実度', score: 98, weight: 0.10 },
+      { key: 'stream', label: 'ストリーム', score: 98, weight: 0.10 }
+    ]
+  });
+  const legendText = legend.children.map(row => row.children.map(child => child.textContent || '').join('')).join(' ');
+  assert.ok(legendText.includes('今回の結果'));
+  assert.ok(legendText.includes('Same-condition Editor'));
+  assert.ok(strokes.includes('#e2a34a'));
+});
