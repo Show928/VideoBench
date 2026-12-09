@@ -859,3 +859,91 @@ test('six-category radar overlays exact-condition comparison rows and labels the
   assert.ok(legendText.includes('Same-condition Editor'));
   assert.ok(strokes.includes('#e2a34a'));
 });
+
+
+test('degradation cards connect V7 measurements to scenes, regions and exact frame timestamps', () => {
+  const helper = sliceBetween('function v8CollectItemEvidence(item){', 'function v8BuildBenchmarkConditions(runReport){');
+  const render = sliceBetween('function v8RenderDegradation(report){', 'function v8BuildBenchmarkConditions(runReport){');
+  const created = [];
+  const element = () => ({
+    children: [], className: '', textContent: '',
+    append(...items) { this.children.push(...items); },
+    appendChild(item) { this.children.push(item); },
+    set textContent(value) { this._text = String(value); if (this._text === '') this.children = []; },
+    get textContent() { return [this._text || '', ...this.children.map(x => x.textContent || '')].join(' '); }
+  });
+  const root = element();
+  const sandbox = {
+    $: id => id === 'v8DegradationCards' ? root : null,
+    document: { createElement: () => { const node = element(); created.push(node); return node; } },
+    v7State: {
+      lastReport: {
+        scenes: [{ name: 'Scene 4', frames: 25, metrics: { blur: { score: 91.2, severity: 0.12 } } }],
+        regions: [{ detector: 'ぼけ・細部損失', sceneName: 'Scene 4', region: '2列-3行', coords: 'x:480–960, y:540–810', severity: 0.13, score: 90.8, samples: 12000 }],
+        frames: [{ frame: 11, pts: 2.125, sceneName: 'Scene 4', metrics: { blur: { score: 89.5, severity: 0.15 } } }]
+      }
+    },
+    v9State: { lastReport: null },
+    V7_DETECTORS: [{ key: 'blur', label: 'ぼけ・細部損失' }],
+    V8_DEGRADATION_GUIDANCE: { blur: { effect: '細部が弱くなる可能性', meaning: '輝度エッジの損失' } },
+    v8ScoreBand: () => ({ tier: 'medium', label: '要確認' })
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(helper + render, sandbox, { filename: 'index.html#degradation-evidence' });
+  sandbox.v8RenderDegradation({ items: [{ key: 'blur', label: 'ぼけ', score: 91.2, detail: 'severity=0.12', status: '測定済み' }] });
+  assert.match(root.textContent, /Scene 4/);
+  assert.match(root.textContent, /2列-3行/);
+  assert.match(root.textContent, /Frame 12/);
+  assert.match(root.textContent, /PTS 2\.125s/);
+});
+
+test('algorithm candidate cards show measured counter-indicators and missing metadata', () => {
+  const helper = sliceBetween('function v8CollectItemEvidence(item){', 'function v8RenderDegradation(report){');
+  const render = sliceBetween('function v8RenderAlgorithmInference(report){', 'const V8_SUPPORTED_REPORT_SCHEMAS');
+  const roots = {
+    v8AlgorithmCandidates: { children: [], textContent: '', appendChild(item) { this.children.push(item); } },
+    v8ToolFingerprintMatches: { children: [], textContent: '', appendChild(item) { this.children.push(item); } }
+  };
+  const makeElement = () => ({
+    children: [], textContent: '', className: '',
+    append(...items) { this.children.push(...items); },
+    appendChild(item) { this.children.push(item); },
+    set textContent(value) { this._text = String(value); if (this._text === '') this.children = []; },
+    get textContent() { return [this._text || '', ...this.children.map(x => x.textContent || '')].join(' '); }
+  });
+  const sandbox = {
+    $: id => roots[id] || null,
+    document: { createElement: makeElement },
+    v7State: { lastReport: { scenes: [], regions: [], frames: [] } },
+    v9State: { lastReport: null },
+    v8FindToolFingerprintMatches: () => [],
+    V7_DETECTORS: [],
+    v8State: { benchmarks: [] }
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(helper + render, sandbox, { filename: 'index.html#algorithm-review' });
+  sandbox.v8RenderAlgorithmInference({
+    software: 'Test Editor',
+    profile: 'Test profile',
+    comparisonContext: { streams: { reference: { pixelFormat: 'yuv420p' }, output: { pixelFormat: 'yuv420p' } } },
+    items: [
+      { key: 'pixelFidelity', score: 99.9 },
+      { key: 'ringing', score: 100 },
+      { key: 'blur', score: 92 },
+      { key: 'texture', score: 93 }
+    ],
+    algorithmInference: {
+      candidates: [{
+        id: 'spatial-smoothing', label: '空間平滑化', description: 'エッジ・高周波成分が弱い',
+        evidence: [{ key: 'blur', label: 'ぼけ', score: 92 }, { key: 'texture', label: 'テクスチャ', score: 93 }],
+        confidence: '中'
+      }]
+    }
+  });
+  const text = roots.v8AlgorithmCandidates.children.map(x => x.textContent).join(' ');
+  assert.match(text, /反証・慎重な材料/);
+  assert.match(text, /全体の信号忠実度は高く/);
+  assert.match(text, /追加確認・不足情報/);
+  assert.match(text, /出力codec未取得/);
+  assert.match(text, /出力bitrate未取得/);
+});

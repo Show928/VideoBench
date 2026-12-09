@@ -786,6 +786,9 @@ body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-chart-axis-ca
 .v8-radar-series-mark{display:inline-block;width:16px;height:3px;border-radius:3px;flex:0 0 auto;vertical-align:middle}
 .v8-radar-series-key{gap:8px}
 .v8-radar-compare-note{grid-column:1/-1;margin:2px 0 0}
+
+.v8-evidence-summary{line-height:1.65;overflow-wrap:anywhere}
+.v8-algorithm-review{line-height:1.6;white-space:normal;overflow-wrap:anywhere}
 </style>
 <style id="vebl-easy-theme-alignment">
 body.vebl-two-screen #veblQuickResult .v8-relative-benchmark{border-color:var(--line)!important;background:var(--panel2)!important;color:var(--text)!important}
@@ -6393,6 +6396,90 @@ function v8RenderRadar(report){
   }
  }
 }
+function v8CollectItemEvidence(item){
+ const key=String(item?.key||''),result={scenes:[],regions:[],frames:[],segments:[]};
+ const v7=typeof v7State!=='undefined'?v7State?.lastReport:null;
+ const v9=typeof v9State!=='undefined'?v9State?.lastReport:null;
+ const detector=typeof V7_DETECTORS!=='undefined'?V7_DETECTORS.find(x=>x.key===key):null;
+ const useV9=!!(v9&&['flicker','duplicate','pumping','ghosting','floating','mosquito'].includes(key));
+ if(v7&&detector&&!useV9){
+  result.scenes=(Array.isArray(v7.scenes)?v7.scenes:[])
+   .map(scene=>{const metric=scene.metrics?.[key];return metric&&Number.isFinite(metric.score)&&metric.score<99.5?{name:String(scene.name||'シーン名未記録'),score:metric.score,severity:Number.isFinite(metric.severity)?metric.severity:null,frames:scene.frames}:null;})
+   .filter(Boolean).sort((a,b)=>(b.severity??(100-b.score))-(a.severity??(100-a.score))).slice(0,3);
+  result.regions=(Array.isArray(v7.regions)?v7.regions:[])
+   .filter(region=>region.detector===detector.label&&Number.isFinite(region.severity))
+   .sort((a,b)=>b.severity-a.severity).slice(0,3);
+  result.frames=(Array.isArray(v7.frames)?v7.frames:[])
+   .map(frame=>{const metric=frame.metrics?.[key];return metric&&Number.isFinite(metric.score)&&metric.score<99.5?{source:'V7',frame:frame.frame,pts:frame.pts,sceneName:frame.sceneName,score:metric.score,severity:Number.isFinite(metric.severity)?metric.severity:null}:null;})
+   .filter(Boolean).sort((a,b)=>(b.severity??(100-b.score))-(a.severity??(100-a.score))).slice(0,3);
+ }
+ if(useV9){
+  const frameField={flicker:'flickerSeverity',duplicate:'duplicate',ghosting:'ghostSeverity',floating:'flowSeverity',mosquito:'mosquitoSeverity'}[key];
+  if(frameField){
+   result.frames=(Array.isArray(v9.frames)?v9.frames:[])
+    .filter(frame=>frameField==='duplicate'?frame.duplicate===true:Number.isFinite(frame[frameField])&&frame[frameField]>0)
+    .map(frame=>({source:'V9',frame:frame.frame,pts:frame.pts,flags:Array.isArray(frame.flags)?frame.flags:[],severity:frameField==='duplicate'?null:frame[frameField],duplicate:frame.duplicate===true}))
+    .sort((a,b)=>(b.severity??(b.duplicate?1:0))-(a.severity??(a.duplicate?1:0))).slice(0,3);
+  }
+  const segmentField={flicker:'flickerSeverity',mosquito:'mosquitoSeverity',ghosting:'ghostSeverity',floating:'floatingSeverity',pumping:'pumpingSeverity'}[key];
+  if(segmentField){
+   result.segments=(Array.isArray(v9.segments)?v9.segments:[])
+    .filter(segment=>Number.isFinite(segment[segmentField])&&segment[segmentField]>0)
+    .map(segment=>({start:segment.start,end:segment.end,severity:segment[segmentField],frames:segment.frames,pairs:segment.pairs}))
+    .sort((a,b)=>b.severity-a.severity).slice(0,3);
+  }
+ }
+ return result;
+}
+function v8BuildAlgorithmCandidateReview(candidate,report){
+ const score=key=>{const item=(report?.items||[]).find(x=>x.key===key);return Number.isFinite(item?.score)?item.score:null;};
+ const ref=report?.comparisonContext?.streams?.reference||{},out=report?.comparisonContext?.streams?.output||{};
+ const counterEvidence=[],missingInfo=[];
+ const high=(key,threshold=99.5)=>Number.isFinite(score(key))&&score(key)>=threshold;
+ const low=(key,threshold=97)=>Number.isFinite(score(key))&&score(key)<threshold;
+ const addCounter=(message)=>counterEvidence.push(message);
+ switch(candidate?.id){
+  case 'spatial-smoothing':
+   if(high('pixelFidelity'))addCounter('全体の信号忠実度は高く、広範囲の画素変化は小さい結果です。局所的な細部損失は残るため、平滑化を否定するものではありません。');
+   if(high('ringing'))addCounter('リンギング指標は高得点で、輪郭オーバーシュートを示す根拠は弱い結果です。');
+   break;
+  case 'edge-enhancement':
+   if(low('blur')||low('texture'))addCounter('ぼけ／テクスチャ損失も検出されています。輪郭強調だけでは観測された細部損失全体を説明できません。');
+   break;
+  case 'transform-quantization':
+   if(high('banding'))addCounter('バンディング指標では明確な階調ステップ損失が確認されていません。');
+   if(high('sampleIntegrity'))addCounter('RAWサンプル整合性は良好で、範囲外コード値は主因として確認されていません。');
+   break;
+  case 'chroma-resampling':
+   if(ref.pixelFormat&&out.pixelFormat&&String(ref.pixelFormat).toLowerCase()===String(out.pixelFormat).toLowerCase()){
+    addCounter('基準と出力のpixel formatは同一です。pixel formatの切替は確認できませんが、同じ形式内の色差劣化は否定できません。');
+   }
+   break;
+  case 'quantization-dither':
+   if(high('sampleIntegrity'))addCounter('RAWコード値の範囲外サンプルは検出されていません。これは階調量子化そのものを否定する結果ではありません。');
+   break;
+  case 'cadence-conversion':
+  case 'temporal-motion-processing':
+   if(high('frameContinuity')&&high('frameRate'))addCounter('PTSフレーム整合とフレームレート一致は良好です。大きなケイデンス変換は確認されていませんが、同一fps内の時間処理は否定できません。');
+   break;
+  case 'color-transform':
+   if(high('colorMetadata'))addCounter('色メタデータは一致しています。タグ差による色変換の説明は弱く、クリッピング等の別要因を確認する必要があります。');
+   break;
+ }
+ if(!String(report?.software||'').trim()||report.software==='未指定')missingInfo.push('書き出しソフト名が未記録');
+ if(!String(report?.profile||'').trim()||report.profile==='未指定')missingInfo.push('書き出しプロファイルが未記録');
+ const requiredOutput=[['codec','出力codec'],['codecProfile','出力codec profile'],['pixelFormat','出力pixel format'],['fps','出力fps'],['bitrate','出力bitrate']];
+ requiredOutput.forEach(([key,label])=>{const value=out[key];if((typeof value==='string'&&!value.trim())||value==null||value==='')missingInfo.push(label+'未取得');});
+ if(candidate?.id==='chroma-resampling'&&(!ref.pixelFormat||!out.pixelFormat))missingInfo.push('基準・出力双方のpixel formatが揃わず、色差形式の変化を照合できません');
+ if(['cadence-conversion','temporal-motion-processing'].includes(candidate?.id)&&!(typeof v9State!=='undefined'&&v9State?.lastReport))missingInfo.push('V9時間方向分析が未実行のため、連続フレーム対の根拠が不足しています');
+ const itemKeys=(candidate?.evidence||[]).map(x=>x.key);
+ const hasSceneEvidence=itemKeys.some(key=>v8CollectItemEvidence({key}).scenes.length||v8CollectItemEvidence({key}).regions.length||v8CollectItemEvidence({key}).frames.length||v8CollectItemEvidence({key}).segments.length);
+ if(!hasSceneEvidence)missingInfo.push('候補の根拠指標に対応するシーン・領域・フレーム別記録がありません');
+ if((candidate?.evidence||[]).length<2)missingInfo.push('根拠指標が1種類のみのため、候補の識別力は限定的です');
+ if(!counterEvidence.length)counterEvidence.push('今回の候補ルールに対応する直接的な反証指標は確認できていません。候補は処理の確定診断ではありません。');
+ if(!missingInfo.length)missingInfo.push('主要な出力メタデータは取得できています。ただし、候補の確定には既知設定の対照出力が必要です');
+ return{counterEvidence,missingInfo};
+}
 function v8RenderDegradation(report){
  const root=$('v8DegradationCards');if(!root)return;root.textContent='';
  const items=(report.items||[]).filter(x=>Number.isFinite(x.score)&&x.score<99.5).sort((a,b)=>a.score-b.score).slice(0,8);
@@ -6405,7 +6492,14 @@ function v8RenderDegradation(report){
   const effect=document.createElement('p');effect.textContent='見え方の可能性：'+guide.effect;
   const meaning=document.createElement('p');meaning.textContent='検出内容：'+guide.meaning;
   const meta=document.createElement('div');meta.className='v8-card-meta';meta.textContent=item.detail||item.status||'';
-  card.append(title,score,effect,meaning,meta);root.appendChild(card);
+  const evidence=v8CollectItemEvidence(item),evidenceText=[];
+  if(evidence.scenes.length)evidenceText.push('シーン別：'+evidence.scenes.map(x=>x.name+' '+x.score.toFixed(2)+'点（severity '+(x.severity==null?'—':x.severity.toExponential(3))+'）').join(' / '));
+  if(evidence.regions.length)evidenceText.push('領域別：'+evidence.regions.map(x=>x.sceneName+' · '+x.region+' · '+x.coords+' · severity '+x.severity.toExponential(3)+' · '+x.samples+' samples').join(' / '));
+  if(evidence.frames.length)evidenceText.push('代表フレーム：'+evidence.frames.map(x=>'Frame '+(Number.isInteger(x.frame)?x.frame+1:'—')+(Number.isFinite(x.pts)?' · PTS '+x.pts.toFixed(3)+'s':'')+(x.sceneName?' · '+x.sceneName:'')+(Number.isFinite(x.score)?' · '+x.score.toFixed(2)+'点':'')+(Number.isFinite(x.severity)?' · severity '+x.severity.toExponential(3):'')+(x.duplicate?' · 重複候補':'')).join(' / '));
+  if(evidence.segments.length)evidenceText.push('時間区間：'+evidence.segments.map(x=>x.start.toFixed(2)+'–'+x.end.toFixed(2)+'s · severity '+x.severity.toExponential(3)+' · '+x.frames+' frames').join(' / '));
+  if(!evidenceText.length)evidenceText.push('この項目のシーン・領域・フレーム別記録はありません。上の測定値・測定状態を確認してください。');
+  const evidenceNode=document.createElement('div');evidenceNode.className='v8-card-meta v8-evidence-summary';evidenceNode.textContent=evidenceText.join('　');
+  card.append(title,score,effect,meaning,meta,evidenceNode);root.appendChild(card);
  });
 }
 function v8BuildBenchmarkConditions(runReport){
@@ -6526,7 +6620,10 @@ function v8RenderAlgorithmInference(report){
   const title=document.createElement('h4');title.textContent=candidate.label;
   const desc=document.createElement('p');desc.textContent=candidate.description;
   const evidence=document.createElement('div');evidence.className='v8-card-meta';evidence.textContent='根拠：'+candidate.evidence.map(x=>x.label+' '+x.score.toFixed(2)).join(' / ');
-  card.append(badge,title,desc,evidence);root.appendChild(card);
+  const review=v8BuildAlgorithmCandidateReview(candidate,report);
+  const counter=document.createElement('div');counter.className='v8-card-meta v8-algorithm-review';counter.textContent='反証・慎重な材料：'+review.counterEvidence.join(' / ');
+  const missing=document.createElement('div');missing.className='v8-card-meta v8-algorithm-review';missing.textContent='追加確認・不足情報：'+review.missingInfo.join(' / ');
+  card.append(badge,title,desc,evidence,counter,missing);root.appendChild(card);
  });
  const matchesRoot=$('v8ToolFingerprintMatches');if(matchesRoot){
   matchesRoot.textContent='';
