@@ -33,7 +33,7 @@
 ### 未完了・未確認
 
 - [ ] 分析結果GUI全体のデザイン・情報設計の受入完了。
-- [x] GitHub Pagesビルド・デプロイ成功（2026-12-09、run 48232806832）。実画面・実機での操作受入は未完了。
+- [x] GitHub Pagesビルド・デプロイ成功（2026-12-09、最新run 48233007701）。実画面・実機での操作受入は未完了。
 - [ ] PC、iPad/iOS Safari、Android等での実機確認。
 - [ ] GUI表示値とダウンロードJSON/CSVの数値・測定状態の照合。
 - [x] V2新形式・旧V8/V9形式・比較コレクションの再読込を対象とするNode.js回帰テストを追加。
@@ -324,7 +324,7 @@ GUIはこの統合レポートオブジェクトを表示し、JSON出力も同�
 - レポート画面とCSVに、レポート形式バージョン・採点モデルID・変換元schemaを別項目で表示・記録。
 - JSON出力名：VEBL_Analysis_Report_v2.json。CSV出力名：VEBL_Analysis_Report_v2.csv。人工校正データは別JSONとして維持。
 - 回帰テスト：tests/analysis-report-v2.test.cjs。Node.js 22の標準test runnerで実行する。自動実行workflow：.github/workflows/analysis-report-regression.yml。
-- Workflowはactiveを確認したが、GitHub Actionsの実行結果は取得できていないため、CI合格とは記録しない。
+- GitHub Actions回帰テスト：40/40 PASS（2026-12-09、run 48232807711）。
 - ソースレベル確認：89本のインラインJavaScript構文検査PASS。比較・取込の独立検査9項目、除外理由の独立検査5項目を実行してPASS（状態テストの一部は重複）。
 - GitHub Pages配信版・実機表示・JSONとの値照合は未確認のため、分析GUI全体は未完了。
 
