@@ -793,7 +793,11 @@ test('score report GUI preserves N/A instead of rendering missing values as zero
     ],
     items: [
       { key: 'blur', n: 2, cat: 'spatial', label: 'ぼけ', score: null, detail: '信号不足', status: '対象外' }
-    ]
+    ],
+    comparisonContext: {
+      ...makeReport().comparisonContext,
+      streams: { output: {} }
+    }
   });
   const { roots } = loadScoreReportRenderer(report);
   assert.equal(roots.v8OverallScore.textContent, 'N/A');
