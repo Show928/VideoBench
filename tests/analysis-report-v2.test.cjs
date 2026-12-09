@@ -728,7 +728,7 @@ function loadScoreReportRenderer(report) {
       geometry: '幾何', rendering: '信号忠実度', stream: 'ストリーム'
     },
     enhancedReport: null,
-    v8RenderEnhancedReport(value) { this.enhancedReport = value; }
+    v8RenderEnhancedReport(value) { sandbox.enhancedReport = value; }
   };
   vm.createContext(sandbox);
   vm.runInContext(sliceBetween('function v8RenderScoreReport(r){', 'function v8CalibrationFrame('),

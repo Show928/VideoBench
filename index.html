@@ -6359,7 +6359,9 @@ function v8RenderRadar(report){
  const vals=categories.map(x=>Number.isFinite(x.score)?x.score:null);
  if(vals.every(Number.isFinite)){
   ctx.beginPath();vals.forEach((v,i)=>{const p=pointAt(i,v);if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});ctx.closePath();ctx.fillStyle=palette.fill;ctx.fill();ctx.strokeStyle=palette.line;ctx.lineWidth=3;ctx.stroke();
- }else drawSeries(vals,palette.line,3,5,palette.point);
+ }else{
+  for(let i=0;i<n;i++){const next=(i+1)%n;if(vals[i]==null||vals[next]==null)continue;const a=pointAt(i,vals[i]),b=pointAt(next,vals[next]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle=palette.line;ctx.lineWidth=3;ctx.stroke();}
+ }
  vals.forEach((v,i)=>{if(v==null)return;const p=pointAt(i,v);ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fillStyle=palette.point;ctx.fill();ctx.strokeStyle=palette.pointBorder;ctx.lineWidth=2;ctx.stroke();});
  const comparisonColors=['#e2a34a','#9b83cf','#4f9bb2'];
  const radarRows=(typeof v8RelativeBenchmarkRecords==='function'?v8RelativeBenchmarkRecords(report):[])
