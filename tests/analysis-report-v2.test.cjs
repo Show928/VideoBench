@@ -765,6 +765,12 @@ test('score report GUI renders report values and category cards navigate to item
   assert.equal(roots.v8SummaryCoverage.textContent, '99.5%');
   assert.equal(roots.v8SummaryTemporal.textContent, '適用');
   assert.match(roots.v8OverallMeta.textContent, /VEBL-Analysis-Report-2.0/);
+  assert.ok(roots.v8ReportOutput.textContent.includes('h264'));
+  assert.ok(roots.v8ReportOutput.textContent.includes('High'));
+  assert.ok(roots.v8ReportOutput.textContent.includes('yuv420p'));
+  assert.ok(roots.v8ReportOutput.textContent.includes('1920×1080'));
+  assert.ok(roots.v8ReportOutput.textContent.includes('30 fps'));
+  assert.ok(roots.v8ReportOutput.textContent.includes('20.00 Mbps'));
   assert.equal(roots.v8ItemBody.children[0].id, 'v8-item-blur');
   assert.equal(roots.v8ItemBody.children[0].children[3].textContent, '96.8');
   const card = roots.v8CategoryCards.children[0];
@@ -792,6 +798,11 @@ test('score report GUI preserves N/A instead of rendering missing values as zero
   const { roots } = loadScoreReportRenderer(report);
   assert.equal(roots.v8OverallScore.textContent, 'N/A');
   assert.equal(roots.v8SummaryCoverage.textContent, 'N/A');
+  assert.ok(roots.v8ReportOutput.textContent.includes('codec未取得'));
+  assert.ok(roots.v8ReportOutput.textContent.includes('codec profile未取得'));
+  assert.ok(roots.v8ReportOutput.textContent.includes('pixel format未取得'));
+  assert.ok(roots.v8ReportOutput.textContent.includes('fps未取得'));
+  assert.ok(roots.v8ReportOutput.textContent.includes('bitrate未取得'));
   assert.match(roots.v8CategoryCards.children[0].innerHTML, /未測定|N\/A/);
   assert.equal(roots.v8ItemBody.children[0].children[3].textContent, 'N/A');
 });
