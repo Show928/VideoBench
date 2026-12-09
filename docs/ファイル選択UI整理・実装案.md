@@ -56,6 +56,8 @@
 
 `#veblSelectUniversalMaster` は通常のボタン、`#veblMasterFileInput` は `hidden` 属性付きの入力である。ボタンのクリックイベントから `showPicker()`、フォールバックとして `fileInput.click()` を実行し、`change` で `selectMasterFile(file)` を呼び出す。
 
+補足：初期HTMLの `#sourceFile`（[index.html L903](../index.html#L903)）は、内蔵基準動画の内部互換用として置かれた `disabled` の入力であり、ユーザーが手動選択に使うコントロールではない。今回共通化する対象は、手動フォールバックの `#veblMasterFileInput` と、書き出し動画の `#exportFile` の2つとする。`#sourceFile` の内部参照・互換性は別途確認なしに変更しない。
+
 つまり、二つの選択UIは次のように不統一である。
 
 | 項目 | 書き出し動画 | 基準動画の手動選択 |
