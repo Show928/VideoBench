@@ -1,0 +1,293 @@
+# ファイル選択UIの構造整理・実装案
+
+- 作成日: 2026-12-09
+- 対象: `Show928/VideoBench`
+- 対象画面: 最初のファイル読み込み画面（基準動画・書き出し動画）
+- 状態: **設計案。コード変更・見た目変更は未実施**
+- 開発反映方針: `docs/開発運用方針.md` に従い、実装時は `main` へ直接反映する。作業ブランチ・PRは作らない。
+
+## 1. 目的
+
+現在のボタンの色・形・大きさ・配置・カードの余白を変えず、ファイル選択処理のDOMとCSSを単純化する。
+
+目標は次のとおり。
+
+1. 画面に見える選択コントロールを通常のHTMLフローに置く。
+2. 透明なファイル入力を大きなボタンと同じ座標へ重ねる方式を廃止する。
+3. 基準動画と書き出し動画で、共通のHTML/CSSパターンを使う。
+4. ファイル選択後の既存読み込みAPI・進捗表示・診断ログ・iOS向け動画読み込み補助は維持する。
+5. キーボード、スクリーンリーダー、タッチ操作に対応する。
+
+この作業では、動画デコード・分析エンジン・採点計算・比較条件・JSON/CSV出力は変更しない。
+
+## 2. 現状のコード構造
+
+### 2.1 書き出し動画
+
+現行HTMLは `#veblSelectExportVideo` が表示ボタン、`#exportFile` が実際のファイル入力で、両者を `.vebl-export-picker-anchor` が囲んでいる。
+
+- HTML: [index.html L901-L905](../index.html#L901-L905)
+- 初期CSS: [index.html L177-L224](../index.html#L177-L224)
+- 二画面レイアウト向けCSS: [index.html L2927-L2945](../index.html#L2927-L2945)
+
+初期CSSでは、ラッパーを `position:relative` にし、ファイル入力を `position:absolute; inset:0` でボタンと同じ幅・高さへ配置している。入力は `opacity:0`、`pointer-events:none`、高い `z-index` に設定されている。
+
+したがって、透明な入力が画面全体に固定されているわけではない。一方で、**表示ボタンと同じ矩形に透明なファイル入力レイヤーを別途作る構成**であり、通常のフォーム部品の流れからは外れている。
+
+さらに、二画面UI用のCSSにも同様の絶対配置ルールが重複している。これは後述するDOM移動後も入力レイヤーの位置を維持するための上書きである。
+
+### 2.2 ファイル選択を開くJavaScript
+
+書き出し動画側では、[index.html L14816-L14854](../index.html#L14816-L14854) で表示ボタンの `onclick` を直接設定し、クリック時に次の順でファイル選択を起動している。
+
+1. `input.value` を空にする。
+2. ボタンと透明入力の画面座標・寸法を取得し、重なり具合を診断ログへ記録する。
+3. `input.showPicker()` が使えれば呼び出す。
+4. 失敗・非対応時は `input.click()` を呼び出す。
+
+この処理はユーザー操作の同期イベント内で起動する必要があるため、非同期処理を挟まないようにしている。選択後は `#exportFile` の `change` でファイル種別を確認し、`api.inputs.loadExport(file)` へ渡す。選択後に `input.value='' ` とする処理もあり、同じファイルを再選択できるようにしている。
+
+### 2.3 基準動画の手動選択
+
+基準動画の手動選択は別方式になっている。
+
+- HTML: [index.html L10954-L10963](../index.html#L10954-L10963)
+- 起動処理: [index.html L11440-L11447](../index.html#L11440-L11447)
+
+`#veblSelectUniversalMaster` は通常のボタン、`#veblMasterFileInput` は `hidden` 属性付きの入力である。ボタンのクリックイベントから `showPicker()`、フォールバックとして `fileInput.click()` を実行し、`change` で `selectMasterFile(file)` を呼び出す。
+
+つまり、二つの選択UIは次のように不統一である。
+
+| 項目 | 書き出し動画 | 基準動画の手動選択 |
+|---|---|---|
+| 表示要素 | button | button |
+| 実入力 | 同じ領域に重ねた透明input | `hidden` input |
+| 起動方法 | `showPicker()` → `click()` | `showPicker()` → `click()` |
+| 入力の配置 | 全面サイズのabsolute | 非表示 |
+| 選択後 | `change` → `loadExport` | `change` → `selectMasterFile` |
+
+### 2.4 DOMの移動
+
+[ index.html L14561-L14580 ](../index.html#L14561-L14580) の `makeInputPane()` は、初期HTMLの `#tab-compare > .grid2` を新しく作った `#veblVideoInputPane` へ移し、元の `#tab-compare` を非表示にする。
+
+そのため、初期HTMLの親を前提にした `#tab-compare ...` のCSSだけでは、最終画面の配置を説明できない。現行CSSには、移動後の `#veblVideoInputPane` を対象にする追加ルールも存在する。
+
+なお、iOS/WebKit向けの動画プレビュー内にある「タップして動画の読み込みを開始」は、選択済み動画のデコード・読み込みを始めるための別操作である。[index.html L4890-L4935](../index.html#L4890-L4935)。ファイル選択ボタンとは役割が異なるため、今回の整理では維持する。
+
+## 3. 推奨する構造
+
+### 3.1 共通HTMLパターン
+
+透明な入力をボタン全面へ重ねず、**ファイル入力と、それに関連付けたlabelを並べる**。
+
+書き出し動画の例:
+
+```html
+<div class="vebl-file-picker vebl-file-picker--export">
+  <input
+    class="vebl-file-picker__input"
+    id="exportFile"
+    type="file"
+    accept="video/*,.mp4,.mov,.m4v,.webm,.mkv,.mts,.m2ts"
+    aria-describedby="veblExportLoadStatus"
+  >
+  <label
+    class="vebl-file-picker__trigger"
+    id="veblSelectExportVideo"
+    for="exportFile"
+  >比較動画を読み込む</label>
+</div>
+```
+
+基準動画の手動選択も同じ構造にする。
+
+```html
+<div class="vebl-file-picker vebl-file-picker--master">
+  <input
+    class="vebl-file-picker__input"
+    id="veblMasterFileInput"
+    type="file"
+    accept="video/mp4,.mp4"
+    aria-describedby="veblSourceLoadBadge"
+  >
+  <label
+    class="vebl-file-picker__trigger"
+    id="veblSelectUniversalMaster"
+    for="veblMasterFileInput"
+  >基準動画を読み込む</label>
+</div>
+```
+
+既存のIDは維持する。既存の読み込み処理・状態更新・診断処理から参照されるIDを変えないことで、変更範囲を抑える。
+
+### 3.2 共通CSSの考え方
+
+- `.vebl-file-picker` と `.vebl-file-picker__trigger` を通常のHTMLフローに置く。
+- `label` を現在のボタンと同じ幅・高さ・角丸・色・文字ウェイトで描画する。
+- `input` はアクセシビリティを保つためフォーカス可能なまま視覚的に隠す。画面上のボタンと同じ大きさにはしない。
+- 入力は1px程度にクリップし、透明な全面レイヤーとして使わない。
+- 入力にフォーカスが当たったときは、隣接するlabelへフォーカスリングを表示する。
+- 入力が `disabled` のときは、隣接labelも無効状態に見せる。
+
+CSSの概念例:
+
+```css
+.vebl-file-picker {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+}
+
+.vebl-file-picker__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.vebl-file-picker__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 42px;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+.vebl-file-picker__input:focus-visible
+  + .vebl-file-picker__trigger {
+  outline: 3px solid rgba(15, 104, 104, .28);
+  outline-offset: 2px;
+}
+
+.vebl-file-picker__input:disabled
+  + .vebl-file-picker__trigger {
+  opacity: .48;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+```
+
+ここでの `position:absolute` は、1pxの入力を視覚的に隠すためだけに使う。**ボタンと同じ矩形の透明レイヤーを作ったり、ボタンの位置を入力側に合わせたりはしない。** 見えるlabelは通常フローに残る。
+
+マスターは現在のティール系、書き出し側は現在のアンバー系を維持する。具体的な色・高さ・余白は既存の実機スクリーンショットまたはcomputed styleを基準に調整し、CSSの後勝ちルールを減らす。
+
+## 4. JavaScriptの整理
+
+### 4.1 ファイル選択画面の起動
+
+labelの `for` とinputの `id` による標準動作に任せる。
+
+- `#veblSelectExportVideo.onclick` からの `showPicker()`／`input.click()` 呼び出しを削除する。
+- `#veblSelectUniversalMaster` のクリックから `showPicker()`／`fileInput.click()` を呼ぶ処理を削除する。
+- `change` イベントをファイル受け渡しの唯一の入口として維持する。
+- 診断ログは、実際のinputの `click`・`cancel`・`change` と選択ファイル情報から記録する。ボタンと入力の座標一致を前提にしたログは廃止する。
+
+ファイル選択ダイアログを開くためのJS起動処理をなくすことで、ユーザー操作の同期性を独自に管理する箇所を減らす。labelの標準アクティベーションが各対象ブラウザーで機能することは、実機試験で必ず確認する。
+
+### 4.2 選択後の処理は維持
+
+次の処理は変更対象にしない。
+
+- `#exportFile` の `change`、形式チェック、`api.inputs.loadExport(file)`。
+- `#veblMasterFileInput` の `change`、`selectMasterFile(file)`。
+- 選択後に `input.value=''` とする同一ファイル再選択対応。
+- 読み込み進捗、エラー表示、診断ログ。
+- 動画メタデータ受信と読み込み状態の更新。
+- iOS/WebKit向けプレビューと、ユーザー操作での動画デコード開始。
+
+### 4.3 ロック状態
+
+現行の `setControlsLocked()` は、ファイル入力と表示ボタンの両方を `disabled` にしている。label自体にはネイティブの `disabled` がないため、共通化後は実入力だけを無効化する。
+
+- `#exportFile` と `#veblMasterFileInput` をロック対象にする。
+- labelの見た目は `input:disabled + label` で連動させる。
+- ロック解除時は、変更前のinputのdisabled状態を正しく復元する。
+
+## 5. DOM移動・ステータス表示の扱い
+
+`makeInputPane()` による二画面UIの構成変更は、今回いきなり廃止しない。まずはファイル選択部品だけを共通化し、画面遷移への影響を限定する。
+
+ただし、動的要素の挿入先はボタン個体ではなく共通ラッパーに統一する。
+
+- `veblExportLoadBadge` は書き出し側の `.vebl-file-picker` の直後に置く。
+- `veblSourceLoadBadge` は基準側の `.vebl-file-picker` の直後に置く。
+- iOS/WebKit向けプレビューは、既存の読み込み状態表示の後ろに置く。
+- `insertAdjacentElement()` の対象をlabelへ直接依存させない。
+
+この整理により、ボタンの種類や内部inputの配置を変更しても、進捗・プレビューの挿入位置が崩れにくくなる。
+
+## 6. 段階的な実装順序
+
+1. **基準を記録する**：PC幅・スマートフォン幅で初期画面のスクリーンショット、ボタン寸法、色、カード間隔を保存する。
+2. **共通部品を追加する**：共通ラッパー、視覚的に隠すinput、labelトリガー、フォーカス・disabledスタイルを追加する。
+3. **書き出し動画を切り替える**：HTML、絶対配置CSS、ボタンの `onclick`、座標一致診断を整理する。change以降の読み込み処理は維持する。
+4. **基準動画の手動選択を切り替える**：hidden inputとボタン起動処理を共通label方式にする。内蔵マスターの自動取得・検証処理は変更しない。
+5. **動的DOMの参照先を変更する**：バッジ・プレビューの挿入先を共通ラッパーにする。二画面レイアウトのDOM移動は維持する。
+6. **重複CSSを削除する**：`#tab-compare` 用と `#veblVideoInputPane` 用に重複している全面absolute指定を削除し、共通部品のクラスへ集約する。
+7. **自動テスト・実機確認**：下記チェックを通過した後に受入とする。
+
+## 7. 回帰・受入テスト
+
+### 自動テスト
+
+- 2つのファイル入力それぞれに対応するlabelが1つだけ存在し、`for` と `id` が一致する。
+- ボタン全面を覆う `position:absolute; inset:0; width:100%; height:100%` の透明inputルールが残っていない。
+- ファイル選択起動用の `showPicker()`／`input.click()` が表示ボタンのclickハンドラーに残っていない。
+- export/masterそれぞれの `change` 処理が1回だけ登録される。
+- 選択後の値クリアにより、同じファイルを続けて再選択できる。
+- キャンセルでは既存ファイルや読み込み状態を誤って消さない。
+- 読み込み中のロック・解除がinputと見た目のlabelに同期する。
+- 二画面UIへのDOM移動後も、ラッパー・進捗・プレビューが正しい順序で表示される。
+- 読み込みAPI・診断イベント・形式チェックが従来どおり呼ばれる。
+
+### 実機マトリクス
+
+| 環境 | 必須確認 |
+|---|---|
+| Windows / Chrome | クリック、キーボード、再選択、キャンセル |
+| Windows / Firefox | label起動、形式チェック、進捗表示 |
+| macOS / Safari | native picker、フォーカスリング |
+| iPhone / iOS Safari | labelからpickerが開く、選択・キャンセル、同一ファイル再選択 |
+| iPad / iPadOS Safari | 横・縦向き、タッチ操作、DOM移動後のレイアウト |
+| Android / Chrome | picker起動、戻る・キャンセル、再選択 |
+
+特にiOS/iPadOSは、`label for` による標準起動が安定するかを実機で確認する。ここが不合格なら、旧式の全面透明inputへ戻すのではなく、再現条件を特定して最小限の互換対応を追加する。
+
+### 見た目の受入条件
+
+- 基準動画ボタンは現在のティール系デザインを維持。
+- 書き出し動画ボタンは現在のアンバー系デザインを維持。
+- ボタン幅・高さ・文字・角丸・カード内の位置を変更しない。
+- 進捗表示・エラー表示・プレビューの順番と余白を維持。
+- ライト／ダーク、デスクトップ／スマートフォンで表示崩れがない。
+
+## 8. 変更しない範囲
+
+- 内蔵基準動画の取得URL、SHA-256検証、内蔵マスターの検証・復元。
+- 動画読み込みAPI、デコード方式、シーク、フレーム取得、iOSの動画プレビュー補助。
+- 採点エンジン、採点式、サンプル計画、比較ロジック。
+- JSON 2.0、CSV、既存レポートの互換性。
+- 画面の配色・寸法・文言（現行UIを維持する）。
+
+## 9. 完了条件
+
+次をすべて満たした時点で、この改修を完了とする。
+
+- 共通label/input方式へ統一され、全面透明inputの重ね合わせがない。
+- picker起動用の独自 `showPicker()`／`click()` ハンドラーが不要になっている。
+- export/masterの既存読み込み処理・診断・状態更新が維持されている。
+- 自動回帰テストが成功している。
+- PC・iPhone・iPad・Androidで実際のファイル選択が成功している。
+- 変更前後のスクリーンショットで見た目が維持されている。
+- GitHub Pages配信版で再確認されている。
+
+**設計判断:** まずはファイル選択部品だけを共通化し、二画面UIそのものの再配置や動画読み込みエンジンには手を入れない。画面を見た目そのままに保ちながら、全面absoluteレイヤーと重複CSS・JS起動処理を段階的に削る。
