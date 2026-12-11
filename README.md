@@ -27,7 +27,7 @@ Phase 23ではV64連続時間解析をスタンドアロン測定ランナーへ
 
 ## 設計・保守資料
 
-- [ファイル選択UIの構造整理・実装案](./docs/ファイル選択UI整理・実装案.md): 共通label/input方式を実装反映済み。Node.js＋Chromium回帰テスト52/52 PASS（2026-12-11）。実機ブラウザー・GitHub Pages確認は未完了。
+- [ファイル選択UIの構造整理・実装案](./docs/ファイル選択UI整理・実装案.md): 共通label/input方式を実装反映済み。Node.js＋Chromium／Firefox／WebKit回帰テスト53/53 PASS（2026-12-11）。実機ブラウザー・GitHub Pages確認は未完了。
 - [開発運用方針](./docs/開発運用方針.md): main直接更新、テスト、受入管理のルール。
 
 ## リポジトリ構成
