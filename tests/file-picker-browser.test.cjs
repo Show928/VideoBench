@@ -197,13 +197,13 @@ test('Chromium picker UI matches the previous layout and opens native file choos
 
           const firstExportChooser = current.page.waitForEvent('filechooser');
           await current.page.locator('#veblSelectExportVideo').click();
-          (await firstExportChooser).setFiles(sample);
+          await (await firstExportChooser).setFiles(sample);
           await current.page.waitForFunction(() => window.__pickerChangeCounts.export === 1);
           assert.equal(await current.page.locator('#exportFile').inputValue(), '');
 
           const secondExportChooser = current.page.waitForEvent('filechooser');
           await current.page.locator('#veblSelectExportVideo').click();
-          (await secondExportChooser).setFiles(sample);
+          await (await secondExportChooser).setFiles(sample);
           await current.page.waitForFunction(() => window.__pickerChangeCounts.export === 2);
           assert.equal(await current.page.locator('#exportFile').inputValue(), '');
 
