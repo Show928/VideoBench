@@ -3,7 +3,7 @@
 - 作成日: 2026-12-09
 - 対象: `Show928/VideoBench`
 - 対象画面: 最初のファイル読み込み画面（基準動画・書き出し動画）
-- 状態: **共通ファイル選択UIをmainへ実装反映済み。自動回帰・Chromium外観比較合格。実機確認は未完了**
+- 状態: **共通ファイル選択UIをmainへ実装反映済み。Chromium／Firefox／WebKitの自動回帰合格。実機確認は未完了**
 - 開発反映方針: `docs/開発運用方針.md` に従い、実装時は `main` へ直接反映する。作業ブランチ・PRは作らない。
 
 ## 1. 目的
@@ -238,8 +238,9 @@ labelの `for` とinputの `id` による標準動作に任せる。
 5. [x] **動的DOMの参照先を変更する**：バッジ・プレビューの挿入先を共通ラッパーに変更。二画面レイアウトのDOM移動は維持。
 6. [x] **重複CSSを削除する**：全面absolute指定を削除し、共通部品のクラスへ集約。
 7. [x] **自動回帰テスト**：Node.js標準test runner・GitHub Actionsで51/51 PASS（2026-12-11）。
-8. [x] **Chromium外観・操作回帰**：旧版と現行版の寸法・主要computed styleを比較し、両labelからfile chooserが開くこと、exportで同一ファイルを再選択できることを確認（Run #43、52/52 PASS）。
-9. [ ] **実機受入確認**：Windows/macOSの各ブラウザー、iPhone/iPad Safari、Android Chromeでネイティブファイル選択・キャンセル・再選択・キーボード操作を確認する。
+8. [x] **Chromium外観・操作回帰**：旧版と現行版の寸法・主要computed styleを比較し、両labelからfile chooserが開くこと、exportで同一ファイルを再選択できることを確認（Run #43）。
+9. [x] **Firefox／WebKit操作回帰**：両エンジンで2つのlabelのfile chooser起動、exportの同一ファイル再選択を確認（Run #46）。総合53/53 PASS。
+10. [ ] **実機受入確認**：Windows/macOSの各ブラウザー、iPhone/iPad Safari、Android Chromeでネイティブファイル選択・キャンセル・再選択・キーボード操作を確認する。
 
 ## 7. 回帰・受入テスト
 
@@ -354,10 +355,13 @@ labelの `for` とinputの `id` による標準動作に任せる。
 **残作業：** Windows/macOSのブラウザー、iPhone/iPad Safari、Android Chromeの実機確認、ライト／ダークの実機表示、実ファイルの選択・キャンセル・再選択、GitHub Pages公開版の受入確認。
 
 
-## 13. Firefox／WebKitエンジン追加検証（2026-12-11・CI実行中）
+## 13. Firefox／WebKitエンジン追加検証（2026-12-11）
 
 - `tests/file-picker-browser.test.cjs` にFirefoxとWebKitの操作テストを追加した。
 - 両エンジンでイージー測定画面を開き、書き出し動画labelからfile chooserが開くこと、テスト用同一ファイルを2回選択できること、`change` が2回発生してinput値がクリアされることを確認する。
 - 基準動画labelからもfile chooserイベントが発生し、単一ファイル選択として扱われることを確認する。
-- GitHub Actions run #46 でPlaywrightのChromium・Firefox・WebKitをインストールし、追加検査を実行している。**結果は未確定のため、合否は次回更新で記録する。**
+- GitHub Actions run #46 でPlaywrightのChromium・Firefox・WebKitをインストールし、追加検査を実行した。**53/53 PASS、失敗0、キャンセル0、スキップ0**。
+- [Run #46](https://github.com/Show928/VideoBench/actions/runs/48790852303)
 - これはデスクトップOS上のブラウザーエンジンテストであり、iOS/iPadOS Safariの実機操作を代替するものではない。
+
+**判定：** CI上のChromium／Firefox／WebKitではfile chooser連携とexport再選択が通過。これはエンジン単位のブラウザー検査であり、Windows/macOSやiPhone/iPad/AndroidのOS固有ピッカー・タッチ動作の実機合格を意味しない。
