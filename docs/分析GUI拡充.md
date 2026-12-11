@@ -415,5 +415,5 @@ GUIはこの統合レポートオブジェクトを表示し、JSON出力も同�
 ## 関連する独立設計：最初のファイル選択UI
 
 - [ファイル選択UIの構造整理・実装案](./ファイル選択UI整理・実装案.md) に沿って、書き出し動画・基準動画の手動選択を共通label/input構造へ変更した（2026-12-11）。
-- これは分析結果表示計画とは独立したUI保守作業として管理する。コード変更はmainへ反映済み。GitHub Actions run #43でNode.js＋Chromium回帰テスト52/52 PASS。デスクトップ／スマートフォン幅の外観比較とfile chooser連携を確認済み。実機ブラウザー・GitHub Pagesの受入確認は未完了。
+- これは分析結果表示計画とは独立したUI保守作業として管理する。コード変更はmainへ反映済み。GitHub Actions run #46でNode.js＋Chromium／Firefox／WebKit回帰テスト53/53 PASS。Chromiumでデスクトップ／スマートフォン幅の外観比較、3エンジンでfile chooser連携とexport再選択を確認済み。実機ブラウザー・GitHub Pagesの受入確認は未完了。
 
