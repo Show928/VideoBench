@@ -7,12 +7,14 @@ on:
       - 'index.html'
       - 'tests/analysis-report-v2.test.cjs'
       - 'tests/file-picker-ui.test.cjs'
+      - 'tests/file-picker-browser.test.cjs'
       - '.github/workflows/analysis-report-regression.yml'
   pull_request:
     paths:
       - 'index.html'
       - 'tests/analysis-report-v2.test.cjs'
       - 'tests/file-picker-ui.test.cjs'
+      - 'tests/file-picker-browser.test.cjs'
       - '.github/workflows/analysis-report-regression.yml'
   workflow_dispatch:
 
@@ -37,3 +39,10 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run UI and analysis report regression tests
         run: node --test tests/*.test.cjs
+      - name: Upload file picker screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: file-picker-browser-screenshots
+          path: test-results/file-picker-ui/*.png
+          if-no-files-found: ignore
