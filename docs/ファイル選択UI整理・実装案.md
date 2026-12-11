@@ -362,6 +362,7 @@ labelの `for` とinputの `id` による標準動作に任せる。
 - 基準動画labelからもfile chooserイベントが発生し、単一ファイル選択として扱われることを確認する。
 - GitHub Actions run #46 でPlaywrightのChromium・Firefox・WebKitをインストールし、追加検査を実行した。**53/53 PASS、失敗0、キャンセル0、スキップ0**。
 - [Run #46](https://github.com/Show928/VideoBench/actions/runs/48790852303)
+- [Run #46のスクリーンショットartifact](https://github.com/Show928/VideoBench/actions/runs/48790852303/artifacts/16525068766)
 - これはデスクトップOS上のブラウザーエンジンテストであり、iOS/iPadOS Safariの実機操作を代替するものではない。
 
 **判定：** CI上のChromium／Firefox／WebKitではfile chooser連携とexport再選択が通過。これはエンジン単位のブラウザー検査であり、Windows/macOSやiPhone/iPad/AndroidのOS固有ピッカー・タッチ動作の実機合格を意味しない。
