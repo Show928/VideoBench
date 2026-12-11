@@ -1,0 +1,225 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const http = require('node:http');
+const { execFileSync } = require('node:child_process');
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+
+const root = path.resolve(__dirname, '..');
+const currentHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const baselineHtml = execFileSync(
+  'git',
+  ['show', '027a7c1b0d94d548da5079b523760e96e96dfd00^:index.html'],
+  { cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }
+);
+
+const mimeTypes = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg'
+};
+
+async function startServer() {
+  const server = http.createServer((request, response) => {
+    const url = new URL(request.url, 'http://127.0.0.1');
+    if (url.pathname === '/' || url.pathname === '/index.html') {
+      response.writeHead(200, { 'content-type': mimeTypes['.html'] });
+      response.end(url.searchParams.has('baseline') ? baselineHtml : currentHtml);
+      return;
+    }
+
+    const relative = decodeURIComponent(url.pathname).replace(/^\/+/, '');
+    const filePath = path.resolve(root, relative);
+    if (filePath !== root && !filePath.startsWith(root + path.sep)) {
+      response.writeHead(403).end();
+      return;
+    }
+
+    fs.readFile(filePath, (error, buffer) => {
+      if (error) {
+        response.writeHead(404).end();
+        return;
+      }
+      response.writeHead(200, {
+        'content-type': mimeTypes[path.extname(filePath).toLowerCase()] || 'application/octet-stream'
+      });
+      response.end(buffer);
+    });
+  });
+
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const address = server.address();
+  return {
+    server,
+    baseUrl: 'http://127.0.0.1:' + address.port
+  };
+}
+
+async function openMeasurementScreen(browser, url, viewport) {
+  const page = await browser.newPage({ viewport });
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.route('**/*.mp4', route => route.abort());
+  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.locator('#veblTitleScreen [data-title-mode="easy"]').waitFor({
+    state: 'visible',
+    timeout: 20000
+  });
+  await page.locator('#veblTitleScreen [data-title-mode="easy"]').click();
+  await page.locator('#veblVideoInputPane').waitFor({
+    state: 'attached',
+    timeout: 20000
+  });
+  for (const id of ['veblSelectExportVideo', 'veblSelectUniversalMaster']) {
+    await page.locator('#' + id).waitFor({ state: 'visible', timeout: 15000 });
+  }
+  await page.evaluate(() => new Promise(resolve => {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+  }));
+  return { page, pageErrors };
+}
+
+async function pickerMetrics(page) {
+  return page.evaluate(() => {
+    const ids = ['veblSelectUniversalMaster', 'veblSelectExportVideo'];
+    return Object.fromEntries(ids.map(id => {
+      const element = document.getElementById(id);
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      const card = element.closest('.panel') || element.closest('.filebox');
+      const cardRect = card.getBoundingClientRect();
+      return [id, {
+        x: rect.x,
+        y: rect.y,
+        width: rect.width,
+        height: rect.height,
+        cardX: cardRect.x,
+        cardY: cardRect.y,
+        cardWidth: cardRect.width,
+        backgroundColor: style.backgroundColor,
+        color: style.color,
+        fontFamily: style.fontFamily,
+        fontSize: style.fontSize,
+        fontWeight: style.fontWeight,
+        lineHeight: style.lineHeight,
+        padding: style.padding,
+        borderTopWidth: style.borderTopWidth,
+        borderTopStyle: style.borderTopStyle,
+        borderTopColor: style.borderTopColor,
+        borderRadius: style.borderTopLeftRadius
+      }];
+    }));
+  });
+}
+
+function assertMetricParity(baseline, current, viewportLabel) {
+  for (const id of ['veblSelectUniversalMaster', 'veblSelectExportVideo']) {
+    const before = baseline[id];
+    const after = current[id];
+    const delta = Object.fromEntries(
+      ['x', 'y', 'width', 'height', 'cardX', 'cardY', 'cardWidth']
+        .map(key => [key, Number((after[key] - before[key]).toFixed(2))])
+    );
+    assert.ok(
+      Object.values(delta).every(value => Math.abs(value) <= 1),
+      viewportLabel + ' ' + id + ': geometry differs from baseline by more than 1 CSS px: ' + JSON.stringify({ delta, before, after })
+    );
+
+    for (const key of [
+      'backgroundColor', 'color', 'fontFamily', 'fontSize', 'fontWeight',
+      'lineHeight', 'padding', 'borderTopWidth', 'borderTopStyle',
+      'borderTopColor', 'borderRadius'
+    ]) {
+      assert.equal(
+        after[key],
+        before[key],
+        viewportLabel + ' ' + id + ': ' + key + ' differs from baseline (' + before[key] + ' -> ' + after[key] + ')'
+      );
+    }
+  }
+}
+
+test('Chromium picker UI matches the previous layout and opens native file chooser from both labels', {
+  timeout: 120000
+}, async () => {
+  const { server, baseUrl } = await startServer();
+  let browser;
+  try {
+    browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+
+    for (const viewport of [
+      { width: 1440, height: 900, label: 'desktop' },
+      { width: 390, height: 844, label: 'mobile-width' }
+    ]) {
+      const baseline = await openMeasurementScreen(
+        browser,
+        baseUrl + '/?baseline=1',
+        { width: viewport.width, height: viewport.height }
+      );
+      const current = await openMeasurementScreen(
+        browser,
+        baseUrl + '/',
+        { width: viewport.width, height: viewport.height }
+      );
+      try {
+        const beforeMetrics = await pickerMetrics(baseline.page);
+        const currentMetrics = await pickerMetrics(current.page);
+        assertMetricParity(beforeMetrics, currentMetrics, viewport.label);
+
+        if (viewport.label === 'desktop') {
+          await current.page.evaluate(() => {
+            window.__pickerChangeCounts = { export: 0, master: 0 };
+            document.getElementById('exportFile').addEventListener('change', () => {
+              window.__pickerChangeCounts.export += 1;
+            });
+            document.getElementById('veblMasterFileInput').addEventListener('change', () => {
+              window.__pickerChangeCounts.master += 1;
+            });
+          });
+
+          const sample = {
+            name: 'file-picker-reselection.mp4',
+            mimeType: 'video/mp4',
+            buffer: Buffer.from('browser picker regression fixture')
+          };
+
+          const firstExportChooser = current.page.waitForEvent('filechooser');
+          await current.page.locator('#veblSelectExportVideo').click();
+          (await firstExportChooser).setFiles(sample);
+          await current.page.waitForFunction(() => window.__pickerChangeCounts.export === 1);
+          assert.equal(await current.page.locator('#exportFile').inputValue(), '');
+
+          const secondExportChooser = current.page.waitForEvent('filechooser');
+          await current.page.locator('#veblSelectExportVideo').click();
+          (await secondExportChooser).setFiles(sample);
+          await current.page.waitForFunction(() => window.__pickerChangeCounts.export === 2);
+          assert.equal(await current.page.locator('#exportFile').inputValue(), '');
+
+          const masterChooserPromise = current.page.waitForEvent('filechooser');
+          await current.page.locator('#veblSelectUniversalMaster').click();
+          const masterChooser = await masterChooserPromise;
+          assert.equal(masterChooser.isMultiple(), false);
+        }
+        assert.deepEqual(current.pageErrors, [], viewport.label + ' page errors');
+      } finally {
+        await baseline.page.close();
+        await current.page.close();
+      }
+    }
+  } finally {
+    if (browser) await browser.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
