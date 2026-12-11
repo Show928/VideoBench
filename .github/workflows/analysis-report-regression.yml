@@ -1,4 +1,4 @@
-name: Analysis report regression tests
+name: UI and analysis report regression tests
 
 on:
   push:
@@ -6,11 +6,13 @@ on:
     paths:
       - 'index.html'
       - 'tests/analysis-report-v2.test.cjs'
+      - 'tests/file-picker-ui.test.cjs'
       - '.github/workflows/analysis-report-regression.yml'
   pull_request:
     paths:
       - 'index.html'
       - 'tests/analysis-report-v2.test.cjs'
+      - 'tests/file-picker-ui.test.cjs'
       - '.github/workflows/analysis-report-regression.yml'
   workflow_dispatch:
 
@@ -18,7 +20,7 @@ permissions:
   contents: read
 
 jobs:
-  analysis-report-regression:
+  ui-and-analysis-regression:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -27,5 +29,5 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Run analysis report regression tests
-        run: node --test tests/analysis-report-v2.test.cjs
+      - name: Run UI and analysis report regression tests
+        run: node --test tests/*.test.cjs
