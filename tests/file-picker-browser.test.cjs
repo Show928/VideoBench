@@ -6,7 +6,7 @@ const http = require('node:http');
 const { execFileSync } = require('node:child_process');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { chromium } = require('playwright');
+const { chromium, firefox, webkit } = require('playwright');
 
 const root = path.resolve(__dirname, '..');
 const currentHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
@@ -241,6 +241,72 @@ test('Chromium picker UI matches the previous layout and opens native file choos
     }
   } finally {
     if (browser) await browser.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
+
+test('Firefox and WebKit activate both associated file inputs and allow export reselection', {
+  timeout: 180000
+}, async () => {
+  const { server, baseUrl } = await startServer();
+  const engines = [
+    { name: 'Firefox', launcher: firefox },
+    { name: 'WebKit', launcher: webkit }
+  ];
+  const failures = [];
+
+  try {
+    for (const engine of engines) {
+      let browser;
+      try {
+        browser = await engine.launch({ headless: true });
+        const { page, pageErrors } = await openMeasurementScreen(
+          browser,
+          baseUrl + '/',
+          { width: 1280, height: 800 }
+        );
+
+        await page.evaluate(() => {
+          window.__crossEngineChanges = 0;
+          document.getElementById('exportFile').addEventListener('change', () => {
+            window.__crossEngineChanges += 1;
+          });
+        });
+
+        const sample = {
+          name: 'cross-engine-reselection.mp4',
+          mimeType: 'video/mp4',
+          buffer: Buffer.from('cross-engine file picker fixture')
+        };
+
+        const firstChooserPromise = page.waitForEvent('filechooser');
+        await page.locator('#veblSelectExportVideo').click();
+        await (await firstChooserPromise).setFiles(sample);
+        await page.waitForFunction(() => window.__crossEngineChanges === 1);
+        assert.equal(await page.locator('#exportFile').inputValue(), '');
+
+        const secondChooserPromise = page.waitForEvent('filechooser');
+        await page.locator('#veblSelectExportVideo').click();
+        await (await secondChooserPromise).setFiles(sample);
+        await page.waitForFunction(() => window.__crossEngineChanges === 2);
+        assert.equal(await page.locator('#exportFile').inputValue(), '');
+
+        const masterChooserPromise = page.waitForEvent('filechooser');
+        await page.locator('#veblSelectUniversalMaster').click();
+        const masterChooser = await masterChooserPromise;
+        assert.equal(masterChooser.isMultiple(), false);
+
+        assert.deepEqual(pageErrors, [], engine.name + ' page errors');
+        await page.close();
+      } catch (error) {
+        failures.push({ engine: engine.name, message: error.message });
+      } finally {
+        if (browser) await browser.close();
+      }
+    }
+    assert.deepEqual(failures, [], 'cross-engine file picker failures');
+  } finally {
     await new Promise(resolve => server.close(resolve));
   }
 });
