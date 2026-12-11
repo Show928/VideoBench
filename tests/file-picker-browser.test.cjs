@@ -71,7 +71,7 @@ async function openMeasurementScreen(browser, url, viewport) {
   const page = await browser.newPage({ viewport });
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
-  await page.route('**/*.mp4', route => route.abort());
+  await page.route('**/*.mp4', route => route.fulfill({ status: 404, contentType: 'video/mp4', body: '' }));
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.locator('#veblTitleScreen [data-title-mode="easy"]').waitFor({
     state: 'visible',
@@ -85,6 +85,7 @@ async function openMeasurementScreen(browser, url, viewport) {
   for (const id of ['veblSelectExportVideo', 'veblSelectUniversalMaster']) {
     await page.locator('#' + id).waitFor({ state: 'visible', timeout: 15000 });
   }
+  await page.locator('#veblMasterFallbackHelp').waitFor({ state: 'visible', timeout: 15000 });
   await page.evaluate(() => new Promise(resolve => {
     requestAnimationFrame(() => requestAnimationFrame(resolve));
   }));
