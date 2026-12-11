@@ -352,3 +352,12 @@ labelの `for` とinputの `id` による標準動作に任せる。
 **検証範囲の限界：** 390×844はChromiumのviewport emulationであり、iPhoneそのものではない。Playwright file chooserはアプリからファイル選択へ接続する操作を検査するが、OS固有ピッカーの見た目・操作、実際の動画デコード、Safari/Firefox/Androidの動作は確認していない。
 
 **残作業：** Windows/macOSのブラウザー、iPhone/iPad Safari、Android Chromeの実機確認、ライト／ダークの実機表示、実ファイルの選択・キャンセル・再選択、GitHub Pages公開版の受入確認。
+
+
+## 13. Firefox／WebKitエンジン追加検証（2026-12-11・CI実行中）
+
+- `tests/file-picker-browser.test.cjs` にFirefoxとWebKitの操作テストを追加した。
+- 両エンジンでイージー測定画面を開き、書き出し動画labelからfile chooserが開くこと、テスト用同一ファイルを2回選択できること、`change` が2回発生してinput値がクリアされることを確認する。
+- 基準動画labelからもfile chooserイベントが発生し、単一ファイル選択として扱われることを確認する。
+- GitHub Actions run #46 でPlaywrightのChromium・Firefox・WebKitをインストールし、追加検査を実行している。**結果は未確定のため、合否は次回更新で記録する。**
+- これはデスクトップOS上のブラウザーエンジンテストであり、iOS/iPadOS Safariの実機操作を代替するものではない。
