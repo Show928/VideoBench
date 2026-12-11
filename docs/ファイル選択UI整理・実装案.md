@@ -3,7 +3,7 @@
 - 作成日: 2026-12-09
 - 対象: `Show928/VideoBench`
 - 対象画面: 最初のファイル読み込み画面（基準動画・書き出し動画）
-- 状態: **共通ファイル選択UIをmainへ実装反映済み。Chromium／Firefox／WebKitの外観・操作・キーボード回帰合格（Run #47、54/54 PASS）。実機確認は未完了**
+- 状態: **共通ファイル選択UIをmainへ実装反映済み。自動回帰54/54 PASS、GitHub Pages build/deploy成功（Run #164）。公開ページの表示受入・実機確認は未完了**
 - 開発反映方針: `docs/開発運用方針.md` に従い、実装時は `main` へ直接反映する。作業ブランチ・PRは作らない。
 
 ## 1. 目的
@@ -241,7 +241,9 @@ labelの `for` とinputの `id` による標準動作に任せる。
 8. [x] **Chromium外観・操作回帰**：旧版と現行版の寸法・主要computed styleを比較し、両labelからfile chooserが開くこと、exportで同一ファイルを再選択できることを確認（Run #43）。
 9. [x] **Firefox／WebKit操作回帰**：両エンジンで2つのlabelのfile chooser起動、exportの同一ファイル再選択を確認（Run #46）。総合53/53 PASS。
 10. [x] **キーボード操作回帰**：Chromium／Firefox／WebKitでTab移動後のフォーカスリング、Spaceキーによる両picker起動、exportの同一ファイル再選択を確認（Run #47）。総合54/54 PASS。
-11. [ ] **実機受入確認**：Windows/macOSの各ブラウザー、iPhone/iPad Safari、Android Chromeでネイティブファイル選択・キャンセル・再選択・キーボード操作を確認する。
+11. [x] **GitHub Pages build/deploy**：main SHA `c591263fe13387ec0d7f668781994ca854bed0f5` を対象とするPages Run #164でJekyll build／artifact upload／Deploy to GitHub Pagesがすべて成功。
+12. [ ] **公開ページ表示受入**：`https://show928.github.io/VideoBench/` を実ブラウザーで取得し、最新UIの表示とpicker操作を確認する。今回の実行環境からはURLへ接続できず、表示受入は未判定。
+13. [ ] **実機受入確認**：Windows/macOSの各ブラウザー、iPhone/iPad Safari、Android Chromeでネイティブファイル選択・キャンセル・再選択・キーボード操作を確認する。
 
 ## 7. 回帰・受入テスト
 
@@ -379,4 +381,15 @@ labelの `for` とinputの `id` による標準動作に任せる。
 - [Run #47のスクリーンショットartifact](https://github.com/Show928/VideoBench/actions/runs/48792018199/artifacts/16526885407)
 
 **検証範囲の限界：** これはPlaywrightによるデスクトップブラウザーエンジン上のキーボードイベント・focus-visible・file chooser連携試験であり、Windows/macOS/iOS/iPadOS/AndroidのOSネイティブピッカー、実機キーボード、タッチ、キャンセル後の実機状態を保証しない。実機受入とGitHub Pages配信版の確認は引き続き未完了。
+
+## 15. GitHub Pages build／deploy結果（2026-12-11）
+
+- GitHub Pages標準の `pages build and deployment` Run #164 が、main SHA `c591263fe13387ec0d7f668781994ca854bed0f5` を対象に実行された。
+- Run #164（ID `48792378563`）：**completed / success**。
+- buildジョブ：Jekyll buildとPages artifact uploadがsuccess。
+- deployジョブ：`actions/deploy-pages@v5` が対象SHAでデプロイを作成し、ログに `Reported success!` が記録された。
+- GitHub Actionsが報告したenvironment URL：[https://show928.github.io/VideoBench/](https://show928.github.io/VideoBench/)。
+- [Pages build／deploy Run #164](https://github.com/Show928/VideoBench/actions/runs/48792378563)。
+
+**判定の切り分け：** Pagesのビルドとデプロイ処理がGitHub Actions上で成功したことは確認済み。ただし、この実行環境では公開URLのHTTP本文をweb取得・直接ネットワーク接続で確認できなかったため、利用者向けブラウザーでの最新表示・画面崩れ・ファイル選択操作は未判定。OSネイティブpickerとタッチ操作を含む実機受入も未完了。
 

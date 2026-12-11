@@ -27,7 +27,7 @@ Phase 23ではV64連続時間解析をスタンドアロン測定ランナーへ
 
 ## 設計・保守資料
 
-- [ファイル選択UIの構造整理・実装案](./docs/ファイル選択UI整理・実装案.md): 共通label/input方式を実装反映済み。Node.js＋Chromium／Firefox／WebKitで外観・クリック・キーボード操作回帰54/54 PASS（2026-12-11、[Run #47](https://github.com/Show928/VideoBench/actions/runs/48792018199)）。実機ブラウザー・GitHub Pages確認は未完了。
+- [ファイル選択UIの構造整理・実装案](./docs/ファイル選択UI整理・実装案.md): 共通label/input方式を実装反映済み。Node.js＋Chromium／Firefox／WebKit回帰54/54 PASS（[Run #47](https://github.com/Show928/VideoBench/actions/runs/48792018199)）。GitHub Pages build/deployも[Run #164](https://github.com/Show928/VideoBench/actions/runs/48792378563)でsuccess。公開ページの表示受入・実機ブラウザー確認は未完了。
 - [開発運用方針](./docs/開発運用方針.md): main直接更新、テスト、受入管理のルール。
 
 ## リポジトリ構成
