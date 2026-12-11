@@ -100,6 +100,11 @@ async function pickerMetrics(page) {
       const style = getComputedStyle(element);
       const card = element.closest('.panel') || element.closest('.filebox');
       const cardRect = card.getBoundingClientRect();
+      const cardChildren = Array.from(card.children).map(child => {
+        const childRect = child.getBoundingClientRect();
+        const childStyle = getComputedStyle(child);
+        return { tag: child.tagName, id: child.id, className: child.className, display: childStyle.display, position: childStyle.position, marginTop: childStyle.marginTop, y: childRect.y, height: childRect.height };
+      });
       const wrapper = element.closest('.vebl-file-picker') || element;
       const wrapperRect = wrapper.getBoundingClientRect();
       const wrapperStyle = getComputedStyle(wrapper);
@@ -112,6 +117,7 @@ async function pickerMetrics(page) {
         cardX: cardRect.x,
         cardY: cardRect.y,
         cardWidth: cardRect.width,
+        cardChildren,
         marginTop: style.marginTop,
         marginBottom: style.marginBottom,
         wrapperY: wrapperRect.y,
