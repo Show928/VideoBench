@@ -310,3 +310,110 @@ test('Firefox and WebKit activate both associated file inputs and allow export r
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('keyboard navigation shows the picker focus ring and Space opens both file choosers across engines', {
+  timeout: 180000
+}, async () => {
+  const { server, baseUrl } = await startServer();
+  const engines = [
+    { name: 'Chromium', launcher: chromium, launchOptions: { args: ['--no-sandbox'] } },
+    { name: 'Firefox', launcher: firefox, launchOptions: {} },
+    { name: 'WebKit', launcher: webkit, launchOptions: {} }
+  ];
+  const failures = [];
+
+  try {
+    for (const engine of engines) {
+      let browser;
+      try {
+        browser = await engine.launcher.launch({ headless: true, ...engine.launchOptions });
+        const { page, pageErrors } = await openMeasurementScreen(
+          browser,
+          baseUrl + '/',
+          { width: 1280, height: 800 }
+        );
+
+        await page.evaluate(() => {
+          window.__keyboardPickerChanges = 0;
+          document.getElementById('exportFile').addEventListener('change', () => {
+            window.__keyboardPickerChanges += 1;
+          });
+        });
+
+        const focusPickerByKeyboard = async (inputSelector, triggerSelector) => {
+          const input = page.locator(inputSelector);
+          await input.focus();
+          await page.keyboard.press('Tab');
+          await page.keyboard.press('Shift+Tab');
+
+          assert.equal(
+            await input.evaluate(element => document.activeElement === element),
+            true,
+            engine.name + ' ' + inputSelector + ' must be reachable by keyboard'
+          );
+          assert.equal(
+            await input.evaluate(element => element.matches(':focus-visible')),
+            true,
+            engine.name + ' ' + inputSelector + ' must match :focus-visible after keyboard navigation'
+          );
+
+          const focusStyle = await page.locator(triggerSelector).evaluate(element => {
+            const style = getComputedStyle(element);
+            return { outlineStyle: style.outlineStyle, outlineWidth: style.outlineWidth };
+          });
+          assert.notEqual(
+            focusStyle.outlineStyle,
+            'none',
+            engine.name + ' ' + triggerSelector + ' must display the keyboard focus ring'
+          );
+          assert.equal(
+            focusStyle.outlineWidth,
+            '3px',
+            engine.name + ' ' + triggerSelector + ' must retain the designed 3px focus ring'
+          );
+        };
+
+        const sample = {
+          name: 'keyboard-picker-reselection.mp4',
+          mimeType: 'video/mp4',
+          buffer: Buffer.from('keyboard file picker regression fixture')
+        };
+
+        await focusPickerByKeyboard('#exportFile', '#veblSelectExportVideo');
+        const firstExportChooserPromise = page.waitForEvent('filechooser');
+        await page.keyboard.press('Space');
+        const firstExportChooser = await firstExportChooserPromise;
+        assert.equal(firstExportChooser.isMultiple(), false);
+        await firstExportChooser.setFiles(sample);
+        await page.waitForFunction(() => window.__keyboardPickerChanges === 1);
+        assert.equal(await page.locator('#exportFile').inputValue(), '');
+
+        await focusPickerByKeyboard('#exportFile', '#veblSelectExportVideo');
+        const secondExportChooserPromise = page.waitForEvent('filechooser');
+        await page.keyboard.press('Space');
+        const secondExportChooser = await secondExportChooserPromise;
+        await secondExportChooser.setFiles(sample);
+        await page.waitForFunction(() => window.__keyboardPickerChanges === 2);
+        assert.equal(await page.locator('#exportFile').inputValue(), '');
+
+        await focusPickerByKeyboard('#veblMasterFileInput', '#veblSelectUniversalMaster');
+        const masterChooserPromise = page.waitForEvent('filechooser');
+        await page.keyboard.press('Space');
+        const masterChooser = await masterChooserPromise;
+        assert.equal(masterChooser.isMultiple(), false);
+
+        assert.deepEqual(pageErrors, [], engine.name + ' page errors');
+        await page.close();
+      } catch (error) {
+        failures.push({ engine: engine.name, message: error.message });
+      } finally {
+        if (browser) await browser.close();
+      }
+    }
+
+    assert.deepEqual(failures, [], 'keyboard picker regressions');
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
