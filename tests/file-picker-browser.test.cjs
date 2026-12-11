@@ -157,6 +157,7 @@ test('Chromium picker UI matches the previous layout and opens native file choos
   const { server, baseUrl } = await startServer();
   let browser;
   try {
+    fs.mkdirSync(path.join(root, 'test-results', 'file-picker-ui'), { recursive: true });
     browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
 
     for (const viewport of [
@@ -174,6 +175,8 @@ test('Chromium picker UI matches the previous layout and opens native file choos
         { width: viewport.width, height: viewport.height }
       );
       try {
+        await baseline.page.screenshot({ path: path.join(root, 'test-results', 'file-picker-ui', 'baseline-' + viewport.label + '.png'), fullPage: true });
+        await current.page.screenshot({ path: path.join(root, 'test-results', 'file-picker-ui', 'current-' + viewport.label + '.png'), fullPage: true });
         const beforeMetrics = await pickerMetrics(baseline.page);
         const currentMetrics = await pickerMetrics(current.page);
         assertMetricParity(beforeMetrics, currentMetrics, viewport.label);
