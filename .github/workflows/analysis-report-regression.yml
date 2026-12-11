@@ -35,8 +35,8 @@ jobs:
           node-version: '22'
       - name: Install Playwright
         run: npm install --no-save --no-package-lock playwright
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install Chromium, Firefox and WebKit
+        run: npx playwright install --with-deps chromium firefox webkit
       - name: Run UI and analysis report regression tests
         run: node --test tests/*.test.cjs
       - name: Upload file picker screenshots
