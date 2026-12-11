@@ -3,7 +3,7 @@
 - 作成日: 2026-12-09
 - 対象: `Show928/VideoBench`
 - 対象画面: 最初のファイル読み込み画面（基準動画・書き出し動画）
-- 状態: **共通ファイル選択UIをmainへ実装反映済み。Chromium／Firefox／WebKitの自動回帰合格。実機確認は未完了**
+- 状態: **共通ファイル選択UIをmainへ実装反映済み。Chromium／Firefox／WebKitの外観・操作・キーボード回帰合格（Run #47、54/54 PASS）。実機確認は未完了**
 - 開発反映方針: `docs/開発運用方針.md` に従い、実装時は `main` へ直接反映する。作業ブランチ・PRは作らない。
 
 ## 1. 目的
@@ -240,7 +240,8 @@ labelの `for` とinputの `id` による標準動作に任せる。
 7. [x] **自動回帰テスト**：Node.js標準test runner・GitHub Actionsで51/51 PASS（2026-12-11）。
 8. [x] **Chromium外観・操作回帰**：旧版と現行版の寸法・主要computed styleを比較し、両labelからfile chooserが開くこと、exportで同一ファイルを再選択できることを確認（Run #43）。
 9. [x] **Firefox／WebKit操作回帰**：両エンジンで2つのlabelのfile chooser起動、exportの同一ファイル再選択を確認（Run #46）。総合53/53 PASS。
-10. [ ] **実機受入確認**：Windows/macOSの各ブラウザー、iPhone/iPad Safari、Android Chromeでネイティブファイル選択・キャンセル・再選択・キーボード操作を確認する。
+10. [x] **キーボード操作回帰**：Chromium／Firefox／WebKitでTab移動後のフォーカスリング、Spaceキーによる両picker起動、exportの同一ファイル再選択を確認（Run #47）。総合54/54 PASS。
+11. [ ] **実機受入確認**：Windows/macOSの各ブラウザー、iPhone/iPad Safari、Android Chromeでネイティブファイル選択・キャンセル・再選択・キーボード操作を確認する。
 
 ## 7. 回帰・受入テスト
 
@@ -366,3 +367,16 @@ labelの `for` とinputの `id` による標準動作に任せる。
 - これはデスクトップOS上のブラウザーエンジンテストであり、iOS/iPadOS Safariの実機操作を代替するものではない。
 
 **判定：** CI上のChromium／Firefox／WebKitではfile chooser連携とexport再選択が通過。これはエンジン単位のブラウザー検査であり、Windows/macOSやiPhone/iPad/AndroidのOS固有ピッカー・タッチ動作の実機合格を意味しない。
+
+## 14. キーボード操作・フォーカス表示の回帰検証（2026-12-11）
+
+- `tests/file-picker-browser.test.cjs` に、キーボード経由でファイル選択UIへ到達し、ネイティブなinput操作を起動するテストを追加した。
+- Chromium／Firefox／WebKitの各エンジンで、Tab／Shift+Tabによる実inputへのフォーカス移動、`:focus-visible` の成立、関連label上の3pxフォーカスリングを検査する。
+- Spaceキーで書き出し動画・基準動画のfile chooserが起動することを確認する。
+- 書き出し動画側ではキーボード操作だけで同じfixtureを2回選び、changeが2回発生してinput値が毎回クリアされることを確認する。
+- GitHub Actions Run #47：**54/54 PASS、失敗0、キャンセル0、スキップ0**。
+- [Run #47](https://github.com/Show928/VideoBench/actions/runs/48792018199)
+- [Run #47のスクリーンショットartifact](https://github.com/Show928/VideoBench/actions/runs/48792018199/artifacts/16526885407)
+
+**検証範囲の限界：** これはPlaywrightによるデスクトップブラウザーエンジン上のキーボードイベント・focus-visible・file chooser連携試験であり、Windows/macOS/iOS/iPadOS/AndroidのOSネイティブピッカー、実機キーボード、タッチ、キャンセル後の実機状態を保証しない。実機受入とGitHub Pages配信版の確認は引き続き未完了。
+
