@@ -260,7 +260,7 @@ test('Firefox and WebKit activate both associated file inputs and allow export r
     for (const engine of engines) {
       let browser;
       try {
-        browser = await engine.launch({ headless: true });
+        browser = await engine.launcher.launch({ headless: true });
         const { page, pageErrors } = await openMeasurementScreen(
           browser,
           baseUrl + '/',
