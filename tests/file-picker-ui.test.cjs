@@ -111,6 +111,6 @@ test('progress badges and media previews are anchored to the shared picker wrapp
 test('the teal and amber picker appearance rules remain attached to the visible controls', () => {
   assert.match(html, /class="primary vebl-export-picker vebl-file-picker__trigger"[^>]*for="exportFile"/);
   assert.match(html, /class="vebl-file-picker__trigger vebl-reference-picker"[^>]*for="veblMasterFileInput"/);
-  assert.match(html, /#veblVideoInputPane #veblSelectUniversalMaster\{border-color:var\(--vebl-ui-teal\)!important;background:var\(--vebl-ui-teal\)!important;color:#fff!important;/);
-  assert.match(html, /#veblVideoInputPane #veblSelectExportVideo\{\s*border-color:#d8b77d !important;\s*background:#fbf4e8 !important;\s*color:#78501a !important;/);
+  assert.match(html, /#veblVideoInputPane #veblSelectUniversalMaster\s*\{\s*border-color:\s*var\(--vebl-ui-teal\)\s*!important;\s*background:\s*var\(--vebl-ui-teal\)\s*!important;\s*color:\s*#fff\s*!important;/);
+  assert.match(html, /#veblVideoInputPane #veblSelectExportVideo\s*\{\s*border-color:\s*#d8b77d\s*!important;\s*background:\s*#fbf4e8\s*!important;\s*color:\s*#78501a\s*!important;/);
 });
