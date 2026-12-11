@@ -100,9 +100,10 @@ async function pickerMetrics(page) {
       const style = getComputedStyle(element);
       const card = element.closest('.panel') || element.closest('.filebox');
       const cardRect = card.getBoundingClientRect();
-      const wrapper = element.closest('.vebl-file-picker');
+      const wrapper = element.closest('.vebl-file-picker') || element;
       const wrapperRect = wrapper.getBoundingClientRect();
       const wrapperStyle = getComputedStyle(wrapper);
+      const pickerInput = wrapper.querySelector('input');
       return [id, {
         x: rect.x,
         y: rect.y,
@@ -117,7 +118,7 @@ async function pickerMetrics(page) {
         wrapperHeight: wrapperRect.height,
         wrapperMarginTop: wrapperStyle.marginTop,
         wrapperGap: wrapperStyle.rowGap,
-        inputPosition: getComputedStyle(wrapper.querySelector('input')).position,
+        inputPosition: pickerInput ? getComputedStyle(pickerInput).position : 'none',
         backgroundColor: style.backgroundColor,
         color: style.color,
         fontFamily: style.fontFamily,
