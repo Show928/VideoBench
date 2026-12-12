@@ -390,6 +390,7 @@ labelの `for` とinputの `id` による標準動作に任せる。
 - deployジョブ：`actions/deploy-pages@v5` が対象SHAでデプロイを作成し、ログに `Reported success!` が記録された。
 - GitHub Actionsが報告したenvironment URL：[https://show928.github.io/VideoBench/](https://show928.github.io/VideoBench/)。
 - [Pages build／deploy Run #164](https://github.com/Show928/VideoBench/actions/runs/48792378563)。
+- 後続の相対比較UI修正を含む最新main SHA `5879c3529b44742d28ca4e4a0237a5f4d6d36812` も、Pages Run #166でbuild／deploy success：[Run #166](https://github.com/Show928/VideoBench/actions/runs/48934972602)。
 
 **判定の切り分け：** Pagesのビルドとデプロイ処理がGitHub Actions上で成功したことは確認済み。ただし、この実行環境では公開URLのHTTP本文をweb取得・直接ネットワーク接続で確認できなかったため、利用者向けブラウザーでの最新表示・画面崩れ・ファイル選択操作は未判定。OSネイティブpickerとタッチ操作を含む実機受入も未完了。
 

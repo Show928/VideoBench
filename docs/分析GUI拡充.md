@@ -417,3 +417,14 @@ GUIはこの統合レポートオブジェクトを表示し、JSON出力も同�
 - [ファイル選択UIの構造整理・実装案](./ファイル選択UI整理・実装案.md) に沿って、書き出し動画・基準動画の手動選択を共通label/input構造へ変更した（2026-12-11）。
 - これは分析結果表示計画とは独立したUI保守作業として管理する。コード変更はmainへ反映済み。GitHub Actions run #47でNode.js＋Chromium／Firefox／WebKit回帰テスト54/54 PASS。Chromiumでデスクトップ／スマートフォン幅の外観比較、3エンジンでクリック・キーボードによるfile chooser連携、フォーカスリング、export再選択を確認済み。GitHub Pages build/deployはRun #164でsuccess。公開URLの実表示・実機ブラウザーの受入は未完了。
 
+## 18. 総合スコア未算出時に参考比較データが消える問題の修正（2026-12-12）
+
+- 発生条件：今回の `summary.overallScore` がN/Aの場合、相対比較描画が早期終了し、コードに保持されているCanva／WeiloのV68参考値まで隠れていた。
+- 修正：今回のスコアが未算出でも、既存の同条件登録データとV68参考値があれば参考系列として描画する。今回の棒は出さず、注記に未算出を表示する。参考スコアが一件もない場合のみ「比較データなし」とする。
+- 回帰テスト：N/Aレポート＋V68参考値2件の表示・降順・今回スコア非表示を検査。
+- GitHub Actions Run #48：**55/55 PASS**。[実行ログ](https://github.com/Show928/VideoBench/actions/runs/48934974028)。
+- GitHub Pages Run #166：最新main SHA `5879c3529b44742d28ca4e4a0237a5f4d6d36812` のbuild／deploy success。[実行ログ](https://github.com/Show928/VideoBench/actions/runs/48934972602)。
+- 採点式・ウェイト・サンプル数・測定値・JSON/CSV出力・同条件照合の条件は変更していない。
+
+**受入の限界：** 公開URLそのものをこの実行環境から取得できず、Pages上の実表示と実機操作は未判定。デプロイ処理の成功を画面受入合格とは扱わない。
+

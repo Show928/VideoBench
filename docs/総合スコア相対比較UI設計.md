@@ -153,3 +153,16 @@
 - `tests/analysis-report-v2.test.cjs` に今回の総合スコアN/AでもV68参考値が表示される回帰テストを追加。
 - GitHub Actionsでの回帰確認とPages deploy確認はコミット後に実行する。
 
+## 15. N/A時の参考データ表示回帰・Pages反映（2026-12-12）
+
+- `v8RenderRelativeBenchmark()` は、今回の `summary.overallScore` がN/Aのとき、Canva／WeiloのV68参考値を読み込む前に空表示へ戻していた。
+- 修正後は今回の総合スコアが未算出でも、条件照合済みの登録レポートやCanva／WeiloのV68参考値があれば参考系列として表示する。今回の未算出スコアは生成・補完しない。
+- 既存参考値が存在しない場合だけ「比較データなし」とする。
+- `tests/analysis-report-v2.test.cjs` にN/A時のV68参考値表示テストを追加。
+- GitHub Actions Run #48：**55/55 PASS、失敗0、キャンセル0、スキップ0**。
+- [回帰テスト Run #48](https://github.com/Show928/VideoBench/actions/runs/48934974028)。
+- GitHub Pages Run #166：最新main SHA `5879c3529b44742d28ca4e4a0237a5f4d6d36812` のJekyll build／artifact upload／deployがsuccess。
+- [Pages Run #166](https://github.com/Show928/VideoBench/actions/runs/48934972602)。
+
+**未完了：** GitHub Actionsのdeploy successは確認済みだが、この実行環境から公開URLのHTTP画面本文を取得できなかった。実ブラウザーでの表示、Easy／Manualそれぞれの実測表示、Windows/macOS/iOS/iPadOS/Androidの受入は未判定。
+
