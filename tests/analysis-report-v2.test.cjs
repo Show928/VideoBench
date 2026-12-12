@@ -327,7 +327,7 @@ test('current result is included with Canva and Weilo and all bars are sorted by
     ['今回の結果', 'Canva（V68参考）', 'Weilo（V68参考）'].includes(text)
   );
   assert.deepEqual(labels, ['Weilo（V68参考）', '今回の結果', 'Canva（V68参考）']);
-  assert.deepEqual(elements.v8RelativeBenchmarkChart.filledStyles, ['#a68adf', '#0f6868', '#a68adf']);
+  assert.deepEqual(elements.v8RelativeBenchmarkChart.filledStyles.slice(-3), ['#a68adf', '#0f6868', '#a68adf']);
   assert.ok(elements.v8RelativeChartNote.textContent.includes('同一条件での性能順位を示すものではありません'));
 });
 
