@@ -6266,11 +6266,34 @@ function v8RenderRelativeBenchmark(report){
   const note=$('v8RelativeChartNote');if(note)note.textContent='比較可能なスコアがありません。';
  };
  const score=report?.summary?.overallScore;
- if(!Number.isFinite(score)){setNoData();return;}
- const comparators=v8RelativeBenchmarkRecords(report);
+ const comparators=report?v8RelativeBenchmarkRecords(report):[];
  const references=(Array.isArray(V8_REFERENCE_BENCHMARKS)?V8_REFERENCE_BENCHMARKS:[])
   .filter(row=>Number.isFinite(row.overallScore))
   .map(row=>({...row,isReference:true,displayLabel:String(row.software||'未記録')+'（V68参考）'}));
+ const sameConditionRows=comparators.map(row=>({
+  software:row.software,displayLabel:String(row.software||'未記録'),overallScore:row.overallScore,
+  profile:row.profile,createdAt:row.createdAt,scoreModel:row.scoreModel
+ }));
+ if(!Number.isFinite(score)){
+  const rows=[...sameConditionRows,...references]
+   .filter(row=>Number.isFinite(row.overallScore))
+   .sort((a,b)=>b.overallScore-a.overallScore||String(a.software).localeCompare(String(b.software),'ja'));
+  if(!rows.length){setNoData();return;}
+  if(source){source.textContent='今回の結果なし・参考データ';source.classList.remove('real');source.classList.add('reference');}
+  if(empty)empty.classList.add('hidden');
+  if(canvas)canvas.classList.remove('hidden');
+  if(legend){
+   legend.classList.remove('hidden');
+   const parts=[];
+   if(sameConditionRows.length)parts.push('<span><i></i>同条件比較</span>');
+   if(references.length)parts.push('<span><i class="reference"></i>V68参考値</span>');
+   legend.innerHTML=parts.join('');
+  }
+  const note=$('v8RelativeChartNote');
+  if(note)note.textContent='今回の総合スコアは未算出のため、今回の結果は比較対象に含めていません。表示している登録済み実測値とV68参考値は別系列です。V68参考値は採点モデルが異なるため、同条件での性能順位を示すものではありません。';
+  v8DrawRelativeChart(canvas,rows);
+  return;
+ }
  if(!comparators.length&&!references.length){setNoData();return;}
  if(source){
   source.textContent=comparators.length?'今回＋同条件＋参考データ':'今回の結果＋参考データ';
@@ -6286,10 +6309,6 @@ function v8RenderRelativeBenchmark(report){
  const note=$('v8RelativeChartNote');
  if(note)note.textContent='スコア数値の高い順に表示しています。今回の結果は現行採点モデル、Canva・WeiloはVEBL V68 / standalone-score-v1の参考値です。採点モデルが異なるため、V68参考値との並び順は数値順であり、同一条件での性能順位を示すものではありません。ソフト名はアップロードZIP名に基づきます。';
  const current={software:String(report.software||'今回の結果'),displayLabel:'今回の結果',overallScore:score,isCurrent:true,scoreModel:report.scoreModel||''};
- const sameConditionRows=comparators.map(row=>({
-  software:row.software,displayLabel:String(row.software||'未記録'),overallScore:row.overallScore,
-  profile:row.profile,createdAt:row.createdAt,scoreModel:row.scoreModel
- }));
  const rows=[current,...sameConditionRows,...references]
   .filter(row=>Number.isFinite(row.overallScore))
   .sort((a,b)=>b.overallScore-a.overallScore||(a.isCurrent?-1:b.isCurrent?1:String(a.software).localeCompare(String(b.software),'ja')));

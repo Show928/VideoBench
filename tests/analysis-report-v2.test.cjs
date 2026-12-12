@@ -280,6 +280,22 @@ test('comparison UI keeps a 0–100 horizontal-chart placeholder when no compari
   assert.doesNotMatch(panel, /順位|中央値|平均|最高値との差|95〜100/);
 });
 
+test('V68 reference rows remain visible when the current report has no overall score', () => {
+  sandbox.v8State.benchmarks = [];
+  elements.v8RelativeBenchmarkChart.drawnText = [];
+  sandbox.v8RenderRelativeBenchmark(makeReport({ summary: { overallScore: null } }));
+
+  assert.equal(elements.v8RelativeSource.textContent, '今回の結果なし・参考データ');
+  assert.equal(elements.v8RelativeEmptyState.classList.contains('hidden'), true);
+  assert.equal(elements.v8RelativeBenchmarkChart.classList.contains('hidden'), false);
+  assert.ok(elements.v8RelativeChartLegend.textContent.includes('V68参考値'));
+  assert.ok(elements.v8RelativeChartNote.textContent.includes('今回の総合スコアは未算出'));
+  const labels = elements.v8RelativeBenchmarkChart.drawnText.filter(text =>
+    ['Canva（V68参考）', 'Weilo（V68参考）', '今回の結果'].includes(text)
+  );
+  assert.deepEqual(labels, ['Weilo（V68参考）', 'Canva（V68参考）']);
+});
+
 test('current result is included with Canva and Weilo and all bars are sorted by descending score', () => {
   sandbox.v8State.benchmarks = [];
   elements.v8RelativeBenchmarkChart.drawnText = [];
