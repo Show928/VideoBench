@@ -16,9 +16,11 @@ function sliceBetween(startMarker, endMarker) {
 }
 
 const extracted = [
+  sliceBetween('const V8_MAJOR_TOOLS=[', 'function v8DrawRelativeChart('),
   sliceBetween('function v8DrawRelativeChart(', 'function v8ReportItem'),
   sliceBetween('function v8BuildBenchmarkConditions(runReport){', 'function v8LoadBenchmarkStore()'),
-  sliceBetween('function v8NormalizeToolName(name){', 'function v8RenderBenchmarkComparison(report)')
+  sliceBetween('function v8NormalizeToolName(name){', 'function v8RenderBenchmarkComparison(report)'),
+  sliceBetween('function v8RenderBenchmarkComparison(report){', 'function v8RenderEnhancedReport(report){')
 ].join('\n');
 
 const elements = Object.create(null);
@@ -27,10 +29,16 @@ function makeElement() {
   return {
     textContent: '',
     _innerHTML: '',
+    children: [],
+    filledStyles: [],
+    rectangles: [],
     get innerHTML() { return this._innerHTML; },
     set innerHTML(value) { this._innerHTML = String(value); this.textContent = this._innerHTML.replace(/<[^>]*>/g, ''); },
     hidden: false,
     title: '',
+    className: '',
+    append(...items) { this.children.push(...items); },
+    appendChild(item) { this.children.push(item); return item; },
     classList: {
       add(name) { classes.add(name); },
       remove(name) { classes.delete(name); },
@@ -48,8 +56,13 @@ function makeElement() {
     getContext() {
       const target = this;
       return {
-        clearRect() {}, fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
-        roundRect() {}, rect() {}, fill() {},
+        clearRect() {},
+        fillRect(x, y, width, height) {
+          target.rectangles.push({ x, y, width, height, fillStyle: this.fillStyle });
+        },
+        beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
+        roundRect() {}, rect() {},
+        fill() { target.filledStyles.push(this.fillStyle); },
         fillText(value) { target.drawnText.push(String(value)); }
       };
     }
@@ -58,12 +71,16 @@ function makeElement() {
 
 [
   'v8RelativeBenchmark', 'v8RelativeSource', 'v8RelativeChartWrap',
-  'v8RelativeEmptyState', 'v8RelativeBenchmarkChart', 'v8RelativeChartLegend', 'v8RelativeChartNote'
+  'v8RelativeEmptyState', 'v8RelativeBenchmarkChart', 'v8RelativeChartLegend', 'v8RelativeChartNote',
+  'v8MajorToolList', 'v8BenchmarkBody', 'v8BenchmarkChart', 'v8BenchmarkChartNote'
 ].forEach(id => { elements[id] = makeElement(); });
 
 const sandbox = {
   v8State: { benchmarks: [] },
-  document: { body: { classList: { contains: () => false } } },
+  document: {
+    body: { classList: { contains: () => false } },
+    createElement: () => makeElement()
+  },
   $: id => elements[id] || null
 };
 vm.createContext(sandbox);
@@ -310,6 +327,7 @@ test('current result is included with Canva and Weilo and all bars are sorted by
     ['今回の結果', 'Canva（V68参考）', 'Weilo（V68参考）'].includes(text)
   );
   assert.deepEqual(labels, ['Weilo（V68参考）', '今回の結果', 'Canva（V68参考）']);
+  assert.deepEqual(elements.v8RelativeBenchmarkChart.filledStyles, ['#a68adf', '#0f6868', '#a68adf']);
   assert.ok(elements.v8RelativeChartNote.textContent.includes('同一条件での性能順位を示すものではありません'));
 });
 
@@ -361,6 +379,49 @@ test('same-condition data reveals actual horizontal bars and measured values onl
   assert.ok(draw.includes('row.overallScore.toFixed(2)'));
   assert.doesNotMatch(draw, /median|95|順位/);
   assert.ok(draw.includes('row.isReference?palette.referenceBar:palette.otherBar'));
+});
+
+test('detailed comparison chart includes the current output in teal and sorts all bars by score descending', () => {
+  const report = makeReport({ summary: { overallScore: 98.5 } });
+  const comparators = [
+    makeReport({ analysisId: 'detail-high', software: 'High Editor', summary: { overallScore: 99.8 } }),
+    makeReport({ analysisId: 'detail-low', software: 'Low Editor', summary: { overallScore: 97.1 } })
+  ];
+  sandbox.v8State.benchmarks = comparators.flatMap((item, index) =>
+    sandbox.v8ParseBenchmarkFile(item, 'detail-comparator-' + index + '.json')
+  );
+  elements.v8BenchmarkChart.drawnText = [];
+  elements.v8BenchmarkChart.rectangles = [];
+
+  sandbox.v8RenderBenchmarkComparison(report);
+
+  const labels = elements.v8BenchmarkChart.drawnText.filter(text =>
+    ['High Editor', '今回：Test Editor', 'Low Editor'].includes(text)
+  );
+  assert.deepEqual(labels, ['High Editor', '今回：Test Editor', 'Low Editor']);
+
+  const bars = elements.v8BenchmarkChart.rectangles.filter(rect =>
+    rect.x === 270 && rect.height === 18
+  );
+  assert.deepEqual(bars.map(rect => rect.fillStyle), ['#527c70', '#0f8a78', '#527c70']);
+  assert.ok(elements.v8BenchmarkChartNote.textContent.includes('スコアの高い順'));
+  assert.ok(elements.v8BenchmarkChartNote.textContent.includes('今回の出力（ティール色）'));
+});
+
+test('detailed comparison chart does not invent a current-output bar when the score is N/A', () => {
+  const report = makeReport({ summary: { overallScore: null } });
+  sandbox.v8State.benchmarks = [];
+  elements.v8BenchmarkChart.drawnText = [];
+  elements.v8BenchmarkChart.rectangles = [];
+
+  sandbox.v8RenderBenchmarkComparison(report);
+
+  assert.ok(elements.v8BenchmarkChart.drawnText.includes('比較データなし'));
+  assert.equal(
+    elements.v8BenchmarkChart.rectangles.filter(rect => rect.x === 270 && rect.height === 18).length,
+    0
+  );
+  assert.ok(elements.v8BenchmarkChartNote.textContent.includes('今回の棒は表示していません'));
 });
 
 test('Easy results show the existing relative comparison before the collapsed detailed report', () => {

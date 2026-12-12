@@ -6817,7 +6817,13 @@ function v8RenderBenchmarkComparison(report){
   body.appendChild(tr);
  });
  const compatible=report?imported.filter(x=>v8SameBenchmarkContext(currentContext,x)):[];
- const chartRows=current?[current,...compatible]:compatible;
+ const chartRows=[
+  ...(current&&Number.isFinite(current.overallScore)?[current]:[]),
+  ...compatible.filter(row=>Number.isFinite(row.overallScore))
+ ].sort((a,b)=>
+  b.overallScore-a.overallScore||
+  (a.isCurrent?-1:b.isCurrent?1:String(a.software).localeCompare(String(b.software),'ja'))
+ );
  const ctx=chart.getContext('2d');
  if(ctx){
   const dark=document.body?.classList?.contains('vebl-theme-dark')===true;
@@ -6839,7 +6845,9 @@ function v8RenderBenchmarkComparison(report){
   }
  }
  const note=$('v8BenchmarkChartNote');
- if(note)note.textContent=report?(compatible.length?'基準素材・採点モデル・測定モード・シーン構成・サンプル数・出力仕様が一致する実測データ '+compatible.length+' 件を表示しています。':'同条件の比較対象はありません。Canva・Weiloの2件はVEBL V68 / standalone-score-v1の参考値として表に分離表示しています。'):'スコア算出後に今回の出力と比較対象を表示します。';
+ if(note)note.textContent=report
+  ?(Number.isFinite(current?.overallScore)?'今回の出力（ティール色）と同条件比較（ニュートラル色）をスコアの高い順に表示しています。 ':'今回の総合スコアは未算出のため、今回の棒は表示していません。 ')+(compatible.length?'基準素材・採点モデル・測定モード・シーン構成・サンプル数・出力仕様が一致する実測データ '+compatible.length+' 件を表示しています。':'同条件の比較対象はありません。Canva・WeiloのV68参考値は表と上部相対比較グラフに分けて表示しています。')
+  :'スコア算出後に今回の出力と同条件比較データを表示します。';
 }
 function v8RenderEnhancedReport(report){
  v8RenderRadar(report);v8RenderDegradation(report);v8RenderAlgorithmInference(report);v8RenderBenchmarkComparison(report);v8RenderRelativeBenchmark(report);
