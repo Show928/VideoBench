@@ -77,7 +77,9 @@ function makeElement() {
   'v8EnvironmentFilter', 'v8EnvironmentAdjustmentEnabled', 'v8EnvironmentAdjustmentStatus', 'v8EnvironmentApplyStatus', 'v8EnvironmentBuildNote', 'v8EnvironmentCurrentSummary', 'v8EnvOsName', 'v8EnvOsVersion', 'v8EnvOsBuild', 'v8EnvDeviceMaker', 'v8EnvDeviceModel', 'v8EnvCpu', 'v8EnvGpu', 'v8EnvBrowserName', 'v8EnvBrowserVersion', 'v8EnvTargetVersion', 'v8EnvTargetBuild', 'v8EnvEncoderMode', 'v8EnvEncoderEngine', 'v8EnvEncoderVersion'
 ].forEach(id => { elements[id] = makeElement(); });
 
+const environmentStorage = new Map();
 const sandbox = {
+  localStorage: { getItem(key) { return environmentStorage.has(key) ? environmentStorage.get(key) : null; }, setItem(key,value) { environmentStorage.set(key,String(value)); } },
   v8State: { benchmarks: [], scoreReport: null },
   document: {
     body: { classList: { contains: () => false } },
@@ -163,6 +165,34 @@ test('legacy reports without structured environment remain importable and explic
  const record=sandbox.v8ParseBenchmarkFile(makeReport(),'legacy-env.json')[0];
  assert.equal(record.environment.platform,'test-platform');assert.equal(sandbox.v8CompareEnvironments(record.environment,null).status,'unknown');
 });
+
+test('manual environment profiles persist between runs and stay scoped to each target application',()=>{
+ const entered=sandbox.v8NormalizeEnvironment({
+  os:{name:'Windows',version:'11',build:'22631'},
+  device:{manufacturer:'Dell',model:'XPS 15',cpu:'Intel Core i7',gpu:'RTX 4060'},
+  browser:{name:'Chrome',version:'134.0',engine:'Blink'},
+  targetApplication:{name:'Test Editor',version:'25.1',build:'25.1.2'},
+  encoder:{mode:'GPU',engine:'NVENC',version:'12'},
+  sources:{manualFields:['device.model','device.gpu','targetApplication.version','targetApplication.build']}
+ });
+ assert.equal(sandbox.v8SaveEnvironmentProfile(entered),true);
+ const fresh=sandbox.v8ApplyStoredEnvironmentProfile(sandbox.v8NormalizeEnvironment({
+  os:{name:'Windows',version:'11'},device:{manufacturer:'Dell',model:'',cpu:'',gpu:''},
+  browser:{name:'Chrome',version:'135.0',engine:'Blink'},
+  targetApplication:{name:'Test Editor',version:'',build:''}
+ }),'Test Editor');
+ assert.equal(fresh.device.model,'XPS 15');
+ assert.equal(fresh.device.gpu,'RTX 4060');
+ assert.equal(fresh.browser.version,'135.0');
+ assert.equal(fresh.targetApplication.version,'25.1');
+ const other=sandbox.v8ApplyStoredEnvironmentProfile(sandbox.v8NormalizeEnvironment({
+  os:{name:'Windows',version:'11'},device:{model:''},browser:{name:'Chrome',version:'135.0'},
+  targetApplication:{name:'Other Editor',version:''}
+ }),'Other Editor');
+ assert.equal(other.device.model,'XPS 15');
+ assert.equal(other.targetApplication.version,'');
+});
+
 test('environment comparison distinguishes same, different and incomplete records without changing strict scoring conditions',()=>{
  const base={schema:'VEBL-Verification-Environment-1.0',os:{name:'Windows',version:'11'},device:{model:'XPS 15'},browser:{name:'Chrome',version:'134'},targetApplication:{name:'Test Editor',version:'25.1'}};
  const same=JSON.parse(JSON.stringify(base)),different={...base,os:{name:'Windows',version:'10'}};
