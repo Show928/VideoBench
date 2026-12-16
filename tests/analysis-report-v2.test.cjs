@@ -202,7 +202,7 @@ test('environment details controls remain collapsed and compact in the compariso
  assert.match(html,/environment:await v8CollectEnvironmentMetadata\(p\.software\)/);assert.match(html,/verificationEnvironment/);
 });
 
-test('VEBL-Analysis-Report-2.0 is imported as a single report',test('VEBL-Analysis-Report-2.0 is imported as a single report', () => {
+test('VEBL-Analysis-Report-2.0 is imported as a single report', () => {
   const records = sandbox.v8ParseBenchmarkFile(makeReport(), 'report-v2.json');
   assert.equal(records.length, 1);
   assert.equal(records[0].sourceSchema, 'VEBL-Analysis-Report-2.0');
