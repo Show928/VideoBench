@@ -1331,7 +1331,7 @@ body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-chart-legend 
       <div>
         <span class="v8-relative-kicker">SOFTWARE COMPARISON</span>
         <h3 id="v8RelativeBenchmarkTitle">他ソフトとの相対比較</h3>
-        <p>同条件データを優先し、同条件データがない場合は参考ベンチマークを分けて表示します。</p>
+        <p>今回の結果と比較対象をスコア順に並べ、今回の結果だけを色で強調します。</p>
       </div>
       <span class="v8-relative-source" id="v8RelativeSource">比較データなし</span>
     </div>
@@ -1349,7 +1349,7 @@ body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-chart-legend 
         </div>
         <div class="v8-relative-chart-axis-caption">VEBL総合スコア（0〜100点）</div>
       </div>
-      <canvas class="hidden" id="v8RelativeBenchmarkChart" width="1100" height="240" aria-label="同条件の実測スコアを0点から100点で比較する横棒グラフ"></canvas>
+      <canvas class="hidden" id="v8RelativeBenchmarkChart" width="1100" height="240" aria-label="今回の結果と他ソフトの総合スコアをスコア順で比較する一覧"></canvas>
       <div class="v8-relative-chart-legend hidden" id="v8RelativeChartLegend">
         <span><i class="current"></i>今回の出力</span>
         <span><i></i>比較ソフト</span>
@@ -1413,7 +1413,7 @@ body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-chart-legend 
   </div>
   <div class="v8-major-tools" id="v8MajorToolList"></div>
   <div class="v8-benchmark-chart-wrap">
-    <canvas id="v8BenchmarkChart" width="1100" height="260" aria-label="同条件の総合品質スコア比較"></canvas>
+    <canvas id="v8BenchmarkChart" width="1100" height="260" aria-label="今回の結果と同条件の総合品質スコア比較一覧"></canvas>
     <div class="small" id="v8BenchmarkChartNote"></div>
   </div>
   <div class="tablewrap section">
@@ -6168,50 +6168,63 @@ const V8_MAJOR_TOOLS=[
  {label:'iMovie',aliases:['imovie']},
  {label:'その他・独自ツール',aliases:[]}
 ];
-function v8DrawRelativeChart(canvas,rows){
+function v8DrawComparisonRankingList(canvas,rows,options={}){
  if(!canvas)return;
  const ctx=canvas.getContext?.('2d');
  if(!ctx)return;
  const dark=document.body?.classList?.contains('vebl-theme-dark')===true;
  const palette=dark
-  ?{bg:'#111c19',grid:'#354a43',tick:'#a5b7ae',currentLabel:'#9bdcca',otherLabel:'#c5d4cd',referenceLabel:'#d0bdf2',currentBar:'#55b2a4',otherBar:'#527c70',referenceBar:'#a68adf',value:'#e5eee9',caption:'#a5b7ae'}
-  :{bg:'#fbfdfc',grid:'#e0eae4',tick:'#829189',currentLabel:'#0f6868',otherLabel:'#526b62',referenceLabel:'#725a9e',currentBar:'#0f6868',otherBar:'#9dbab0',referenceBar:'#a68adf',value:'#304b42',caption:'#71847c'};
+  ?{bg:'#0a111a',row:'#111e29',currentRow:'#142a29',grid:'#344455',tick:'#a5b7ae',label:'#c5d4cd',currentLabel:'#9bdcca',track:'#263342',currentBar:'#55b2a4',otherBar:'#527c70',value:'#e5eee9',caption:'#a5b7ae'}
+  :{bg:'#fbfcfe',row:'#ffffff',currentRow:'#edf7f3',grid:'#dce5e0',tick:'#7d8c84',label:'#40564c',currentLabel:'#0f7468',track:'#e8eeeb',currentBar:'#0f8a78',otherBar:'#8da49a',value:'#30443b',caption:'#71847c'};
  const availableWidth=canvas.parentElement?.clientWidth||canvas.clientWidth||1100;
- const width=Math.max(320,Math.min(1100,Math.floor(availableWidth-18)));
+ const width=Math.max(320,Math.min(1100,Math.floor(availableWidth-12)));
  const compact=width<480,medium=width<760;
- const rowHeight=compact?38:43,top=compact?32:38;
- const left=compact?126:medium?205:292,right=compact?42:medium?58:78;
- const barWidth=Math.max(80,width-left-right),height=Math.max(132,top+rows.length*rowHeight+32);
- const fontSize=compact?9:medium?10:12,labelLimit=compact?18:medium?26:36;
- const minScore=0,maxScore=100,span=maxScore-minScore;
+ const rowHeight=compact?32:medium?35:38,top=compact?31:35,bottom=compact?25:29;
+ const labelWidth=Math.round(width*(compact ? 0.34 : medium ? 0.30 : 0.28));
+ const valueWidth=compact?48:medium?56:64;
+ const barLeft=labelWidth+12,barWidth=Math.max(60,width-barLeft-valueWidth-18);
+ const height=Math.max(118,top+rows.length*rowHeight+bottom);
+ const fontSize=compact?9:medium?10:12;
+ const labelLimit=Math.max(10,Math.floor((labelWidth-16)/(fontSize*.95)));
+ const ticks=[0,25,50,75,100];
  canvas.width=width;canvas.height=height;
  ctx.clearRect(0,0,width,height);ctx.fillStyle=palette.bg;ctx.fillRect(0,0,width,height);
- ctx.font=fontSize+'px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';
  ctx.textBaseline='middle';
- const ticks=[0,25,50,75,100];
+ ctx.font=(compact?9:10)+'px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';
+ ctx.fillStyle=palette.caption;ctx.textAlign='left';
+ ctx.fillText('VEBL総合スコア（0〜100点）',8,14);
+ if(!rows.length){
+  ctx.fillStyle=palette.label;ctx.font='700 13px system-ui';ctx.fillText(options.emptyText||'比較データなし',12,57);
+  if(options.emptyNote){ctx.font='11px system-ui';ctx.fillText(options.emptyNote,12,80);}
+  return;
+ }
+ const axisBottom=top+rows.length*rowHeight+8;
  ticks.forEach(tick=>{
-  const x=left+barWidth*(tick-minScore)/span;
-  ctx.strokeStyle=palette.grid;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,top-10);ctx.lineTo(x,top+rows.length*rowHeight-6);ctx.stroke();
-  ctx.fillStyle=palette.tick;ctx.textAlign='center';ctx.fillText(String(tick),x,top+rows.length*rowHeight+8);
+  const x=barLeft+barWidth*tick/100;
+  ctx.strokeStyle=palette.grid;ctx.lineWidth=1;ctx.beginPath();
+  ctx.moveTo(x,top-3);ctx.lineTo(x,top+rows.length*rowHeight-2);ctx.stroke();
+  ctx.fillStyle=palette.tick;ctx.textAlign='center';ctx.fillText(String(tick),x,axisBottom);
  });
  rows.forEach((row,index)=>{
-  const y=top+index*rowHeight;
-  const label=row.isCurrent?'今回の結果':String(row.displayLabel||row.software||'未記録');
-  ctx.textAlign='right';ctx.fillStyle=row.isCurrent?palette.currentLabel:row.isReference?palette.referenceLabel:palette.otherLabel;
-  ctx.font=(row.isCurrent?'700 ':'')+fontSize+'px system-ui';
-  ctx.fillText(label.length>labelLimit?label.slice(0,labelLimit-1)+'…':label,left-8,y+10);
-  const score=Number.isFinite(row.overallScore)?Math.max(minScore,Math.min(maxScore,row.overallScore)):minScore;
-  const bar=Math.max(0,barWidth*(score-minScore)/span);
-  ctx.fillStyle=row.isCurrent?palette.currentBar:row.isReference?palette.referenceBar:palette.otherBar;ctx.beginPath();
-  if(typeof ctx.roundRect==='function')ctx.roundRect(left,y+2,bar,17,5);else ctx.rect(left,y+2,bar,17);
-  ctx.fill();
-  const value=Number.isFinite(row.overallScore)?row.overallScore.toFixed(2):'N/A';
-  ctx.font='700 '+fontSize+'px system-ui';ctx.fillStyle=palette.value;
-  if(left+bar+40>width-4){ctx.textAlign='right';ctx.fillText(value,width-5,y+10);}
-  else{ctx.textAlign='left';ctx.fillText(value,left+bar+6,y+10);}
+  const y=top+index*rowHeight,middle=y+rowHeight/2;
+  ctx.fillStyle=row.isCurrent?palette.currentRow:palette.row;
+  ctx.fillRect(4,y+1,width-8,rowHeight-3);
+  ctx.textAlign='left';ctx.font=(row.isCurrent?'700 ':'')+fontSize+'px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';
+  ctx.fillStyle=row.isCurrent?palette.currentLabel:palette.label;
+  let label=row.isCurrent?(options.currentLabel||'今回の結果'):String(row.displayLabel||row.software||'未記録');
+  if(label.length>labelLimit)label=label.slice(0,labelLimit-1)+'…';
+  ctx.fillText(label,10,middle+0.5);
+  ctx.fillStyle=palette.track;ctx.fillRect(barLeft,middle-7,barWidth,14);
+  const score=Number.isFinite(row.overallScore)?Math.max(0,Math.min(100,row.overallScore)):0;
+  const filledWidth=barWidth*score/100;
+  ctx.fillStyle=row.isCurrent?palette.currentBar:palette.otherBar;
+  if(filledWidth>0)ctx.fillRect(barLeft,middle-7,filledWidth,14);
+  ctx.textAlign='right';ctx.font='700 '+fontSize+'px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';
+  ctx.fillStyle=palette.value;ctx.fillText(Number.isFinite(row.overallScore)?row.overallScore.toFixed(2):'N/A',width-8,middle+0.5);
  });
- ctx.fillStyle=palette.caption;ctx.font=(compact?9:10)+'px system-ui';ctx.textAlign='left';
- ctx.fillText('VEBL総合スコア（0〜100点）',left,15);
+}
+function v8DrawRelativeChart(canvas,rows){
+ v8DrawComparisonRankingList(canvas,rows,{currentLabel:'今回の結果'});
 }
 function v8RelativeBenchmarkRecords(report){
  const context=v8BenchmarkContextFromReport(report);
@@ -6270,7 +6283,7 @@ function v8RenderRelativeBenchmark(report){
  const comparators=report?v8RelativeBenchmarkRecords(report):[];
  const references=(Array.isArray(V8_REFERENCE_BENCHMARKS)?V8_REFERENCE_BENCHMARKS:[])
   .filter(row=>Number.isFinite(row.overallScore))
-  .map(row=>({...row,isReference:true,displayLabel:String(row.software||'未記録')+'（V68参考）'}));
+  .map(row=>({...row,displayLabel:String(row.software||'未記録')+'（V68参考）'}));
  const sameConditionRows=comparators.map(row=>({
   software:row.software,displayLabel:String(row.software||'未記録'),overallScore:row.overallScore,
   profile:row.profile,createdAt:row.createdAt,scoreModel:row.scoreModel
@@ -6280,35 +6293,32 @@ function v8RenderRelativeBenchmark(report){
    .filter(row=>Number.isFinite(row.overallScore))
    .sort((a,b)=>b.overallScore-a.overallScore||String(a.software).localeCompare(String(b.software),'ja'));
   if(!rows.length){setNoData();return;}
-  if(source){source.textContent='今回の結果なし・参考データ';source.classList.remove('real');source.classList.add('reference');}
+  if(source){source.textContent='比較対象のみ';source.classList.remove('real');source.classList.remove('reference');}
   if(empty)empty.classList.add('hidden');
   if(canvas)canvas.classList.remove('hidden');
   if(legend){
    legend.classList.remove('hidden');
-   const parts=[];
-   if(sameConditionRows.length)parts.push('<span><i></i>同条件比較</span>');
-   if(references.length)parts.push('<span><i class="reference"></i>V68参考値</span>');
-   legend.innerHTML=parts.join('');
+   legend.innerHTML='<span><i></i>比較対象</span>';
   }
   const note=$('v8RelativeChartNote');
-  if(note)note.textContent='今回の総合スコアは未算出のため、今回の結果は一時表示にも含めていません。表示している登録済み実測値とV68参考値は別系列です。V68参考値は採点モデルが異なるため、同条件での性能順位を示すものではありません。';
+  if(note)note.textContent='今回の総合スコアは未算出のため、今回の行は表示していません。登録済みデータとCanva・WeiloのV68参考値は同じ一覧・同じニュートラル色で表示しています。V68参考値は採点モデルが異なるため、同一条件での性能順位を示すものではありません。';
   v8DrawRelativeChart(canvas,rows);
   return;
  }
  if(!comparators.length&&!references.length){setNoData();return;}
  if(source){
-  source.textContent=comparators.length?'今回＋同条件＋参考データ':'今回の結果＋参考データ';
+  source.textContent='今回＋比較対象';
   source.classList.toggle('real',comparators.length>0);
-  source.classList.add('reference');
+  source.classList.remove('reference');
  }
  if(empty)empty.classList.add('hidden');
  if(canvas)canvas.classList.remove('hidden');
  if(legend){
   legend.classList.remove('hidden');
-  legend.innerHTML='<span><i class="current"></i>今回の結果</span><span><i></i>同条件比較</span><span><i class="reference"></i>V68参考値</span>';
+  legend.innerHTML='<span><i class="current"></i>今回の結果</span><span><i></i>比較対象</span>';
  }
  const note=$('v8RelativeChartNote');
- if(note)note.textContent='今回の結果（ティール色）は表示中の分析レポートだけに付く一時表示で、比較データには登録・保存されません。スコア数値の高い順に表示しています。今回の結果は現行採点モデル、Canva・WeiloはVEBL V68 / standalone-score-v1の参考値です。採点モデルが異なるため、V68参考値との並び順は数値順であり、同一条件での性能順位を示すものではありません。ソフト名はアップロードZIP名に基づきます。';
+ if(note)note.textContent='Cinebench風の一覧形式でスコアの高い順に表示しています。今回の結果だけをティール色、他ソフトとCanva・Weiloの参考値は同じニュートラル色に統一しています。今回の棒は表示中の分析結果だけに付く一時表示で、比較データには登録・保存されません。Canva・WeiloはVEBL V68 / standalone-score-v1の参考値で、現行モデルとは異なるため、並び順は数値順であり同一条件の性能順位を示すものではありません。';
  const current={software:String(report.software||'今回の結果'),displayLabel:'今回の結果',overallScore:score,isCurrent:true,scoreModel:report.scoreModel||''};
  const rows=[current,...sameConditionRows,...references]
   .filter(row=>Number.isFinite(row.overallScore))
@@ -6825,29 +6835,15 @@ function v8RenderBenchmarkComparison(report){
   b.overallScore-a.overallScore||
   (a.isCurrent?-1:b.isCurrent?1:String(a.software).localeCompare(String(b.software),'ja'))
  );
- const ctx=chart.getContext('2d');
- if(ctx){
-  const dark=document.body?.classList?.contains('vebl-theme-dark')===true;
-  const palette=dark
-   ?{bg:'#111c19',grid:'#354a43',tick:'#a5b7ae',currentLabel:'#9bdcca',otherLabel:'#c5d4cd',currentBar:'#55b2a4',otherBar:'#527c70',value:'#e5eee9',empty:'#c5d4cd'}
-   :{bg:'#10201d',grid:'#2e4941',tick:'#a5b7ae',currentLabel:'#b1e5d7',otherLabel:'#c5d4cd',currentBar:'#0f8a78',otherBar:'#527c70',value:'#edf5f0',empty:'#c5d4cd'};
-  const rowH=42;chart.width=1100;chart.height=Math.max(190,chartRows.length*rowH+62);ctx.clearRect(0,0,chart.width,chart.height);ctx.fillStyle=palette.bg;ctx.fillRect(0,0,chart.width,chart.height);
-  ctx.font='12px system-ui';ctx.textBaseline='middle';
-  if(!chartRows.length){ctx.fillStyle=palette.empty;ctx.font='700 14px system-ui';ctx.fillText('比較データなし',24,48);ctx.font='12px system-ui';ctx.fillText('VEBL詳細JSONを読み込むと、条件が一致する実測レポートを比較できます。',24,74);}
-  else{
-   const left=270,top=30,barW=720;
-   for(let tick=0;tick<=100;tick+=20){const x=left+barW*tick/100;ctx.strokeStyle=palette.grid;ctx.beginPath();ctx.moveTo(x,top-8);ctx.lineTo(x,chart.height-18);ctx.stroke();ctx.fillStyle=palette.tick;ctx.textAlign='center';ctx.fillText(String(tick),x,chart.height-9);}
-   chartRows.forEach((row,i)=>{
-    const y=top+i*rowH+12;ctx.textAlign='right';ctx.fillStyle=row.isCurrent?palette.currentLabel:palette.otherLabel;ctx.fillText((row.isCurrent?'今回：':'')+String(row.software).slice(0,34),left-14,y+9);
-    const value=Number.isFinite(row.overallScore)?Math.max(0,Math.min(100,row.overallScore)):0;
-    ctx.fillStyle=row.isCurrent?palette.currentBar:palette.otherBar;ctx.fillRect(left,y,barW*value/100,18);
-    ctx.textAlign='left';ctx.fillStyle=palette.value;ctx.fillText(Number.isFinite(row.overallScore)?value.toFixed(2):'N/A',left+barW*value/100+8,y+9);
-   });
-  }
- }
+ v8DrawComparisonRankingList(chart,chartRows,{
+  currentLabel:current?'今回：'+String(current.software):'今回の出力',
+  emptyText:'比較データなし',
+  emptyNote:'同じ測定条件の比較レポートが登録されると一覧に表示します。'
+ });
+
  const note=$('v8BenchmarkChartNote');
  if(note)note.textContent=report
-  ?(Number.isFinite(current?.overallScore)?'今回の出力（ティール色）は表示中の分析結果だけに付く一時表示で、比較データには登録・保存されません。今回の出力と同条件比較（ニュートラル色）をスコアの高い順に表示しています。 ':'今回の総合スコアは未算出のため、今回の棒は表示していません（一時表示なし）。 ')+(compatible.length?'基準素材・採点モデル・測定モード・シーン構成・サンプル数・出力仕様が一致する実測データ '+compatible.length+' 件を表示しています。':'同条件の比較対象はありません。Canva・WeiloのV68参考値は表と上部相対比較グラフに分けて表示しています。')
+  ?(Number.isFinite(current?.overallScore)?'今回の出力（ティール色）は表示中の分析結果だけに付く一時表示で、比較データには登録・保存されません。今回の出力と同条件比較（ニュートラル色）をスコアの高い順に表示しています。 ':'今回の総合スコアは未算出のため、今回の棒は表示していません（一時表示なし）。 ')+(compatible.length?'基準素材・採点モデル・測定モード・シーン構成・サンプル数・出力仕様が一致する実測データ '+compatible.length+' 件を表示しています。':'同条件の比較対象はありません。Canva・WeiloのV68参考値は上部の相対比較一覧に含め、同じニュートラル色で表示しています。')
   :'スコア算出後に今回の出力と同条件比較データを表示します。';
 }
 function v8RenderEnhancedReport(report){

@@ -16,8 +16,7 @@ function sliceBetween(startMarker, endMarker) {
 }
 
 const extracted = [
-  sliceBetween('const V8_MAJOR_TOOLS=[', 'function v8DrawRelativeChart('),
-  sliceBetween('function v8DrawRelativeChart(', 'function v8ReportItem'),
+  sliceBetween('const V8_MAJOR_TOOLS=[', 'function v8ReportItem'),
   sliceBetween('function v8BuildBenchmarkConditions(runReport){', 'function v8LoadBenchmarkStore()'),
   sliceBetween('function v8NormalizeToolName(name){', 'function v8RenderBenchmarkComparison(report)'),
   sliceBetween('function v8RenderBenchmarkComparison(report){', 'function v8RenderEnhancedReport(report){'),
@@ -60,6 +59,7 @@ function makeElement() {
         clearRect() {},
         fillRect(x, y, width, height) {
           target.rectangles.push({ x, y, width, height, fillStyle: this.fillStyle });
+          target.filledStyles.push(this.fillStyle);
         },
         beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
         roundRect() {}, rect() {},
@@ -304,10 +304,11 @@ test('V68 reference rows remain visible when the current report has no overall s
   elements.v8RelativeBenchmarkChart.drawnText = [];
   sandbox.v8RenderRelativeBenchmark(makeReport({ summary: { overallScore: null } }));
 
-  assert.equal(elements.v8RelativeSource.textContent, '今回の結果なし・参考データ');
+  assert.equal(elements.v8RelativeSource.textContent, '比較対象のみ');
   assert.equal(elements.v8RelativeEmptyState.classList.contains('hidden'), true);
   assert.equal(elements.v8RelativeBenchmarkChart.classList.contains('hidden'), false);
-  assert.ok(elements.v8RelativeChartLegend.textContent.includes('V68参考値'));
+  assert.ok(elements.v8RelativeChartLegend.textContent.includes('比較対象'));
+  assert.equal(elements.v8RelativeChartLegend.textContent.includes('V68参考値'), false);
   assert.ok(elements.v8RelativeChartNote.textContent.includes('今回の総合スコアは未算出'));
   const labels = elements.v8RelativeBenchmarkChart.drawnText.filter(text =>
     ['Canva（V68参考）', 'Weilo（V68参考）', '今回の結果'].includes(text)
@@ -320,16 +321,20 @@ test('current result is included with Canva and Weilo and all bars are sorted by
   elements.v8RelativeBenchmarkChart.drawnText = [];
   const report = makeReport({ summary: { overallScore: 99.25 } });
   sandbox.v8RenderRelativeBenchmark(report);
-  assert.equal(elements.v8RelativeSource.textContent, '今回の結果＋参考データ');
+  assert.equal(elements.v8RelativeSource.textContent, '今回＋比較対象');
   assert.equal(elements.v8RelativeEmptyState.classList.contains('hidden'), true);
   assert.equal(elements.v8RelativeBenchmarkChart.classList.contains('hidden'), false);
   assert.ok(elements.v8RelativeChartLegend.textContent.includes('今回の結果'));
-  assert.ok(elements.v8RelativeChartLegend.textContent.includes('V68参考値'));
+  assert.ok(elements.v8RelativeChartLegend.textContent.includes('比較対象'));
+  assert.equal(elements.v8RelativeChartLegend.textContent.includes('V68参考値'), false);
   const labels = elements.v8RelativeBenchmarkChart.drawnText.filter(text =>
     ['今回の結果', 'Canva（V68参考）', 'Weilo（V68参考）'].includes(text)
   );
   assert.deepEqual(labels, ['Weilo（V68参考）', '今回の結果', 'Canva（V68参考）']);
-  assert.deepEqual(elements.v8RelativeBenchmarkChart.filledStyles.slice(-3), ['#a68adf', '#0f6868', '#a68adf']);
+  const relativeBars = elements.v8RelativeBenchmarkChart.rectangles.filter(rect =>
+    rect.height === 14 && ['#0f8a78', '#8da49a'].includes(rect.fillStyle)
+  );
+  assert.deepEqual(relativeBars.map(rect => rect.fillStyle), ['#8da49a', '#0f8a78', '#8da49a']);
   assert.ok(elements.v8RelativeChartNote.textContent.includes('同一条件での性能順位を示すものではありません'));
 });
 
@@ -372,15 +377,16 @@ test('same-condition data reveals actual horizontal bars and measured values onl
   const comparator = makeReport({ analysisId: 'analysis-test-comparator', software: 'Other Editor', summary: { overallScore: 97.25 } });
   sandbox.v8State.benchmarks = sandbox.v8ParseBenchmarkFile(comparator, 'comparator.json');
   sandbox.v8RenderRelativeBenchmark(report);
-  assert.equal(elements.v8RelativeSource.textContent, '今回＋同条件＋参考データ');
+  assert.equal(elements.v8RelativeSource.textContent, '今回＋比較対象');
   assert.equal(elements.v8RelativeEmptyState.classList.contains('hidden'), true);
   assert.equal(elements.v8RelativeBenchmarkChart.classList.contains('hidden'), false);
   assert.equal(elements.v8RelativeChartLegend.classList.contains('hidden'), false);
-  const draw = sliceBetween('function v8DrawRelativeChart(', 'function v8RelativeBenchmarkRecords');
+  const draw = sliceBetween('function v8DrawComparisonRankingList(', 'function v8RelativeBenchmarkRecords');
   assert.ok(draw.includes('const ticks=[0,25,50,75,100]'));
   assert.ok(draw.includes('row.overallScore.toFixed(2)'));
   assert.doesNotMatch(draw, /median|95|順位/);
-  assert.ok(draw.includes('row.isReference?palette.referenceBar:palette.otherBar'));
+  assert.ok(draw.includes('row.isCurrent?palette.currentBar:palette.otherBar'));
+  assert.doesNotMatch(draw, /referenceBar|referenceLabel/);
 });
 
 
@@ -417,7 +423,7 @@ test('current analysis output is temporary and is removed without changing regis
   assert.equal(elements.v8RelativeBenchmarkChart.drawnText.includes('今回の結果'), false);
   assert.ok(elements.v8RelativeBenchmarkChart.drawnText.includes('Canva（V68参考）'));
   assert.equal(
-    elements.v8BenchmarkChart.rectangles.filter(rect => rect.x === 270 && rect.height === 18).length,
+    elements.v8BenchmarkChart.rectangles.filter(rect => rect.height === 14 && ['#0f8a78', '#8da49a'].includes(rect.fillStyle)).length,
     0
   );
   assert.deepEqual(Array.from(sandbox.v8State.benchmarks, record => record.id), registeredIds);
@@ -449,9 +455,9 @@ test('detailed comparison chart includes the current output in teal and sorts al
   assert.deepEqual(labels, ['High Editor', '今回：Test Editor', 'Low Editor']);
 
   const bars = elements.v8BenchmarkChart.rectangles.filter(rect =>
-    rect.x === 270 && rect.height === 18
+    rect.height === 14 && ['#0f8a78', '#8da49a'].includes(rect.fillStyle)
   );
-  assert.deepEqual(bars.map(rect => rect.fillStyle), ['#527c70', '#0f8a78', '#527c70']);
+  assert.deepEqual(bars.map(rect => rect.fillStyle), ['#8da49a', '#0f8a78', '#8da49a']);
   assert.ok(elements.v8BenchmarkChartNote.textContent.includes('スコアの高い順'));
   assert.ok(elements.v8BenchmarkChartNote.textContent.includes('今回の出力（ティール色）'));
 });
@@ -466,7 +472,7 @@ test('detailed comparison chart does not invent a current-output bar when the sc
 
   assert.ok(elements.v8BenchmarkChart.drawnText.includes('比較データなし'));
   assert.equal(
-    elements.v8BenchmarkChart.rectangles.filter(rect => rect.x === 270 && rect.height === 18).length,
+    elements.v8BenchmarkChart.rectangles.filter(rect => rect.height === 14 && ['#0f8a78', '#8da49a'].includes(rect.fillStyle)).length,
     0
   );
   assert.ok(elements.v8BenchmarkChartNote.textContent.includes('今回の棒は表示していません'));
