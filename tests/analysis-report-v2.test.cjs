@@ -239,6 +239,8 @@ test('environment details controls remain collapsed and compact in the compariso
  const panel=html.slice(html.indexOf('id="v8RelativeBenchmark"'),html.indexOf('</section>',html.indexOf('id="v8RelativeBenchmark"')));
  assert.match(panel,/<details class="v8-environment-details"/);assert.match(panel,/<select id="v8EnvironmentFilter"/);assert.match(panel,/<input id="v8EnvironmentAdjustmentEnabled" type="checkbox"/);
  assert.match(html,/environment:await v8CollectEnvironmentMetadata\(p\.software\)/);assert.match(html,/verificationEnvironment/);
+ assert.match(html,/adjustment\?'（補正）':''/);
+ assert.match(html,/body\.vebl-theme-dark \.v8-environment-fields input/);
 });
 
 test('VEBL-Analysis-Report-2.0 is imported as a single report', () => {

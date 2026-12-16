@@ -438,6 +438,17 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
 .v8-environment-details .actions button{min-height:32px;padding:6px 10px;font-size:11px}
 @media(max-width:760px){.v8-environment-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.v8-environment-fields{grid-template-columns:1fr}.v8-environment-toolbar{gap:7px}}
+body.vebl-theme-dark .v8-environment-toolbar{color:#a5b7ae}
+body.vebl-theme-dark .v8-environment-adjust-status,
+body.vebl-theme-dark .v8-environment-current,
+body.vebl-theme-dark .v8-environment-details>p{color:#a5b7ae}
+body.vebl-theme-dark .v8-environment-details{border-color:#354a43}
+body.vebl-theme-dark .v8-environment-details>summary{color:#dce7e1}
+body.vebl-theme-dark .v8-environment-toolbar select,
+body.vebl-theme-dark .v8-environment-fields input{background:#202e2a;color:#e5eee9;border-color:#40564d}
+body.vebl-theme-dark .v8-environment-toolbar select:focus-visible,
+body.vebl-theme-dark .v8-environment-fields input:focus-visible{outline:2px solid #55b2a4;outline-offset:2px}
+
 </style>
 <style id="veblSeekFailureStyles">
 body.vebl-two-screen .vebl-flow-failure{width:min(820px,100%);margin:18px auto 0;padding:clamp(20px,3vw,30px);border:1px solid #e7c9c2;border-left:4px solid #bb6251;border-radius:14px;background:#fff9f7;color:#50332e;box-shadow:0 5px 18px rgba(89,48,39,.05)}
@@ -6521,7 +6532,7 @@ function v8RenderRelativeBenchmark(report){
  const adjustmentEnabled=v8EnvironmentAdjustmentIsEnabled();
  const sameConditionRows=comparators.map(row=>{
   const adjustment=adjustmentEnabled?v8EstimateEnvironmentAdjustment(currentRecord,row,v8State.benchmarks):null;
-  return{software:row.software,displayLabel:String(row.software||'未記録'),overallScore:adjustment?.adjustedScore??row.overallScore,originalOverallScore:row.overallScore,environmentAdjustment:adjustment,profile:row.profile,createdAt:row.createdAt,scoreModel:row.scoreModel,environment:row.environment};
+  return{software:row.software,displayLabel:String(row.software||'未記録')+(adjustment?'（補正）':''),overallScore:adjustment?.adjustedScore??row.overallScore,originalOverallScore:row.overallScore,environmentAdjustment:adjustment,profile:row.profile,createdAt:row.createdAt,scoreModel:row.scoreModel,environment:row.environment};
  });
  const adjustmentCount=sameConditionRows.filter(row=>row.environmentAdjustment).length;
  const adjustmentSummary=adjustmentEnabled?(adjustmentCount?'環境補正 '+adjustmentCount+'件適用（最大±1.00点）':'補正データ不足のため実測値を表示'):'環境補正OFF';
@@ -7035,7 +7046,7 @@ function v8RenderBenchmarkComparison(report){
  });
  const compatibleAll=report?imported.filter(x=>v8SameBenchmarkContext(currentContext,x)):[];
  const compatible=compatibleAll.filter(row=>v8EnvironmentFilterMatches(currentContext.environment,row.environment,filter));
- const chartComparators=compatible.filter(row=>Number.isFinite(row.overallScore)).map(row=>{const adjustment=adjustmentEnabled?v8EstimateEnvironmentAdjustment(current,row,v8State.benchmarks):null;return{...row,originalOverallScore:row.overallScore,environmentAdjustment:adjustment,overallScore:adjustment?.adjustedScore??row.overallScore};});
+ const chartComparators=compatible.filter(row=>Number.isFinite(row.overallScore)).map(row=>{const adjustment=adjustmentEnabled?v8EstimateEnvironmentAdjustment(current,row,v8State.benchmarks):null;return{...row,displayLabel:String(row.software||'未記録')+(adjustment?'（補正）':''),originalOverallScore:row.overallScore,environmentAdjustment:adjustment,overallScore:adjustment?.adjustedScore??row.overallScore};});
  const chartRows=[...(current&&Number.isFinite(current.overallScore)?[current]:[]),...chartComparators].sort((a,b)=>b.overallScore-a.overallScore||(a.isCurrent?-1:b.isCurrent?1:String(a.software).localeCompare(String(b.software),'ja')));
  v8DrawComparisonRankingList(chart,chartRows,{currentLabel:current?'今回：'+String(current.software):'今回の出力',emptyText:'比較データなし',emptyNote:'同じ採点条件と選択した環境条件の比較レポートが登録されると一覧に表示します。'});
  const adjustmentCount=chartComparators.filter(row=>row.environmentAdjustment).length,adjustmentSummary=adjustmentEnabled?(adjustmentCount?'環境補正 '+adjustmentCount+'件適用（最大±1.00点）':'補正データ不足のため実測値を表示'):'環境補正OFF';
