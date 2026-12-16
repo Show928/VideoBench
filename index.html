@@ -4794,6 +4794,7 @@ function setMeta(id,file,v){mediaResources.publishMetadata(id==='sourceMeta'?'re
 function resetVideoMeta(id,firstLabel='未選択'){mediaResources.publishReset(id==='sourceMeta'?'reference':'export',firstLabel);}
 function invalidateMeasurementResult(message='入力動画が変更されました。再分析してください。'){
  if(state.busy)state.cancel=true;state.rows=[];state.lastReport=null;state.lastRunSourceFile=state.lastRunExportFile=null;window.__veblClearResultSnapshot?.(message);
+ window.__veblClearTemporaryScoreReport?.();
  window.__veblUpdateMeasureStatus?.();
 }
 window.__veblInvalidateMeasurementResult=invalidateMeasurementResult;
@@ -6290,7 +6291,7 @@ function v8RenderRelativeBenchmark(report){
    legend.innerHTML=parts.join('');
   }
   const note=$('v8RelativeChartNote');
-  if(note)note.textContent='今回の総合スコアは未算出のため、今回の結果は比較対象に含めていません。表示している登録済み実測値とV68参考値は別系列です。V68参考値は採点モデルが異なるため、同条件での性能順位を示すものではありません。';
+  if(note)note.textContent='今回の総合スコアは未算出のため、今回の結果は一時表示にも含めていません。表示している登録済み実測値とV68参考値は別系列です。V68参考値は採点モデルが異なるため、同条件での性能順位を示すものではありません。';
   v8DrawRelativeChart(canvas,rows);
   return;
  }
@@ -6307,7 +6308,7 @@ function v8RenderRelativeBenchmark(report){
   legend.innerHTML='<span><i class="current"></i>今回の結果</span><span><i></i>同条件比較</span><span><i class="reference"></i>V68参考値</span>';
  }
  const note=$('v8RelativeChartNote');
- if(note)note.textContent='スコア数値の高い順に表示しています。今回の結果は現行採点モデル、Canva・WeiloはVEBL V68 / standalone-score-v1の参考値です。採点モデルが異なるため、V68参考値との並び順は数値順であり、同一条件での性能順位を示すものではありません。ソフト名はアップロードZIP名に基づきます。';
+ if(note)note.textContent='今回の結果（ティール色）は表示中の分析レポートだけに付く一時表示で、比較データには登録・保存されません。スコア数値の高い順に表示しています。今回の結果は現行採点モデル、Canva・WeiloはVEBL V68 / standalone-score-v1の参考値です。採点モデルが異なるため、V68参考値との並び順は数値順であり、同一条件での性能順位を示すものではありません。ソフト名はアップロードZIP名に基づきます。'
  const current={software:String(report.software||'今回の結果'),displayLabel:'今回の結果',overallScore:score,isCurrent:true,scoreModel:report.scoreModel||''};
  const rows=[current,...sameConditionRows,...references]
   .filter(row=>Number.isFinite(row.overallScore))
@@ -6846,12 +6847,21 @@ function v8RenderBenchmarkComparison(report){
  }
  const note=$('v8BenchmarkChartNote');
  if(note)note.textContent=report
-  ?(Number.isFinite(current?.overallScore)?'今回の出力（ティール色）と同条件比較（ニュートラル色）をスコアの高い順に表示しています。 ':'今回の総合スコアは未算出のため、今回の棒は表示していません。 ')+(compatible.length?'基準素材・採点モデル・測定モード・シーン構成・サンプル数・出力仕様が一致する実測データ '+compatible.length+' 件を表示しています。':'同条件の比較対象はありません。Canva・WeiloのV68参考値は表と上部相対比較グラフに分けて表示しています。')
+  ?(Number.isFinite(current?.overallScore)?'今回の出力（ティール色）は表示中の分析結果だけに付く一時表示で、比較データには登録・保存されません。今回の出力と同条件比較（ニュートラル色）をスコアの高い順に表示しています。 ':'今回の総合スコアは未算出のため、今回の棒は表示していません（一時表示なし）。 ')+(compatible.length?'基準素材・採点モデル・測定モード・シーン構成・サンプル数・出力仕様が一致する実測データ '+compatible.length+' 件を表示しています。':'同条件の比較対象はありません。Canva・WeiloのV68参考値は表と上部相対比較グラフに分けて表示しています。')
   :'スコア算出後に今回の出力と同条件比較データを表示します。';
 }
 function v8RenderEnhancedReport(report){
  v8RenderRadar(report);v8RenderDegradation(report);v8RenderAlgorithmInference(report);v8RenderBenchmarkComparison(report);v8RenderRelativeBenchmark(report);
 }
+function v8ClearTemporaryScoreReport(){
+ if(!v8State.scoreReport)return false;
+ v8State.scoreReport=null;
+ $('v8ScoreResults')?.classList.add('hidden');
+ v8RenderBenchmarkComparison(null);
+ v8RenderRelativeBenchmark(null);
+ return true;
+}
+window.__veblClearTemporaryScoreReport=v8ClearTemporaryScoreReport;
 async function v8ImportBenchmarkFiles(fileList){
  const files=Array.from(fileList||[]);let added=0,failed=[];
  for(const file of files){
@@ -7088,15 +7098,15 @@ function v9SelfTest(){
  const passed=tests.filter(x=>x.ok).length;v9State.selfTest={schema:'VEBL-V9-SelfTest-1.0',createdAt:new Date().toISOString(),passed,total:tests.length,tests};$('v9SelfTestStatus').textContent=`V9自己診断：${passed===tests.length?'PASS':'FAIL'} · ${passed}/${tests.length}項目 ${tests.filter(x=>!x.ok).map(x=>x.name).join(' / ')}`;$('v9SelfTestStatus').className='small '+(passed===tests.length?'v6-status-good':'v6-status-bad');return v9State.selfTest;
 }
 function v9Csv(){const r=v9State.lastReport;if(!r)return;const rows=[['type','frame','pts','flicker','mosquito','ghosting','flow','duplicate','flags']];r.frames.forEach(x=>rows.push(['frame',x.frame+1,x.pts,x.flickerSeverity,x.mosquitoSeverity,x.ghostSeverity,x.flowSeverity,x.duplicate,x.flags.join('|')]));r.segments.forEach(x=>rows.push(['segment',x.index,x.start,x.flickerSeverity,x.mosquitoSeverity,x.ghostSeverity,x.floatingSeverity,x.duplicates,'']));v6Download(new Blob([v6Csv(rows)],{type:'text/csv;charset=utf-8'}),'VEBL_v9_temporal_analysis.csv');}
-$('v9Analyze').addEventListener('click',v9Analyze);$('v9Cancel').addEventListener('click',()=>{v9State.cancel=true;$('v9Status').textContent='中止処理中…';});$('v9SelfTest').addEventListener('click',()=>v9SelfTest());$('v9Json').addEventListener('click',()=>{if(v9State.lastReport)v6Download(new Blob([JSON.stringify(v9State.lastReport,null,2)],{type:'application/json'}),'VEBL_v9_temporal_quality_report.json');});$('v9Csv').addEventListener('click',v9Csv);$('v9Reset').addEventListener('click',()=>{v9State.cancel=true;v9State.lastReport=null;$('v9Results').classList.add('hidden');$('v9ProgressBar').style.width='0%';$('v9Status').textContent='V9結果をリセットしました。';$('v9Status').className='status';if(v8State.scoreReport){v8State.scoreReport=null;$('v8ScoreResults').classList.add('hidden');}});
+$('v9Analyze').addEventListener('click',v9Analyze);$('v9Cancel').addEventListener('click',()=>{v9State.cancel=true;$('v9Status').textContent='中止処理中…';});$('v9SelfTest').addEventListener('click',()=>v9SelfTest());$('v9Json').addEventListener('click',()=>{if(v9State.lastReport)v6Download(new Blob([JSON.stringify(v9State.lastReport,null,2)],{type:'application/json'}),'VEBL_v9_temporal_quality_report.json');});$('v9Csv').addEventListener('click',v9Csv);$('v9Reset').addEventListener('click',()=>{v9State.cancel=true;v9State.lastReport=null;$('v9Results').classList.add('hidden');$('v9ProgressBar').style.width='0%';$('v9Status').textContent='V9結果をリセットしました。';$('v9Status').className='status';if(v8State.scoreReport)v8ClearTemporaryScoreReport();});
 $('v9SelfTest').setAttribute('title','V9時間解析の人工データ自己診断');
 
 $('v8RunCalibration').addEventListener('click',()=>{try{v8RunCalibration();}catch(e){$('v8Status').textContent='校正テスト失敗：'+e.message;$('v8Status').className='status v6-status-bad';}});
-$('v8BuildScores').addEventListener('click',async()=>{try{$('v8Status').textContent='基準素材のSHA-256を確認し、スコアを算出しています…';const r=await v8BuildScoreReport();$('v8Status').textContent=`総合品質スコアを算出しました：${r.summary.overallScore?.toFixed(9)??'N/A'}点 · ${r.summary.applicableItems}/${r.summary.totalItems}項目`;$('v8Status').className='status v6-status-good';}catch(e){$('v8Status').textContent=e.message;$('v8Status').className='status v6-status-bad';}});
+$('v8BuildScores').addEventListener('click',async()=>{v8ClearTemporaryScoreReport();try{$('v8Status').textContent='基準素材のSHA-256を確認し、スコアを算出しています…';const r=await v8BuildScoreReport();$('v8Status').textContent=`総合品質スコアを算出しました：${r.summary.overallScore?.toFixed(9)??'N/A'}点 · ${r.summary.applicableItems}/${r.summary.totalItems}項目`;$('v8Status').className='status v6-status-good';}catch(e){$('v8Status').textContent=e.message;$('v8Status').className='status v6-status-bad';}});
 $('v8SelfTest').addEventListener('click',v8SelfTest);
 $('v8CalibrationJson').addEventListener('click',()=>{if(!v8State.calibration)return;v6Download(new Blob([JSON.stringify(v8State.calibration,null,2)],{type:'application/json'}),'VEBL_v8_synthetic_calibration.json');});
 v8InitEnhancedReportUI();
-$('v8Reset').addEventListener('click',()=>{v8State.calibration=null;v8State.scoreReport=null;$('v8CalibrationResults').classList.add('hidden');$('v8ScoreResults').classList.add('hidden');$('v8Status').textContent='V8結果をリセットしました。';$('v8Status').className='status';});
+$('v8Reset').addEventListener('click',()=>{v8State.calibration=null;v8ClearTemporaryScoreReport();$('v8CalibrationResults').classList.add('hidden');$('v8ScoreResults').classList.add('hidden');$('v8Status').textContent='V8結果をリセットしました。';$('v8Status').className='status';});
 $('v8Csv').addEventListener('click',()=>{const r=v8State.scoreReport;if(!r)return;const rows=[['type','key','label','category','weight','score','detail','status']];rows.push(['meta','schema','レポート形式','','','',''+(r.schema||''),'']);rows.push(['meta','reportVersion','レポート形式バージョン','','','',r.reportVersion||'','']);rows.push(['meta','scoreModel','採点モデルID','','','',r.scoreModel||'','']);rows.push(['meta','legacyScoreSchema','変換元schema','','','',r.source?.legacyScoreSchema||'','']);rows.push(['meta','analysisId','分析ID','','','',r.analysisId||'','']);rows.push(['meta','createdAt','分析日時','','','',r.createdAt||'','']);rows.push(['overall','overall','総合品質','','',r.summary.overallScore,'','']);r.categories.forEach(c=>rows.push(['category',c.key,c.label,c.key,c.weight,c.score,`groups=${c.applicableGroups}`,'']));r.items.forEach(x=>rows.push(['item',x.key,x.label,x.cat,'',x.score,x.detail,x.status]));v6Download(new Blob([v6Csv(rows)],{type:'text/csv;charset=utf-8'}),'VEBL_Analysis_Report_v2.csv');});
 $('v8Json').addEventListener('click',()=>{if(!v8State.scoreReport)return;v6Download(new Blob([JSON.stringify(v8State.scoreReport,null,2)],{type:'application/json'}),'VEBL_Analysis_Report_v2.json');});
 

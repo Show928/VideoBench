@@ -20,7 +20,8 @@ const extracted = [
   sliceBetween('function v8DrawRelativeChart(', 'function v8ReportItem'),
   sliceBetween('function v8BuildBenchmarkConditions(runReport){', 'function v8LoadBenchmarkStore()'),
   sliceBetween('function v8NormalizeToolName(name){', 'function v8RenderBenchmarkComparison(report)'),
-  sliceBetween('function v8RenderBenchmarkComparison(report){', 'function v8RenderEnhancedReport(report){')
+  sliceBetween('function v8RenderBenchmarkComparison(report){', 'function v8RenderEnhancedReport(report){'),
+  sliceBetween('function v8ClearTemporaryScoreReport(){', 'async function v8ImportBenchmarkFiles(fileList){')
 ].join('\n');
 
 const elements = Object.create(null);
@@ -72,17 +73,18 @@ function makeElement() {
 [
   'v8RelativeBenchmark', 'v8RelativeSource', 'v8RelativeChartWrap',
   'v8RelativeEmptyState', 'v8RelativeBenchmarkChart', 'v8RelativeChartLegend', 'v8RelativeChartNote',
-  'v8MajorToolList', 'v8BenchmarkBody', 'v8BenchmarkChart', 'v8BenchmarkChartNote'
+  'v8MajorToolList', 'v8BenchmarkBody', 'v8BenchmarkChart', 'v8BenchmarkChartNote', 'v8ScoreResults'
 ].forEach(id => { elements[id] = makeElement(); });
 
 const sandbox = {
-  v8State: { benchmarks: [] },
+  v8State: { benchmarks: [], scoreReport: null },
   document: {
     body: { classList: { contains: () => false } },
     createElement: () => makeElement()
   },
   $: id => elements[id] || null
 };
+sandbox.window = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(extracted, sandbox, { filename: 'index.html#benchmark-comparison' });
 vm.runInContext('globalThis.__V8_REFERENCE_BENCHMARKS = V8_REFERENCE_BENCHMARKS;', sandbox);
@@ -379,6 +381,52 @@ test('same-condition data reveals actual horizontal bars and measured values onl
   assert.ok(draw.includes('row.overallScore.toFixed(2)'));
   assert.doesNotMatch(draw, /median|95|順位/);
   assert.ok(draw.includes('row.isReference?palette.referenceBar:palette.otherBar'));
+});
+
+
+test('current analysis output is temporary and is removed without changing registered comparison data', () => {
+  const comparator = makeReport({
+    analysisId: 'temporary-comparator',
+    software: 'Registered Editor',
+    summary: { overallScore: 97.2 }
+  });
+  sandbox.v8State.benchmarks = sandbox.v8ParseBenchmarkFile(comparator, 'registered.json');
+  const registeredIds = Array.from(sandbox.v8State.benchmarks, record => record.id);
+  const current = makeReport({ summary: { overallScore: 98.5 } });
+  sandbox.v8State.scoreReport = current;
+
+  elements.v8RelativeBenchmarkChart.drawnText = [];
+  elements.v8BenchmarkChart.drawnText = [];
+  elements.v8BenchmarkChart.rectangles = [];
+  sandbox.v8RenderRelativeBenchmark(current);
+  sandbox.v8RenderBenchmarkComparison(current);
+
+  assert.ok(elements.v8RelativeBenchmarkChart.drawnText.includes('今回の結果'));
+  assert.ok(elements.v8RelativeChartNote.textContent.includes('一時表示'));
+  assert.ok(elements.v8RelativeChartNote.textContent.includes('登録・保存されません'));
+  assert.ok(elements.v8BenchmarkChartNote.textContent.includes('一時表示'));
+  assert.deepEqual(Array.from(sandbox.v8State.benchmarks, record => record.id), registeredIds);
+
+  elements.v8RelativeBenchmarkChart.drawnText = [];
+  elements.v8BenchmarkChart.drawnText = [];
+  elements.v8BenchmarkChart.rectangles = [];
+  assert.equal(sandbox.__veblClearTemporaryScoreReport(), true);
+
+  assert.equal(sandbox.v8State.scoreReport, null);
+  assert.equal(elements.v8ScoreResults.classList.contains('hidden'), true);
+  assert.equal(elements.v8RelativeBenchmarkChart.drawnText.includes('今回の結果'), false);
+  assert.ok(elements.v8RelativeBenchmarkChart.drawnText.includes('Canva（V68参考）'));
+  assert.equal(
+    elements.v8BenchmarkChart.rectangles.filter(rect => rect.x === 270 && rect.height === 18).length,
+    0
+  );
+  assert.deepEqual(Array.from(sandbox.v8State.benchmarks, record => record.id), registeredIds);
+});
+
+test('starting a new measurement, rebuilding the score report or resetting clears the temporary current result', () => {
+  assert.match(html, /window\.__veblClearTemporaryScoreReport\?\.\(\);/);
+  assert.match(html, /\$\('v8BuildScores'\)\.addEventListener\('click',async\(\)=>\{v8ClearTemporaryScoreReport\(\);try\{/);
+  assert.match(html, /\$\('v8Reset'\)\.addEventListener\('click',\(\)=>\{v8State\.calibration=null;v8ClearTemporaryScoreReport\(\);/);
 });
 
 test('detailed comparison chart includes the current output in teal and sorts all bars by score descending', () => {
