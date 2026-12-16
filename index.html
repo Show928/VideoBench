@@ -423,21 +423,21 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
 #v8ScoreResults .v8-category-unmeasured{display:flex;align-items:center;height:6px;margin-top:8px;color:#8795a8;font-size:10px}
 
 #v8ScoreResults .v8-environment-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:10px 0 4px;font-size:10px;color:#5f7067}
-#v8ScoreResults .v8-environment-toolbar>label{display:inline-flex;align-items:center;gap:6px;font-weight:650}
-#v8ScoreResults .v8-environment-toolbar select{min-height:30px;max-width:170px;padding:4px 24px 4px 8px;border:1px solid #d4ded8;border-radius:7px;background:#fff;color:#33483d;font-size:11px}
-#v8ScoreResults .v8-environment-adjust-toggle input{width:14px;height:14px;margin:0;accent-color:#0f8a78}
-#v8ScoreResults .v8-environment-adjust-status{color:#71847c;font-size:10px}
-#v8ScoreResults .v8-environment-current{min-width:0;max-width:100%;overflow-wrap:anywhere;color:#71847c;font-size:10px}
-#v8ScoreResults .v8-environment-details{margin-top:7px;border-top:1px solid #e8eeea;padding-top:7px}
-#v8ScoreResults .v8-environment-details>summary{cursor:pointer;color:#52685d;font-size:11px;font-weight:700}
-#v8ScoreResults .v8-environment-details>p{margin:7px 0;color:#78877f;font-size:10px}
-#v8ScoreResults .v8-environment-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:9px 0}
-#v8ScoreResults .v8-environment-fields label{display:grid;gap:4px;min-width:0;color:#64766d;font-size:10px;font-weight:650}
-#v8ScoreResults .v8-environment-fields input{width:100%;min-width:0;min-height:32px;padding:6px 8px;border:1px solid #dce5df;border-radius:7px;background:#fff;color:#2e4238;font-size:11px}
-#v8ScoreResults .v8-environment-details .actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
-#v8ScoreResults .v8-environment-details .actions button{min-height:32px;padding:6px 10px;font-size:11px}
-@media(max-width:760px){#v8ScoreResults .v8-environment-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:420px){#v8ScoreResults .v8-environment-fields{grid-template-columns:1fr}#v8ScoreResults .v8-environment-toolbar{gap:7px}}
+.v8-environment-toolbar>label{display:inline-flex;align-items:center;gap:6px;font-weight:650}
+.v8-environment-toolbar select{min-height:30px;max-width:170px;padding:4px 24px 4px 8px;border:1px solid #d4ded8;border-radius:7px;background:#fff;color:#33483d;font-size:11px}
+.v8-environment-adjust-toggle input{width:14px;height:14px;margin:0;accent-color:#0f8a78}
+.v8-environment-adjust-status{color:#71847c;font-size:10px}
+.v8-environment-current{min-width:0;max-width:100%;overflow-wrap:anywhere;color:#71847c;font-size:10px}
+.v8-environment-details{margin-top:7px;border-top:1px solid #e8eeea;padding-top:7px}
+.v8-environment-details>summary{cursor:pointer;color:#52685d;font-size:11px;font-weight:700}
+.v8-environment-details>p{margin:7px 0;color:#78877f;font-size:10px}
+.v8-environment-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:9px 0}
+.v8-environment-fields label{display:grid;gap:4px;min-width:0;color:#64766d;font-size:10px;font-weight:650}
+.v8-environment-fields input{width:100%;min-width:0;min-height:32px;padding:6px 8px;border:1px solid #dce5df;border-radius:7px;background:#fff;color:#2e4238;font-size:11px}
+.v8-environment-details .actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.v8-environment-details .actions button{min-height:32px;padding:6px 10px;font-size:11px}
+@media(max-width:760px){.v8-environment-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.v8-environment-fields{grid-template-columns:1fr}.v8-environment-toolbar{gap:7px}}
 </style>
 <style id="veblSeekFailureStyles">
 body.vebl-two-screen .vebl-flow-failure{width:min(820px,100%);margin:18px auto 0;padding:clamp(20px,3vw,30px);border:1px solid #e7c9c2;border-left:4px solid #bb6251;border-radius:14px;background:#fff9f7;color:#50332e;box-shadow:0 5px 18px rgba(89,48,39,.05)}
@@ -6145,9 +6145,10 @@ async function v8CollectEnvironmentMetadata(softwareName){
  const nav=typeof navigator==='object'?navigator:{},userAgent=String(nav.userAgent||'');let hints={};
  try{if(nav.userAgentData&&typeof nav.userAgentData.getHighEntropyValues==='function')hints=await nav.userAgentData.getHighEntropyValues(['platformVersion','architecture','bitness','model','fullVersionList']);}catch(_){hints={};}
  const platform=String(hints.platform||nav.userAgentData?.platform||nav.platform||'');
- const osName=/win/i.test(platform)||/Windows/i.test(userAgent)?'Windows':/mac/i.test(platform)||/Mac OS/i.test(userAgent)?'macOS':/android/i.test(platform)||/Android/i.test(userAgent)?'Android':/ios|iphone|ipad/i.test(platform)||/iPhone|iPad|iPod/i.test(userAgent)?'iOS':/linux/i.test(platform)||/Linux/i.test(userAgent)?'Linux':platform||'不明';
+ const ipadDesktopMode=platform==='MacIntel'&&Number(nav.maxTouchPoints)>1;
+ const osName=ipadDesktopMode?'iPadOS':/win/i.test(platform)||/Windows/i.test(userAgent)?'Windows':/mac/i.test(platform)||/Mac OS/i.test(userAgent)?'macOS':/android/i.test(platform)||/Android/i.test(userAgent)?'Android':/ios|iphone|ipad/i.test(platform)||/iPhone|iPad|iPod/i.test(userAgent)?'iOS':/linux/i.test(platform)||/Linux/i.test(userAgent)?'Linux':platform||'不明';
  let osVersion=String(hints.platformVersion||''),osSource=osVersion?'user-agent-client-hints':'';
- if(!osVersion){const match=userAgent.match(/Windows NT ([0-9.]+)/i)||userAgent.match(/Android ([0-9.]+)/i)||userAgent.match(/Mac OS X ([0-9_]+)/i)||userAgent.match(/CPU (?:iPhone )?OS ([0-9_]+)/i);if(match){osVersion=match[1].replaceAll('_','.');osSource='user-agent';}}
+ if(!osVersion){const match=userAgent.match(/Android ([0-9.]+)/i)||userAgent.match(/CPU (?:iPhone )?OS ([0-9_]+)/i);if(match){osVersion=match[1].replaceAll('_','.');osSource='user-agent';}}
  const brandList=Array.isArray(hints.fullVersionList)&&hints.fullVersionList.length?hints.fullVersionList:Array.isArray(nav.userAgentData?.brands)?nav.userAgentData.brands:[];
  const brand=brandList.find(item=>!/Not.?A.?Brand/i.test(String(item.brand||'')))||null;
  let browserName=String(brand?.brand||''),browserVersion=String(brand?.version||'');
@@ -6270,11 +6271,18 @@ function v8EnvironmentField(environment,path){
 function v8CompareEnvironments(left,right){
  const a=v8NormalizeEnvironment(left),b=v8NormalizeEnvironment(right);
  if(!a||!b)return{status:'unknown',label:'環境情報不足',compared:0,differences:[]};
- const fields=[['os.name','OS'],['os.version','OSバージョン'],['os.build','OSビルド'],['device.manufacturer','端末メーカー'],['device.model','端末モデル'],['device.cpu','CPU'],['device.gpu','GPU'],['browser.name','ブラウザー'],['browser.version','ブラウザーバージョン'],['targetApplication.name','対象アプリ'],['targetApplication.version','アプリバージョン'],['targetApplication.build','アプリビルド'],['encoder.mode','エンコード方式'],['encoder.engine','エンコードエンジン'],['encoder.version','エンジンバージョン']];
+ const fields=[['os.name','OS'],['os.version','OSバージョン'],['os.build','OSビルド'],['device.manufacturer','端末メーカー'],['device.model','端末モデル'],['device.cpu','CPU'],['device.gpu','GPU'],['browser.name','ブラウザー'],['browser.version','ブラウザーバージョン'],['encoder.mode','エンコード方式'],['encoder.engine','エンコードエンジン'],['encoder.version','エンジンバージョン']];
  const compared=[],differences=[];
  for(const [path,label] of fields){const av=v8EnvironmentField(a,path),bv=v8EnvironmentField(b,path);if(!av||!bv)continue;compared.push(path);if(av.toLowerCase()!==bv.toLowerCase())differences.push(label);}
+ const appNameA=v8EnvironmentField(a,'targetApplication.name'),appNameB=v8EnvironmentField(b,'targetApplication.name');
+ if(appNameA&&appNameB&&appNameA.toLowerCase()===appNameB.toLowerCase()){
+  for(const [path,label] of [['targetApplication.version','アプリバージョン'],['targetApplication.build','アプリビルド']]){
+   const av=v8EnvironmentField(a,path),bv=v8EnvironmentField(b,path);
+   if(av&&bv){compared.push(path);if(av.toLowerCase()!==bv.toLowerCase())differences.push(label);}
+  }
+ }
  if(differences.length)return{status:'different',label:'環境差あり',compared:compared.length,differences};
- const required=['os.name','os.version','device.model','browser.name','browser.version','targetApplication.version'];
+ const required=['os.name','os.version','device.model','browser.name','browser.version'];
  if(required.every(path=>v8EnvironmentField(a,path)&&v8EnvironmentField(b,path)))return{status:'same',label:'同じ環境',compared:compared.length,differences:[]};
  if(compared.length)return{status:'partial',label:'一部一致・不足あり',compared:compared.length,differences:[]};
  return{status:'unknown',label:'環境情報不足',compared:0,differences:[]};
@@ -6289,7 +6297,7 @@ function v8EnvironmentFilterMatches(currentEnvironment,recordEnvironment,filter=
 }
 function v8EnvironmentSummary(environment){
  const e=v8NormalizeEnvironment(environment);if(!e)return'環境情報なし';
- const parts=[[e.os.name,e.os.version].filter(Boolean).join(' '),[e.device.manufacturer,e.device.model].filter(Boolean).join(' '),[e.browser.name,e.browser.version].filter(Boolean).join(' ')].filter(Boolean);
+ const parts=[[e.os.name,e.os.version].filter(Boolean).join(' '),[e.device.manufacturer,e.device.model].filter(Boolean).join(' '),[e.browser.name,e.browser.version].filter(Boolean).join(' '),[e.targetApplication.name,e.targetApplication.version].filter(Boolean).join(' ')].filter(Boolean);
  return parts.join(' · ')||'環境情報不足';
 }
 function v8EnvironmentFingerprint(environment,includeApplication=true){
@@ -6467,7 +6475,7 @@ function v8RenderRelativeBenchmark(report){
  if(empty)empty.classList.add('hidden');if(canvas)canvas.classList.remove('hidden');
  if(legend){legend.classList.remove('hidden');legend.innerHTML='<span><i class="current"></i>今回の結果</span><span><i></i>比較対象</span>';}
  const note=$('v8RelativeChartNote');
- if(note)note.textContent='環境条件：'+filterLabel+'。'+adjustmentSummary+'。今回の結果は表示中の分析結果だけに付く一時表示です。比較対象は採点条件一致データを表示し、環境差は別軸で判定します。環境補正後の値は比較表示専用で、元の実測スコア・詳細JSONの採点結果を変更しません。Canva・WeiloのV68参考値は採点モデルが異なるため、数値順は同一条件の性能順位を示しません。';
+ if(note)note.textContent='環境条件：'+filterLabel+'。'+adjustmentSummary+'。今回の結果は表示中の分析結果だけに付く一時表示で、比較データには登録・保存されません。比較対象は採点条件一致データを表示し、環境差は別軸で判定します。環境補正後の値は比較表示専用で、元の実測スコア・詳細JSONの採点結果を変更しません。Canva・WeiloのV68参考値は採点モデルが異なるため、数値順は同一条件の性能順位を示しません。';
  const current={software:String(report.software||'今回の結果'),displayLabel:'今回の結果',overallScore:score,isCurrent:true,scoreModel:report.scoreModel||'',environment:currentEnvironment};
  const rows=[current,...sameConditionRows,...references].filter(row=>Number.isFinite(row.overallScore)).sort((a,b)=>b.overallScore-a.overallScore||(a.isCurrent?-1:b.isCurrent?1:String(a.software).localeCompare(String(b.software),'ja')));
  v8DrawRelativeChart(canvas,rows);

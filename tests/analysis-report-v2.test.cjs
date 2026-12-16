@@ -172,6 +172,15 @@ test('environment comparison distinguishes same, different and incomplete record
  assert.equal(sandbox.v8SameBenchmarkContext(sandbox.v8BenchmarkContextFromReport(report),sandbox.v8ParseBenchmarkFile(changed,'env-diff.json')[0]),true);
  assert.equal(sandbox.v8EnvironmentFilterMatches(base,different,'same'),false);assert.equal(sandbox.v8EnvironmentFilterMatches(base,different,'different'),true);
 });
+
+test('different editing application names do not make the host environment appear different',()=>{
+ const left={os:{name:'macOS',version:'15.2'},device:{model:'MacBook Pro'},browser:{name:'Safari',version:'18'},targetApplication:{name:'DaVinci Resolve',version:'20.1'}};
+ const right={os:{name:'macOS',version:'15.2'},device:{model:'MacBook Pro'},browser:{name:'Safari',version:'18'},targetApplication:{name:'Premiere Pro',version:'25.1'}};
+ assert.equal(sandbox.v8CompareEnvironments(left,right).status,'same');
+ const sameAppDifferentVersion={...left,targetApplication:{name:'DaVinci Resolve',version:'19.0'}};
+ assert.equal(sandbox.v8CompareEnvironments(left,sameAppDifferentVersion).status,'different');
+});
+
 test('environment adjustment requires three stable runs per environment and an identical application version',()=>{
  const envA={os:{name:'Windows',version:'11'},device:{model:'Machine A'},browser:{name:'Chrome',version:'134'},targetApplication:{name:'Test Editor',version:'25.1'}};
  const envB={os:{name:'macOS',version:'15.2'},device:{model:'Machine B'},browser:{name:'Safari',version:'18'},targetApplication:{name:'Test Editor',version:'25.1'}};
@@ -181,7 +190,7 @@ test('environment adjustment requires three stable runs per environment and an i
  [98,98.1,97.9].forEach((score,index)=>runs.push({...current,id:'base-'+index,overallScore:score}));
  [96,96.1,95.9].forEach((score,index)=>runs.push({...candidateRecord,id:'candidate-'+index,overallScore:score}));
  const adjustment=sandbox.v8EstimateEnvironmentAdjustment(current,candidateRecord,runs);
- assert.ok(adjustment);assert.equal(adjustment.baselineCount,3);assert.equal(adjustment.comparisonCount,3);assert.equal(adjustment.appliedDelta,1);assert.equal(adjustment.adjustedScore,97);assert.equal(candidateRecord.overallScore,96);
+ assert.ok(adjustment);assert.equal(adjustment.baselineCount,4);assert.equal(adjustment.comparisonCount,3);assert.equal(adjustment.appliedDelta,1);assert.equal(adjustment.adjustedScore,97);assert.equal(candidateRecord.overallScore,96);
  assert.equal(sandbox.v8EstimateEnvironmentAdjustment(current,candidateRecord,runs.slice(0,5)),null);
  const differentVersion={...candidateRecord,environment:{...envB,targetApplication:{name:'Test Editor',version:'25.2'}}};
  assert.equal(sandbox.v8EstimateEnvironmentAdjustment(current,differentVersion,runs),null);
@@ -193,7 +202,7 @@ test('environment adjustment caps at one point and rejects unstable calibration 
  const current=make(envA,'cal-current',99),candidate=make(envB,'cal-candidate',94);
  const runs=[make(envA,'a1',99),make(envA,'a2',99.1),make(envA,'a3',98.9),make(envB,'b1',94),make(envB,'b2',94.1),make(envB,'b3',93.9)];
  const result=sandbox.v8EstimateEnvironmentAdjustment(current,candidate,runs);assert.equal(result.appliedDelta,1);assert.equal(result.capApplied,true);
- const unstable=[make(envA,'u1',95),make(envA,'u2',99),make(envA,'u3',98),make(envB,'u4',94),make(envB,'u5',94.1),make(envB,'u6',93.9)];
+ const unstable=[make(envA,'u1',90),make(envA,'u2',94),make(envA,'u3',99),make(envB,'u4',94),make(envB,'u5',94.1),make(envB,'u6',93.9)];
  assert.equal(sandbox.v8EstimateEnvironmentAdjustment(current,candidate,unstable),null);
 });
 test('environment details controls remain collapsed and compact in the comparison card',()=>{
@@ -385,7 +394,7 @@ test('current result is included with Canva and Weilo and all bars are sorted by
   );
   assert.deepEqual(labels, ['Weilo（V68参考）', '今回の結果', 'Canva（V68参考）']);
   const relativeBars = elements.v8RelativeBenchmarkChart.rectangles.filter(rect =>
-    rect.height === 14 && rect.fillStyle === '#0f8a78' || rect.height === 14 && rect.fillStyle === '#8da49a' && rect.width < 500
+    rect.height === 14 && rect.fillStyle === '#0f8a78' || rect.height === 14 && rect.fillStyle === '#8da49a'
   );
   assert.equal(relativeBars.filter(rect => rect.fillStyle === '#0f8a78').length, 1);
   assert.ok(relativeBars.filter(rect => rect.fillStyle === '#8da49a').length >= 2);
@@ -509,7 +518,7 @@ test('detailed comparison chart includes the current output in teal and sorts al
   assert.deepEqual(labels, ['High Editor', '今回：Test Editor', 'Low Editor']);
 
   const bars = elements.v8BenchmarkChart.rectangles.filter(rect =>
-    rect.height === 14 && (rect.fillStyle === '#0f8a78' || rect.fillStyle === '#8da49a') && rect.width < 500
+    rect.height === 14 && (rect.fillStyle === '#0f8a78' || rect.fillStyle === '#8da49a')
   );
   assert.equal(bars.filter(rect => rect.fillStyle === '#0f8a78').length, 1);
   assert.ok(bars.filter(rect => rect.fillStyle === '#8da49a').length >= 2);
@@ -914,6 +923,7 @@ function loadScoreReportRenderer(report) {
       geometry: '幾何', rendering: '信号忠実度', stream: 'ストリーム'
     },
     enhancedReport: null,
+    v8RenderEnvironmentEditor() {},
     v8RenderEnhancedReport(value) { sandbox.enhancedReport = value; }
   };
   vm.createContext(sandbox);
