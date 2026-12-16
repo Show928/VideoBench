@@ -421,6 +421,23 @@ body.vebl-two-screen #veblProgressPercent{flex:0 0 auto}
 }
 #v8ScoreResults .v8-category-card.is-unmeasured{background:#fbfcfe;border-style:dashed}
 #v8ScoreResults .v8-category-unmeasured{display:flex;align-items:center;height:6px;margin-top:8px;color:#8795a8;font-size:10px}
+
+#v8ScoreResults .v8-environment-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:10px 0 4px;font-size:10px;color:#5f7067}
+#v8ScoreResults .v8-environment-toolbar>label{display:inline-flex;align-items:center;gap:6px;font-weight:650}
+#v8ScoreResults .v8-environment-toolbar select{min-height:30px;max-width:170px;padding:4px 24px 4px 8px;border:1px solid #d4ded8;border-radius:7px;background:#fff;color:#33483d;font-size:11px}
+#v8ScoreResults .v8-environment-adjust-toggle input{width:14px;height:14px;margin:0;accent-color:#0f8a78}
+#v8ScoreResults .v8-environment-adjust-status{color:#71847c;font-size:10px}
+#v8ScoreResults .v8-environment-current{min-width:0;max-width:100%;overflow-wrap:anywhere;color:#71847c;font-size:10px}
+#v8ScoreResults .v8-environment-details{margin-top:7px;border-top:1px solid #e8eeea;padding-top:7px}
+#v8ScoreResults .v8-environment-details>summary{cursor:pointer;color:#52685d;font-size:11px;font-weight:700}
+#v8ScoreResults .v8-environment-details>p{margin:7px 0;color:#78877f;font-size:10px}
+#v8ScoreResults .v8-environment-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:9px 0}
+#v8ScoreResults .v8-environment-fields label{display:grid;gap:4px;min-width:0;color:#64766d;font-size:10px;font-weight:650}
+#v8ScoreResults .v8-environment-fields input{width:100%;min-width:0;min-height:32px;padding:6px 8px;border:1px solid #dce5df;border-radius:7px;background:#fff;color:#2e4238;font-size:11px}
+#v8ScoreResults .v8-environment-details .actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#v8ScoreResults .v8-environment-details .actions button{min-height:32px;padding:6px 10px;font-size:11px}
+@media(max-width:760px){#v8ScoreResults .v8-environment-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){#v8ScoreResults .v8-environment-fields{grid-template-columns:1fr}#v8ScoreResults .v8-environment-toolbar{gap:7px}}
 </style>
 <style id="veblSeekFailureStyles">
 body.vebl-two-screen .vebl-flow-failure{width:min(820px,100%);margin:18px auto 0;padding:clamp(20px,3vw,30px);border:1px solid #e7c9c2;border-left:4px solid #bb6251;border-radius:14px;background:#fff9f7;color:#50332e;box-shadow:0 5px 18px rgba(89,48,39,.05)}
@@ -1332,6 +1349,35 @@ body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-chart-legend 
         <span class="v8-relative-kicker">SOFTWARE COMPARISON</span>
         <h3 id="v8RelativeBenchmarkTitle">他ソフトとの相対比較</h3>
         <p>今回の結果と比較対象をスコア順に並べ、今回の結果だけを色で強調します。</p>
+
+    <div class="v8-environment-toolbar" aria-label="検証環境による比較設定">
+      <label>環境条件<select id="v8EnvironmentFilter" aria-label="検証環境フィルター"><option value="all">すべて</option><option value="same">同じ環境</option><option value="different">環境差あり</option><option value="unknown">環境情報不足</option></select></label>
+      <label class="v8-environment-adjust-toggle"><input id="v8EnvironmentAdjustmentEnabled" type="checkbox"> 環境差補正</label>
+      <span class="v8-environment-adjust-status" id="v8EnvironmentAdjustmentStatus">補正OFF</span>
+      <span class="v8-environment-current" id="v8EnvironmentCurrentSummary">現在の環境情報</span>
+    </div>
+    <details class="v8-environment-details" id="v8EnvironmentDetails">
+      <summary>検証環境情報を確認・編集</summary>
+      <p class="small" id="v8EnvironmentBuildNote">端末・OS・ブラウザー情報を記録します。取得できない項目は入力できます。</p>
+      <div class="v8-environment-fields">
+        <label>OS<input id="v8EnvOsName" maxlength="80" placeholder="Windows / macOS / iOS / Android"></label>
+        <label>OSバージョン<input id="v8EnvOsVersion" maxlength="80" placeholder="例：14.5"></label>
+        <label>OSビルド<input id="v8EnvOsBuild" maxlength="100" placeholder="任意"></label>
+        <label>端末メーカー<input id="v8EnvDeviceMaker" maxlength="80" placeholder="例：Apple / Dell"></label>
+        <label>端末・機種名<input id="v8EnvDeviceModel" maxlength="120" placeholder="例：MacBook Pro"></label>
+        <label>CPU<input id="v8EnvCpu" maxlength="120" placeholder="任意"></label>
+        <label>GPU<input id="v8EnvGpu" maxlength="120" placeholder="任意"></label>
+        <label>ブラウザー<input id="v8EnvBrowserName" maxlength="80" placeholder="例：Chrome / Safari"></label>
+        <label>ブラウザーバージョン<input id="v8EnvBrowserVersion" maxlength="60" placeholder="任意"></label>
+        <label>編集ソフトのバージョン<input id="v8EnvTargetVersion" maxlength="80" placeholder="例：20.1"></label>
+        <label>編集ソフトのビルド<input id="v8EnvTargetBuild" maxlength="100" placeholder="任意"></label>
+        <label>エンコード方式<input id="v8EnvEncoderMode" maxlength="80" placeholder="CPU / GPU / ハードウェア"></label>
+        <label>エンコードエンジン<input id="v8EnvEncoderEngine" maxlength="100" placeholder="任意"></label>
+        <label>エンジンバージョン<input id="v8EnvEncoderVersion" maxlength="80" placeholder="任意"></label>
+      </div>
+      <div class="actions"><button type="button" id="v8EnvironmentApply">環境情報をレポートに反映</button><span class="small" id="v8EnvironmentApplyStatus" aria-live="polite"></span></div>
+    </details>
+
       </div>
       <span class="v8-relative-source" id="v8RelativeSource">比較データなし</span>
     </div>
@@ -6063,7 +6109,7 @@ $('v7Csv').addEventListener('click',()=>{const r=v7State.lastReport;if(!r)return
 $('v7Json').addEventListener('click',()=>{if(!v7State.lastReport)return;v6Download(new Blob([JSON.stringify(v7State.lastReport,null,2)],{type:'application/json'}),'VEBL_v7_degradation_report.json');});
 
 // V8 / synthetic regression calibration and 16-item scoring model.
-const v8State={calibration:null,scoreReport:null,benchmarks:[]};
+const v8State={calibration:null,scoreReport:null,benchmarks:[],environmentFilter:'all',environmentAdjustmentEnabled:false};
 const v9State={running:false,cancel:false,lastReport:null,selfTest:null};
 const V8_CATEGORY_WEIGHTS={spatial:.28,temporal:.22,color:.20,geometry:.10,rendering:.10,stream:.10};
 const V8_CATEGORY_LABELS={spatial:'空間画質',temporal:'時間方向品質',color:'色・階調',geometry:'解像度・幾何精度',rendering:'信号忠実度',stream:'ファイル・ストリーム整合性'};
@@ -6094,6 +6140,33 @@ function v8WeightedGeo(entries){const valid=entries.filter(x=>Number.isFinite(x.
 function v8ScoreFromSeverity(severity,gain){if(severity==null||!Number.isFinite(severity))return null;const raw=100*Math.exp(-Math.max(0,severity)*gain);return severity>0&&raw===100?99.99999999999999:v8Clamp(raw);}
 function v8RateParse(value){if(value==null||value==='—')return null;const s=String(value).trim();if(!s)return null;const m=s.match(/^\s*(-?\d+(?:\.\d+)?)\s*\/\s*(-?\d+(?:\.\d+)?)\s*$/);if(m){const den=Number(m[2]);return den===0?null:Number(m[1])/den;}const n=Number(s);return Number.isFinite(n)?n:null;}
 function v8MakeItem(key,score,detail,status='測定済み'){const d=V8_ITEM_DEFS.find(x=>x.key===key);return{...d,score:Number.isFinite(score)?v8Clamp(score):null,detail,status};}
+
+async function v8CollectEnvironmentMetadata(softwareName){
+ const nav=typeof navigator==='object'?navigator:{},userAgent=String(nav.userAgent||'');let hints={};
+ try{if(nav.userAgentData&&typeof nav.userAgentData.getHighEntropyValues==='function')hints=await nav.userAgentData.getHighEntropyValues(['platformVersion','architecture','bitness','model','fullVersionList']);}catch(_){hints={};}
+ const platform=String(hints.platform||nav.userAgentData?.platform||nav.platform||'');
+ const osName=/win/i.test(platform)||/Windows/i.test(userAgent)?'Windows':/mac/i.test(platform)||/Mac OS/i.test(userAgent)?'macOS':/android/i.test(platform)||/Android/i.test(userAgent)?'Android':/ios|iphone|ipad/i.test(platform)||/iPhone|iPad|iPod/i.test(userAgent)?'iOS':/linux/i.test(platform)||/Linux/i.test(userAgent)?'Linux':platform||'不明';
+ let osVersion=String(hints.platformVersion||''),osSource=osVersion?'user-agent-client-hints':'';
+ if(!osVersion){const match=userAgent.match(/Windows NT ([0-9.]+)/i)||userAgent.match(/Android ([0-9.]+)/i)||userAgent.match(/Mac OS X ([0-9_]+)/i)||userAgent.match(/CPU (?:iPhone )?OS ([0-9_]+)/i);if(match){osVersion=match[1].replaceAll('_','.');osSource='user-agent';}}
+ const brandList=Array.isArray(hints.fullVersionList)&&hints.fullVersionList.length?hints.fullVersionList:Array.isArray(nav.userAgentData?.brands)?nav.userAgentData.brands:[];
+ const brand=brandList.find(item=>!/Not.?A.?Brand/i.test(String(item.brand||'')))||null;
+ let browserName=String(brand?.brand||''),browserVersion=String(brand?.version||'');
+ const patterns=[['Microsoft Edge',/Edg(?:A|iOS)?\/([0-9.]+)/],['Opera',/OPR\/([0-9.]+)/],['Google Chrome',/(?:Chrome|CriOS)\/([0-9.]+)/],['Firefox',/(?:Firefox|FxiOS)\/([0-9.]+)/],['Safari',/Version\/([0-9.]+).*Safari/]];
+ if(!browserName){for(const [name,pattern] of patterns){const match=userAgent.match(pattern);if(match){browserName=name;browserVersion=browserVersion||match[1];break;}}}
+ if(!browserName)browserName='不明';
+ const engine=/Edg|OPR|Chrome|CriOS/i.test(userAgent)?'Blink':/AppleWebKit/i.test(userAgent)?'WebKit':/Gecko\//i.test(userAgent)?'Gecko':'不明';
+ const buildVersion=document.querySelector?.('meta[name="vebl-build-version"]')?.content||'';
+ return v8NormalizeEnvironment({
+  schema:'VEBL-Verification-Environment-1.0',capturedAt:new Date().toISOString(),
+  videoBench:{name:'VideoBench',buildVersion:String(buildVersion)},
+  os:{name:osName,version:osVersion,build:'',architecture:String(hints.architecture||''),source:osSource},
+  device:{manufacturer:'',model:String(hints.model||''),cpu:'',gpu:'',platform,hardwareConcurrency:Number.isFinite(nav.hardwareConcurrency)?nav.hardwareConcurrency:null,deviceMemoryGB:Number.isFinite(nav.deviceMemory)?nav.deviceMemory:null},
+  browser:{name:browserName,version:browserVersion,engine,userAgent},
+  targetApplication:{name:String(softwareName||''),version:'',build:''},encoder:{mode:'',engine:'',version:''},
+  sources:{osVersion:osSource,deviceModel:hints.model?'user-agent-client-hints':'',browserVersion:browserVersion?'user-agent':'unknown'},
+  userAgent,platform,hardwareConcurrency:Number.isFinite(nav.hardwareConcurrency)?nav.hardwareConcurrency:null,deviceMemory:Number.isFinite(nav.deviceMemory)?nav.deviceMemory:null,language:String(nav.language||'')
+ });
+}
 async function v8BuildScoreReport(){
  const p=v6State.lastReport,d=v7State.lastReport;if(!p||!d)throw new Error('先にV6精密解析とV7専用劣化検出を完了してください。');
  const m=Object.fromEntries(V7_DETECTORS.map(x=>[x.key,d.overall[x.key]])),timeline=p.timeline,streams=p.streams||{},rs=streams.reference||{},os=streams.export||{},refMeta=rs.stream||rs,outMeta=os.stream||os;
@@ -6119,7 +6192,7 @@ async function v8BuildScoreReport(){
    reference:{codec:String(refMeta.codec_name||''),pixelFormat:String(refMeta.pix_fmt||''),width:rw||null,height:rh||null,fps:rf},
    output:{codec:String(outMeta.codec_name||''),codecProfile:String(outMeta.profile||''),pixelFormat:String(outMeta.pix_fmt||''),width:ow||null,height:oh||null,fps:of,bitrate:Number(outMeta.bit_rate)||null}
   },
-  environment:{userAgent:String(navigator.userAgent||''),platform:String(navigator.platform||''),hardwareConcurrency:Number.isFinite(navigator.hardwareConcurrency)?navigator.hardwareConcurrency:null,deviceMemory:Number.isFinite(navigator.deviceMemory)?navigator.deviceMemory:null,language:String(navigator.language||'')},
+  environment:await v8CollectEnvironmentMetadata(p.software),
   conditions:v8BuildBenchmarkConditions(p)
  };
  try{
@@ -6168,6 +6241,100 @@ const V8_MAJOR_TOOLS=[
  {label:'iMovie',aliases:['imovie']},
  {label:'その他・独自ツール',aliases:[]}
 ];
+
+function v8EnvText(value,max=120){return typeof value==='string'?value.trim().slice(0,max):'';}
+function v8NormalizeEnvironment(value){
+ if(!value||typeof value!=='object')return null;
+ const s=value,d=s.device&&typeof s.device==='object'?s.device:{},o=s.os&&typeof s.os==='object'?s.os:{},b=s.browser&&typeof s.browser==='object'?s.browser:{},a=s.targetApplication&&typeof s.targetApplication==='object'?s.targetApplication:{},e=s.encoder&&typeof s.encoder==='object'?s.encoder:{},v=s.videoBench&&typeof s.videoBench==='object'?s.videoBench:{};
+ const pick=(obj,key,max=120)=>v8EnvText(obj?.[key],max);
+ const hc=Number.isFinite(s.hardwareConcurrency)?s.hardwareConcurrency:Number.isFinite(d.hardwareConcurrency)?d.hardwareConcurrency:null;
+ const dm=Number.isFinite(s.deviceMemory)?s.deviceMemory:Number.isFinite(d.deviceMemoryGB)?d.deviceMemoryGB:null;
+ return{
+  schema:pick(s,'schema',80)||'VEBL-Verification-Environment-1.0',capturedAt:pick(s,'capturedAt',40),
+  videoBench:{name:pick(v,'name',80)||'VideoBench',buildVersion:pick(v,'buildVersion',40)},
+  os:{name:pick(o,'name',80),version:pick(o,'version',80),build:pick(o,'build',100),architecture:pick(o,'architecture',40),source:pick(o,'source',60)},
+  device:{manufacturer:pick(d,'manufacturer',80),model:pick(d,'model',120),cpu:pick(d,'cpu',120),gpu:pick(d,'gpu',120),platform:pick(d,'platform',100)||v8EnvText(s.platform,100),hardwareConcurrency:hc,deviceMemoryGB:dm},
+  browser:{name:pick(b,'name',80),version:pick(b,'version',60),engine:pick(b,'engine',50),userAgent:pick(b,'userAgent',500)||v8EnvText(s.userAgent,500)},
+  targetApplication:{name:pick(a,'name',100),version:pick(a,'version',80),build:pick(a,'build',100)},
+  encoder:{mode:pick(e,'mode',80),engine:pick(e,'engine',100),version:pick(e,'version',80)},
+  sources:s.sources&&typeof s.sources==='object'?{osVersion:pick(s.sources,'osVersion',60),deviceModel:pick(s.sources,'deviceModel',60),browserVersion:pick(s.sources,'browserVersion',60)}:{},
+  userAgent:v8EnvText(s.userAgent,500)||pick(b,'userAgent',500),platform:v8EnvText(s.platform,100)||pick(d,'platform',100),
+  hardwareConcurrency:hc,deviceMemory:dm,language:v8EnvText(s.language,40)
+ };
+}
+function v8EnvironmentField(environment,path){
+ const e=v8NormalizeEnvironment(environment);if(!e)return'';
+ let value=e;for(const part of path.split('.'))value=value&&typeof value==='object'?value[part]:null;
+ return v8EnvText(value,160);
+}
+function v8CompareEnvironments(left,right){
+ const a=v8NormalizeEnvironment(left),b=v8NormalizeEnvironment(right);
+ if(!a||!b)return{status:'unknown',label:'環境情報不足',compared:0,differences:[]};
+ const fields=[['os.name','OS'],['os.version','OSバージョン'],['os.build','OSビルド'],['device.manufacturer','端末メーカー'],['device.model','端末モデル'],['device.cpu','CPU'],['device.gpu','GPU'],['browser.name','ブラウザー'],['browser.version','ブラウザーバージョン'],['targetApplication.name','対象アプリ'],['targetApplication.version','アプリバージョン'],['targetApplication.build','アプリビルド'],['encoder.mode','エンコード方式'],['encoder.engine','エンコードエンジン'],['encoder.version','エンジンバージョン']];
+ const compared=[],differences=[];
+ for(const [path,label] of fields){const av=v8EnvironmentField(a,path),bv=v8EnvironmentField(b,path);if(!av||!bv)continue;compared.push(path);if(av.toLowerCase()!==bv.toLowerCase())differences.push(label);}
+ if(differences.length)return{status:'different',label:'環境差あり',compared:compared.length,differences};
+ const required=['os.name','os.version','device.model','browser.name','browser.version','targetApplication.version'];
+ if(required.every(path=>v8EnvironmentField(a,path)&&v8EnvironmentField(b,path)))return{status:'same',label:'同じ環境',compared:compared.length,differences:[]};
+ if(compared.length)return{status:'partial',label:'一部一致・不足あり',compared:compared.length,differences:[]};
+ return{status:'unknown',label:'環境情報不足',compared:0,differences:[]};
+}
+function v8EnvironmentFilterMatches(currentEnvironment,recordEnvironment,filter='all'){
+ if(filter==='all')return true;
+ const status=v8CompareEnvironments(currentEnvironment,recordEnvironment).status;
+ if(filter==='same')return status==='same';
+ if(filter==='different')return status==='different';
+ if(filter==='unknown')return status==='partial'||status==='unknown';
+ return true;
+}
+function v8EnvironmentSummary(environment){
+ const e=v8NormalizeEnvironment(environment);if(!e)return'環境情報なし';
+ const parts=[[e.os.name,e.os.version].filter(Boolean).join(' '),[e.device.manufacturer,e.device.model].filter(Boolean).join(' '),[e.browser.name,e.browser.version].filter(Boolean).join(' ')].filter(Boolean);
+ return parts.join(' · ')||'環境情報不足';
+}
+function v8EnvironmentFingerprint(environment,includeApplication=true){
+ const e=v8NormalizeEnvironment(environment);if(!e)return'';
+ const required=['os.name','os.version','device.model','browser.name','browser.version'];
+ if(includeApplication)required.push('targetApplication.name','targetApplication.version');
+ if(required.some(path=>!v8EnvironmentField(e,path)))return'';
+ const fields=[...required,'os.build','device.manufacturer','device.cpu','device.gpu','browser.engine','encoder.mode','encoder.engine','encoder.version'];
+ if(includeApplication)fields.push('targetApplication.build');
+ return fields.map(path=>path+'='+v8EnvironmentField(e,path).toLowerCase()).join('|');
+}
+function v8Median(values){
+ const sorted=values.filter(Number.isFinite).slice().sort((a,b)=>a-b);if(!sorted.length)return null;
+ const middle=Math.floor(sorted.length/2);return sorted.length%2?sorted[middle]:(sorted[middle-1]+sorted[middle])/2;
+}
+function v8EstimateEnvironmentAdjustment(currentRecord,candidateRecord,records){
+ const currentEnvironment=v8NormalizeEnvironment(currentRecord?.environment),candidateEnvironment=v8NormalizeEnvironment(candidateRecord?.environment);
+ const currentKey=v8EnvironmentFingerprint(currentEnvironment,false),candidateKey=v8EnvironmentFingerprint(candidateEnvironment,false);
+ if(!currentKey||!candidateKey||currentKey===candidateKey)return null;
+ const appName=v8NormalizeToolName(candidateRecord?.software),appVersion=v8EnvironmentField(candidateEnvironment,'targetApplication.version'),appBuild=v8EnvironmentField(candidateEnvironment,'targetApplication.build');
+ if(!appName||!appVersion)return null;
+ const pool=[...(Array.isArray(records)?records:[])];if(currentRecord?.id&&!pool.some(row=>row.id===currentRecord.id))pool.push(currentRecord);
+ const calibration=pool.filter(row=>{
+  if(!Number.isFinite(row?.overallScore)||v8NormalizeToolName(row.software)!==appName||!v8SameBenchmarkContext(candidateRecord,row))return false;
+  const env=v8NormalizeEnvironment(row.environment);
+  return !!env&&v8EnvironmentField(env,'targetApplication.version')===appVersion&&v8NormalizeToolName(v8EnvironmentField(env,'targetApplication.name'))===appName&&v8EnvironmentField(env,'targetApplication.build')===appBuild;
+ });
+ const baseline=calibration.filter(row=>v8EnvironmentFingerprint(row.environment,false)===currentKey);
+ const comparison=calibration.filter(row=>v8EnvironmentFingerprint(row.environment,false)===candidateKey);
+ const unique=rows=>Array.from(new Map(rows.map(row=>[String(row.id||row.analysisId||row.createdAt),row])).values());
+ const baselineRows=unique(baseline),comparisonRows=unique(comparison);
+ if(baselineRows.length<3||comparisonRows.length<3)return null;
+ const baselineScores=baselineRows.map(row=>row.overallScore),comparisonScores=comparisonRows.map(row=>row.overallScore);
+ const baselineMedian=v8Median(baselineScores),comparisonMedian=v8Median(comparisonScores);
+ const baselineMad=v8Median(baselineScores.map(score=>Math.abs(score-baselineMedian))),comparisonMad=v8Median(comparisonScores.map(score=>Math.abs(score-comparisonMedian)));
+ if(!Number.isFinite(baselineMad)||!Number.isFinite(comparisonMad)||baselineMad>0.5||comparisonMad>0.5)return null;
+ const rawDelta=baselineMedian-comparisonMedian,appliedDelta=Math.max(-1,Math.min(1,rawDelta));
+ return{method:'same-software-version cross-environment median delta',baselineCount:baselineRows.length,comparisonCount:comparisonRows.length,baselineMedian,comparisonMedian,baselineMad,comparisonMad,rawDelta,appliedDelta,capApplied:Math.abs(rawDelta)>1,adjustedScore:Math.max(0,Math.min(100,candidateRecord.overallScore+appliedDelta))};
+}
+function v8CurrentBenchmarkRecord(report){
+ if(!report)return null;const context=v8BenchmarkContextFromReport(report);
+ return{id:String(report.analysisId||'current-report'),software:String(report.software||''),profile:context.profile,scoreModel:context.scoreModel,reference:context.reference,conditions:context.conditions,output:context.output,environment:context.environment,overallScore:report.summary?.overallScore,categories:report.categories||[],createdAt:String(report.createdAt||''),isCurrent:true};
+}
+function v8EnvironmentAdjustmentIsEnabled(){const control=$('v8EnvironmentAdjustmentEnabled');return control?control.checked===true:v8State.environmentAdjustmentEnabled===true;}
+function v8SelectedEnvironmentFilter(){const control=$('v8EnvironmentFilter');return control?.value||v8State.environmentFilter||'all';}
 function v8DrawComparisonRankingList(canvas,rows,options={}){
  if(!canvas)return;
  const ctx=canvas.getContext?.('2d');
@@ -6269,60 +6436,40 @@ const V8_REFERENCE_BENCHMARKS = [
  }
 ];
 function v8RenderRelativeBenchmark(report){
- const root=$('v8RelativeBenchmark');
- if(!root)return;
+ const root=$('v8RelativeBenchmark');if(!root)return;
  const source=$('v8RelativeSource'),empty=$('v8RelativeEmptyState'),canvas=$('v8RelativeBenchmarkChart'),legend=$('v8RelativeChartLegend');
- const setNoData=()=>{
-  if(source){source.textContent='比較データなし';source.classList.remove('real','reference');}
-  if(empty)empty.classList.remove('hidden');
-  if(canvas)canvas.classList.add('hidden');
-  if(legend)legend.classList.add('hidden');
-  const note=$('v8RelativeChartNote');if(note)note.textContent='比較可能なスコアがありません。';
- };
- const score=report?.summary?.overallScore;
- const comparators=report?v8RelativeBenchmarkRecords(report):[];
- const references=(Array.isArray(V8_REFERENCE_BENCHMARKS)?V8_REFERENCE_BENCHMARKS:[])
-  .filter(row=>Number.isFinite(row.overallScore))
-  .map(row=>({...row,displayLabel:String(row.software||'未記録')+'（V68参考）'}));
- const sameConditionRows=comparators.map(row=>({
-  software:row.software,displayLabel:String(row.software||'未記録'),overallScore:row.overallScore,
-  profile:row.profile,createdAt:row.createdAt,scoreModel:row.scoreModel
- }));
+ const setNoData=()=>{if(source){source.textContent='比較データなし';source.classList.remove('real','reference');}if(empty)empty.classList.remove('hidden');if(canvas)canvas.classList.add('hidden');if(legend)legend.classList.add('hidden');const note=$('v8RelativeChartNote');if(note)note.textContent='比較可能なスコアがありません。';};
+ const score=report?.summary?.overallScore,currentRecord=v8CurrentBenchmarkRecord(report),currentEnvironment=currentRecord?.environment||null,filter=v8SelectedEnvironmentFilter();
+ const filterLabel={all:'すべて',same:'同じ環境',different:'環境差あり',unknown:'環境情報不足'}[filter]||'すべて';
+ const envSummary=$('v8EnvironmentCurrentSummary');if(envSummary)envSummary.textContent=report?'現在：'+v8EnvironmentSummary(currentEnvironment):'現在の環境情報なし';
+ const allComparators=report?v8RelativeBenchmarkRecords(report):[];
+ const comparators=allComparators.filter(row=>v8EnvironmentFilterMatches(currentEnvironment,row.environment,filter));
+ const references=(Array.isArray(V8_REFERENCE_BENCHMARKS)?V8_REFERENCE_BENCHMARKS:[]).filter(row=>Number.isFinite(row.overallScore)).filter(row=>filter==='all'||v8EnvironmentFilterMatches(currentEnvironment,row.environment,filter)).map(row=>({...row,displayLabel:String(row.software||'未記録')+'（V68参考）'}));
+ const adjustmentEnabled=v8EnvironmentAdjustmentIsEnabled();
+ const sameConditionRows=comparators.map(row=>{
+  const adjustment=adjustmentEnabled?v8EstimateEnvironmentAdjustment(currentRecord,row,v8State.benchmarks):null;
+  return{software:row.software,displayLabel:String(row.software||'未記録'),overallScore:adjustment?.adjustedScore??row.overallScore,originalOverallScore:row.overallScore,environmentAdjustment:adjustment,profile:row.profile,createdAt:row.createdAt,scoreModel:row.scoreModel,environment:row.environment};
+ });
+ const adjustmentCount=sameConditionRows.filter(row=>row.environmentAdjustment).length;
+ const adjustmentSummary=adjustmentEnabled?(adjustmentCount?'環境補正 '+adjustmentCount+'件適用（最大±1.00点）':'補正データ不足のため実測値を表示'):'環境補正OFF';
+ const status=$('v8EnvironmentAdjustmentStatus');if(status)status.textContent=adjustmentSummary;
  if(!Number.isFinite(score)){
-  const rows=[...sameConditionRows,...references]
-   .filter(row=>Number.isFinite(row.overallScore))
-   .sort((a,b)=>b.overallScore-a.overallScore||String(a.software).localeCompare(String(b.software),'ja'));
+  const rows=[...sameConditionRows,...references].filter(row=>Number.isFinite(row.overallScore)).sort((a,b)=>b.overallScore-a.overallScore||String(a.software).localeCompare(String(b.software),'ja'));
   if(!rows.length){setNoData();return;}
-  if(source){source.textContent='比較対象のみ';source.classList.remove('real');source.classList.remove('reference');}
-  if(empty)empty.classList.add('hidden');
-  if(canvas)canvas.classList.remove('hidden');
-  if(legend){
-   legend.classList.remove('hidden');
-   legend.innerHTML='<span><i></i>比較対象</span>';
-  }
-  const note=$('v8RelativeChartNote');
-  if(note)note.textContent='今回の総合スコアは未算出のため、今回の行は表示していません。登録済みデータとCanva・WeiloのV68参考値は同じ一覧・同じニュートラル色で表示しています。V68参考値は採点モデルが異なるため、同一条件での性能順位を示すものではありません。';
-  v8DrawRelativeChart(canvas,rows);
-  return;
+  if(source){source.textContent='比較対象のみ';source.classList.remove('real','reference');}
+  if(empty)empty.classList.add('hidden');if(canvas)canvas.classList.remove('hidden');
+  if(legend){legend.classList.remove('hidden');legend.innerHTML='<span><i></i>比較対象</span>';}
+  const note=$('v8RelativeChartNote');if(note)note.textContent='今回の総合スコアは未算出のため、今回の行は表示していません。環境条件：'+filterLabel+'。'+adjustmentSummary+'。登録済みデータとV68参考値は同じニュートラル色です。V68参考値は採点モデルが異なるため、同一条件の性能順位を示しません。';
+  v8DrawRelativeChart(canvas,rows);return;
  }
- if(!comparators.length&&!references.length){setNoData();return;}
- if(source){
-  source.textContent='今回＋比較対象';
-  source.classList.toggle('real',comparators.length>0);
-  source.classList.remove('reference');
- }
- if(empty)empty.classList.add('hidden');
- if(canvas)canvas.classList.remove('hidden');
- if(legend){
-  legend.classList.remove('hidden');
-  legend.innerHTML='<span><i class="current"></i>今回の結果</span><span><i></i>比較対象</span>';
- }
+ if(!sameConditionRows.length&&!references.length){setNoData();return;}
+ if(source){source.textContent='今回＋比較対象';source.classList.toggle('real',sameConditionRows.length>0);source.classList.remove('reference');}
+ if(empty)empty.classList.add('hidden');if(canvas)canvas.classList.remove('hidden');
+ if(legend){legend.classList.remove('hidden');legend.innerHTML='<span><i class="current"></i>今回の結果</span><span><i></i>比較対象</span>';}
  const note=$('v8RelativeChartNote');
- if(note)note.textContent='Cinebench風の一覧形式でスコアの高い順に表示しています。今回の結果だけをティール色、他ソフトとCanva・Weiloの参考値は同じニュートラル色に統一しています。今回の棒は表示中の分析結果だけに付く一時表示で、比較データには登録・保存されません。Canva・WeiloはVEBL V68 / standalone-score-v1の参考値で、現行モデルとは異なるため、並び順は数値順であり同一条件の性能順位を示すものではありません。';
- const current={software:String(report.software||'今回の結果'),displayLabel:'今回の結果',overallScore:score,isCurrent:true,scoreModel:report.scoreModel||''};
- const rows=[current,...sameConditionRows,...references]
-  .filter(row=>Number.isFinite(row.overallScore))
-  .sort((a,b)=>b.overallScore-a.overallScore||(a.isCurrent?-1:b.isCurrent?1:String(a.software).localeCompare(String(b.software),'ja')));
+ if(note)note.textContent='環境条件：'+filterLabel+'。'+adjustmentSummary+'。今回の結果は表示中の分析結果だけに付く一時表示です。比較対象は採点条件一致データを表示し、環境差は別軸で判定します。環境補正後の値は比較表示専用で、元の実測スコア・詳細JSONの採点結果を変更しません。Canva・WeiloのV68参考値は採点モデルが異なるため、数値順は同一条件の性能順位を示しません。';
+ const current={software:String(report.software||'今回の結果'),displayLabel:'今回の結果',overallScore:score,isCurrent:true,scoreModel:report.scoreModel||'',environment:currentEnvironment};
+ const rows=[current,...sameConditionRows,...references].filter(row=>Number.isFinite(row.overallScore)).sort((a,b)=>b.overallScore-a.overallScore||(a.isCurrent?-1:b.isCurrent?1:String(a.software).localeCompare(String(b.software),'ja')));
  v8DrawRelativeChart(canvas,rows);
 }
 function v8ReportItem(report,key){return (report?.items||[]).find(x=>x.key===key)||null;}
@@ -6617,6 +6764,7 @@ function v8BenchmarkContextFromReport(report){
   scoreModel:report?.scoreModel||'',
   profile:String(report?.profile||''),
   conditions:context.conditions||null,
+  environment:v8NormalizeEnvironment(context.environment||report?.measurementEnvironment||null),
   output:{
    codec:String(stream.codec||''),
    codecProfile:String(stream.codecProfile||''),
@@ -6696,7 +6844,7 @@ function v8BenchmarkRecordFromReport(report,fileName){
  const model=String(report.scoreModel||'');
  const conditions=v8NormalizeBenchmarkConditions(context.conditions);
  const id=String(report.analysisId||[software,profile,createdAt,model,refName,String(refSize),String(refSha256||''),overall.toFixed(6)].join('|'));
- return{id,software,profile,createdAt,overallScore:overall,scoreModel:model,sourceSchema:schema,environment:context.environment||report?.measurementEnvironment||null,reference:{name:refName,size:refSize,sha256:refSha256},conditions,output:normalizedOutput,categories,importedFrom:String(fileName||'JSON')};
+ return{id,software,profile,createdAt,overallScore:overall,scoreModel:model,sourceSchema:schema,environment:v8NormalizeEnvironment(context.environment||report?.measurementEnvironment||null),reference:{name:refName,size:refSize,sha256:refSha256},conditions,output:normalizedOutput,categories,importedFrom:String(fileName||'JSON')};
 }
 function v8BenchmarkRecordFromCollectionRecord(record,fileName){
  if(!record||typeof record!=='object')throw new Error('比較コレクション内に不正なレコードがあります');
@@ -6710,7 +6858,7 @@ function v8BenchmarkRecordFromCollectionRecord(record,fileName){
  const output={codec:String(out.codec||''),codecProfile:String(out.codecProfile||''),pixelFormat:String(out.pixelFormat||''),width:Number.isFinite(out.width)?out.width:null,height:Number.isFinite(out.height)?out.height:null,fps:Number.isFinite(out.fps)?out.fps:null,bitrate:Number.isFinite(out.bitrate)?out.bitrate:null};
  const software=String(record.software||'ツール名未記録'),profile=String(record.profile||'プロファイル未記録'),createdAt=String(record.createdAt||'日時未記録'),scoreModel=String(record.scoreModel||'');
  const id=String(record.id||[software,profile,createdAt,scoreModel,reference.name,String(reference.size),String(reference.sha256||''),overall.toFixed(6)].join('|'));
- return{id,software,profile,createdAt,overallScore:overall,scoreModel,sourceSchema:String(record.sourceSchema||'collection-record'),environment:record.environment||null,reference,conditions:v8NormalizeBenchmarkConditions(record.conditions),output,categories,importedFrom:String(fileName||'JSON collection')};
+ return{id,software,profile,createdAt,overallScore:overall,scoreModel,sourceSchema:String(record.sourceSchema||'collection-record'),environment:v8NormalizeEnvironment(record.environment||null),reference,conditions:v8NormalizeBenchmarkConditions(record.conditions),output,categories,importedFrom:String(fileName||'JSON collection')};
 }
 function v8ParseBenchmarkFile(parsed,fileName){
  if(!parsed||typeof parsed!=='object')throw new Error('JSONのルート形式が不正です');
@@ -6791,60 +6939,35 @@ function v8BenchmarkMismatchReasons(a,b){
  return Array.from(new Set(reasons));
 }
 function v8RenderBenchmarkComparison(report){
- const tools=$('v8MajorToolList'),body=$('v8BenchmarkBody'),chart=$('v8BenchmarkChart');
- if(!tools||!body||!chart)return;
+ const tools=$('v8MajorToolList'),body=$('v8BenchmarkBody'),chart=$('v8BenchmarkChart');if(!tools||!body||!chart)return;
  tools.textContent='';body.textContent='';
- const imported=[...V8_REFERENCE_BENCHMARKS,...(Array.isArray(v8State.benchmarks)?v8State.benchmarks:[])];
- const currentContext=report?v8BenchmarkContextFromReport(report):null;
+ const imported=[...V8_REFERENCE_BENCHMARKS,...(Array.isArray(v8State.benchmarks)?v8State.benchmarks:[])],currentContext=report?v8BenchmarkContextFromReport(report):null,current=report?v8CurrentBenchmarkRecord(report):null,filter=v8SelectedEnvironmentFilter(),adjustmentEnabled=v8EnvironmentAdjustmentIsEnabled();
  V8_MAJOR_TOOLS.forEach(tool=>{
   const matches=imported.filter(x=>tool.aliases.length?v8ToolMatches(x,tool):!V8_MAJOR_TOOLS.slice(0,-1).some(t=>v8ToolMatches(x,t)));
-  const compatible=report?matches.filter(x=>v8SameBenchmarkContext(currentContext,x)):[];
-  const card=document.createElement('div');card.className='v8-major-tool';
-  const name=document.createElement('b');name.textContent=tool.label;
-  const meta=document.createElement('small');meta.textContent=matches.length+'件登録 · 同条件 '+compatible.length+'件';
-  card.append(name,meta);tools.appendChild(card);
+  const compatible=report?matches.filter(x=>v8SameBenchmarkContext(currentContext,x)&&v8EnvironmentFilterMatches(currentContext.environment,x.environment,filter)):[];
+  const card=document.createElement('div');card.className='v8-major-tool';const name=document.createElement('b');name.textContent=tool.label;const meta=document.createElement('small');meta.textContent=matches.length+'件登録 · 条件一致 '+compatible.length+'件';card.append(name,meta);tools.appendChild(card);
  });
- const current=report?{
-  software:String(report.software||'今回の出力'),
-  profile:String(report.profile||'—'),
-  output:report.comparisonContext?.streams?.output||{},
-  overallScore:report.summary?.overallScore,
-  scoreModel:report.scoreModel,
-  reference:report.comparisonContext?.reference||{},
-  categories:report.categories||[],
-  isCurrent:true
- }:null;
  const rows=current?[current,...imported]:imported.slice();
  rows.forEach(record=>{
-  const tr=document.createElement('tr');
-  const mismatchReasons=record.isCurrent||!report?[]:v8BenchmarkMismatchReasons(currentContext,record);
-  const refCheck=record.isCurrent?'今回の測定':!report?'—':mismatchReasons.length?'除外：'+mismatchReasons.join('・'):'同条件';
-  const cat=key=>record.categories?.find(x=>x.key===key)?.score;
-  const stream=record.output||{};
+  const tr=document.createElement('tr'),mismatchReasons=record.isCurrent||!report?[]:v8BenchmarkMismatchReasons(currentContext,record);
+  const envComparison=record.isCurrent?{label:'今回の環境',status:'same'}:report?v8CompareEnvironments(currentContext.environment,record.environment):{label:'未判定',status:'unknown'};
+  const adjustment=report&&!record.isCurrent&&adjustmentEnabled&&v8SameBenchmarkContext(currentContext,record)?v8EstimateEnvironmentAdjustment(current,record,v8State.benchmarks):null;
+  const conditionLabel=record.isCurrent?'今回の測定':!report?'—':mismatchReasons.length?'除外：'+mismatchReasons.join('・'):'採点条件一致';
+  const refCheck=conditionLabel+' · 環境：'+(report?envComparison.label:'未判定')+(adjustment?' · 補正 '+(adjustment.appliedDelta>=0?'+':'')+adjustment.appliedDelta.toFixed(2)+' → '+adjustment.adjustedScore.toFixed(2):'');
+  const cat=key=>record.categories?.find(x=>x.key===key)?.score,stream=record.output||{};
   const outputFormat=[stream.codec,stream.codecProfile,stream.pixelFormat,[stream.width,stream.height].every(Number.isFinite)?String(stream.width)+'×'+String(stream.height):'',Number.isFinite(stream.fps)?stream.fps+' fps':'',Number.isFinite(stream.bitrate)?(stream.bitrate/1000000).toFixed(2)+' Mbps':''].filter(Boolean).join(' · ')||'詳細なし';
-  const vals=[record.software,record.profile,outputFormat,Number.isFinite(record.overallScore)?record.overallScore.toFixed(3):'N/A',
-   ...['spatial','temporal','color','geometry','rendering','stream'].map(k=>Number.isFinite(cat(k))?cat(k).toFixed(2):'N/A'),refCheck];
-  vals.forEach((value,i)=>{const td=document.createElement('td');td.textContent=String(value);if(i===2)td.className='v8-item-score';if(i===10){td.className='v8-condition-status';if(mismatchReasons.length)td.title=mismatchReasons.join(' / ');}tr.appendChild(td);});
+  const vals=[record.software,record.profile,outputFormat,Number.isFinite(record.overallScore)?record.overallScore.toFixed(3):'N/A',...['spatial','temporal','color','geometry','rendering','stream'].map(k=>Number.isFinite(cat(k))?cat(k).toFixed(2):'N/A'),refCheck];
+  vals.forEach((value,i)=>{const td=document.createElement('td');td.textContent=String(value);if(i===2)td.className='v8-item-score';if(i===10){td.className='v8-condition-status';const e=v8NormalizeEnvironment(record.environment);td.title=e?[v8EnvironmentSummary(e),[e.device.cpu,e.device.gpu,e.targetApplication.version,e.targetApplication.build,e.encoder.mode,e.encoder.engine].filter(Boolean).join(' · '),adjustment?'中央値比較 '+adjustment.baselineCount+'／'+adjustment.comparisonCount+'件。':''].filter(Boolean).join(' | '):'環境情報は未記録';}tr.appendChild(td);});
   body.appendChild(tr);
  });
- const compatible=report?imported.filter(x=>v8SameBenchmarkContext(currentContext,x)):[];
- const chartRows=[
-  ...(current&&Number.isFinite(current.overallScore)?[current]:[]),
-  ...compatible.filter(row=>Number.isFinite(row.overallScore))
- ].sort((a,b)=>
-  b.overallScore-a.overallScore||
-  (a.isCurrent?-1:b.isCurrent?1:String(a.software).localeCompare(String(b.software),'ja'))
- );
- v8DrawComparisonRankingList(chart,chartRows,{
-  currentLabel:current?'今回：'+String(current.software):'今回の出力',
-  emptyText:'比較データなし',
-  emptyNote:'同じ測定条件の比較レポートが登録されると一覧に表示します。'
- });
-
+ const compatibleAll=report?imported.filter(x=>v8SameBenchmarkContext(currentContext,x)):[];
+ const compatible=compatibleAll.filter(row=>v8EnvironmentFilterMatches(currentContext.environment,row.environment,filter));
+ const chartComparators=compatible.filter(row=>Number.isFinite(row.overallScore)).map(row=>{const adjustment=adjustmentEnabled?v8EstimateEnvironmentAdjustment(current,row,v8State.benchmarks):null;return{...row,originalOverallScore:row.overallScore,environmentAdjustment:adjustment,overallScore:adjustment?.adjustedScore??row.overallScore};});
+ const chartRows=[...(current&&Number.isFinite(current.overallScore)?[current]:[]),...chartComparators].sort((a,b)=>b.overallScore-a.overallScore||(a.isCurrent?-1:b.isCurrent?1:String(a.software).localeCompare(String(b.software),'ja')));
+ v8DrawComparisonRankingList(chart,chartRows,{currentLabel:current?'今回：'+String(current.software):'今回の出力',emptyText:'比較データなし',emptyNote:'同じ採点条件と選択した環境条件の比較レポートが登録されると一覧に表示します。'});
+ const adjustmentCount=chartComparators.filter(row=>row.environmentAdjustment).length,adjustmentSummary=adjustmentEnabled?(adjustmentCount?'環境補正 '+adjustmentCount+'件適用（最大±1.00点）':'補正データ不足のため実測値を表示'):'環境補正OFF';
  const note=$('v8BenchmarkChartNote');
- if(note)note.textContent=report
-  ?(Number.isFinite(current?.overallScore)?'今回の出力（ティール色）は表示中の分析結果だけに付く一時表示で、比較データには登録・保存されません。今回の出力と同条件比較（ニュートラル色）をスコアの高い順に表示しています。 ':'今回の総合スコアは未算出のため、今回の棒は表示していません（一時表示なし）。 ')+(compatible.length?'基準素材・採点モデル・測定モード・シーン構成・サンプル数・出力仕様が一致する実測データ '+compatible.length+' 件を表示しています。':'同条件の比較対象はありません。Canva・WeiloのV68参考値は上部の相対比較一覧に含め、同じニュートラル色で表示しています。')
-  :'スコア算出後に今回の出力と同条件比較データを表示します。';
+ if(note)note.textContent=report?(Number.isFinite(current?.overallScore)?'今回の出力（ティール色）と比較対象を表示しています。 ':'今回の総合スコアは未算出のため、今回の棒は表示していません。 ')+(compatible.length?'採点条件一致データ '+compatible.length+'件。':'条件・環境フィルターに該当する比較データはありません。 ')+('環境条件：'+filter+'。'+adjustmentSummary+'。補正値は同一ソフト・同一バージョンの環境別測定データから算出した表示専用値です。元スコアは変更しません。'):'スコア算出後に今回の出力と比較データを表示します。';
 }
 function v8RenderEnhancedReport(report){
  v8RenderRadar(report);v8RenderDegradation(report);v8RenderAlgorithmInference(report);v8RenderBenchmarkComparison(report);v8RenderRelativeBenchmark(report);
@@ -6873,8 +6996,34 @@ async function v8ImportBenchmarkFiles(fileList){
  if(status)status.textContent='追加 '+added+' 件 / 登録済み '+v8State.benchmarks.length+' 件'+(saved?'（ブラウザー内に保存）':'（保存できませんでした）')+(failed.length?' · 読込失敗：'+failed.join(' / '):'');
  v8RenderBenchmarkComparison(v8State.scoreReport);v8RenderRelativeBenchmark(v8State.scoreReport);
 }
+
+function v8RenderEnvironmentEditor(report){
+ const env=v8NormalizeEnvironment(report?.comparisonContext?.environment);if(!env)return;
+ const fields={v8EnvOsName:env.os.name,v8EnvOsVersion:env.os.version,v8EnvOsBuild:env.os.build,v8EnvDeviceMaker:env.device.manufacturer,v8EnvDeviceModel:env.device.model,v8EnvCpu:env.device.cpu,v8EnvGpu:env.device.gpu,v8EnvBrowserName:env.browser.name,v8EnvBrowserVersion:env.browser.version,v8EnvTargetVersion:env.targetApplication.version,v8EnvTargetBuild:env.targetApplication.build,v8EnvEncoderMode:env.encoder.mode,v8EnvEncoderEngine:env.encoder.engine,v8EnvEncoderVersion:env.encoder.version};
+ Object.entries(fields).forEach(([id,value])=>{const input=$(id);if(input)input.value=value||'';});
+ const note=$('v8EnvironmentBuildNote');
+ if(note)note.textContent='VideoBench build '+(env.videoBench.buildVersion||'不明')+' · '+v8EnvironmentSummary(env)+' · 論理コア '+(env.device.hardwareConcurrency??'不明')+' · メモリ '+(env.device.deviceMemoryGB??'不明')+' GB。取得できない情報は編集できます。';
+}
+function v8ApplyEnvironmentEditor(){
+ const report=v8State.scoreReport;if(!report)return false;
+ const e=v8NormalizeEnvironment(report.comparisonContext?.environment||{}),read=id=>v8EnvText($(id)?.value,160);
+ e.os.name=read('v8EnvOsName');e.os.version=read('v8EnvOsVersion');e.os.build=read('v8EnvOsBuild');
+ e.device.manufacturer=read('v8EnvDeviceMaker');e.device.model=read('v8EnvDeviceModel');e.device.cpu=read('v8EnvCpu');e.device.gpu=read('v8EnvGpu');
+ e.browser.name=read('v8EnvBrowserName');e.browser.version=read('v8EnvBrowserVersion');
+ e.targetApplication.name=String(report.software||e.targetApplication.name||'');e.targetApplication.version=read('v8EnvTargetVersion');e.targetApplication.build=read('v8EnvTargetBuild');
+ e.encoder.mode=read('v8EnvEncoderMode');e.encoder.engine=read('v8EnvEncoderEngine');e.encoder.version=read('v8EnvEncoderVersion');
+ e.capturedAt=e.capturedAt||new Date().toISOString();
+ report.comparisonContext=report.comparisonContext||{};report.comparisonContext.environment=e;
+ v8RenderEnvironmentEditor(report);v8RenderBenchmarkComparison(report);v8RenderRelativeBenchmark(report);
+ const status=$('v8EnvironmentApplyStatus');if(status)status.textContent='環境情報をこのレポートに反映しました。詳細JSON／比較データへ保存されます。';
+ return true;
+}
 function v8InitEnhancedReportUI(){
- v8LoadBenchmarkStore();v8RenderBenchmarkComparison(v8State.scoreReport);v8RenderRelativeBenchmark(v8State.scoreReport);
+ v8LoadBenchmarkStore();
+ const environmentFilter=$('v8EnvironmentFilter');if(environmentFilter){environmentFilter.value=v8State.environmentFilter||'all';environmentFilter.addEventListener('change',()=>{v8State.environmentFilter=environmentFilter.value;v8RenderBenchmarkComparison(v8State.scoreReport);v8RenderRelativeBenchmark(v8State.scoreReport);});}
+ const adjustmentToggle=$('v8EnvironmentAdjustmentEnabled');if(adjustmentToggle){adjustmentToggle.checked=v8State.environmentAdjustmentEnabled===true;adjustmentToggle.addEventListener('change',()=>{v8State.environmentAdjustmentEnabled=adjustmentToggle.checked;v8RenderBenchmarkComparison(v8State.scoreReport);v8RenderRelativeBenchmark(v8State.scoreReport);});}
+ $('v8EnvironmentApply')?.addEventListener('click',v8ApplyEnvironmentEditor);
+ v8RenderBenchmarkComparison(v8State.scoreReport);v8RenderRelativeBenchmark(v8State.scoreReport);
  if(!v8InitEnhancedReportUI.themeObserver&&typeof MutationObserver==='function'&&document.body){
   v8InitEnhancedReportUI.themeObserver=new MutationObserver(()=>{
    const report=v8State.scoreReport;
@@ -6901,6 +7050,7 @@ function v8InitEnhancedReportUI(){
 
 function v8RenderScoreReport(r){
  $('v8ScoreResults').classList.remove('hidden');
+ v8RenderEnvironmentEditor(r);
  const overall=r.summary.overallScore,overallEl=$('v8OverallScore');
  overallEl.textContent=overall==null?'N/A':overall.toFixed(1);
  overallEl.title=overall==null?'総合スコアは算出されていません':`詳細値：${overall.toFixed(9)} / 100`;
@@ -7103,7 +7253,7 @@ $('v8SelfTest').addEventListener('click',v8SelfTest);
 $('v8CalibrationJson').addEventListener('click',()=>{if(!v8State.calibration)return;v6Download(new Blob([JSON.stringify(v8State.calibration,null,2)],{type:'application/json'}),'VEBL_v8_synthetic_calibration.json');});
 v8InitEnhancedReportUI();
 $('v8Reset').addEventListener('click',()=>{v8State.calibration=null;v8ClearTemporaryScoreReport();$('v8CalibrationResults').classList.add('hidden');$('v8ScoreResults').classList.add('hidden');$('v8Status').textContent='V8結果をリセットしました。';$('v8Status').className='status';});
-$('v8Csv').addEventListener('click',()=>{const r=v8State.scoreReport;if(!r)return;const rows=[['type','key','label','category','weight','score','detail','status']];rows.push(['meta','schema','レポート形式','','','',''+(r.schema||''),'']);rows.push(['meta','reportVersion','レポート形式バージョン','','','',r.reportVersion||'','']);rows.push(['meta','scoreModel','採点モデルID','','','',r.scoreModel||'','']);rows.push(['meta','legacyScoreSchema','変換元schema','','','',r.source?.legacyScoreSchema||'','']);rows.push(['meta','analysisId','分析ID','','','',r.analysisId||'','']);rows.push(['meta','createdAt','分析日時','','','',r.createdAt||'','']);rows.push(['overall','overall','総合品質','','',r.summary.overallScore,'','']);r.categories.forEach(c=>rows.push(['category',c.key,c.label,c.key,c.weight,c.score,`groups=${c.applicableGroups}`,'']));r.items.forEach(x=>rows.push(['item',x.key,x.label,x.cat,'',x.score,x.detail,x.status]));v6Download(new Blob([v6Csv(rows)],{type:'text/csv;charset=utf-8'}),'VEBL_Analysis_Report_v2.csv');});
+$('v8Csv').addEventListener('click',()=>{const r=v8State.scoreReport;if(!r)return;const rows=[['type','key','label','category','weight','score','detail','status']];rows.push(['meta','schema','レポート形式','','','',''+(r.schema||''),'']);rows.push(['meta','reportVersion','レポート形式バージョン','','','',r.reportVersion||'','']);rows.push(['meta','scoreModel','採点モデルID','','','',r.scoreModel||'','']);rows.push(['meta','legacyScoreSchema','変換元schema','','','',r.source?.legacyScoreSchema||'','']);rows.push(['meta','analysisId','分析ID','','','',r.analysisId||'','']);rows.push(['meta','createdAt','分析日時','','','',r.createdAt||'','']);rows.push(['meta','verificationEnvironment','検証環境JSON','','','',JSON.stringify(r.comparisonContext?.environment||{}),'']);rows.push(['overall','overall','総合品質','','',r.summary.overallScore,'','']);r.categories.forEach(c=>rows.push(['category',c.key,c.label,c.key,c.weight,c.score,`groups=${c.applicableGroups}`,'']));r.items.forEach(x=>rows.push(['item',x.key,x.label,x.cat,'',x.score,x.detail,x.status]));v6Download(new Blob([v6Csv(rows)],{type:'text/csv;charset=utf-8'}),'VEBL_Analysis_Report_v2.csv');});
 $('v8Json').addEventListener('click',()=>{if(!v8State.scoreReport)return;v6Download(new Blob([JSON.stringify(v8State.scoreReport,null,2)],{type:'application/json'}),'VEBL_Analysis_Report_v2.json');});
 
 // V10: perceptual quality tools (VMAF JSON import + CIEDE2000 sampled-frame analysis)

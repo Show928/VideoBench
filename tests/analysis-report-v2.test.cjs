@@ -73,7 +73,8 @@ function makeElement() {
 [
   'v8RelativeBenchmark', 'v8RelativeSource', 'v8RelativeChartWrap',
   'v8RelativeEmptyState', 'v8RelativeBenchmarkChart', 'v8RelativeChartLegend', 'v8RelativeChartNote',
-  'v8MajorToolList', 'v8BenchmarkBody', 'v8BenchmarkChart', 'v8BenchmarkChartNote', 'v8ScoreResults'
+  'v8MajorToolList', 'v8BenchmarkBody', 'v8BenchmarkChart', 'v8BenchmarkChartNote', 'v8ScoreResults',
+  'v8EnvironmentFilter', 'v8EnvironmentAdjustmentEnabled', 'v8EnvironmentAdjustmentStatus', 'v8EnvironmentApplyStatus', 'v8EnvironmentBuildNote', 'v8EnvironmentCurrentSummary', 'v8EnvOsName', 'v8EnvOsVersion', 'v8EnvOsBuild', 'v8EnvDeviceMaker', 'v8EnvDeviceModel', 'v8EnvCpu', 'v8EnvGpu', 'v8EnvBrowserName', 'v8EnvBrowserVersion', 'v8EnvTargetVersion', 'v8EnvTargetBuild', 'v8EnvEncoderMode', 'v8EnvEncoderEngine', 'v8EnvEncoderVersion'
 ].forEach(id => { elements[id] = makeElement(); });
 
 const sandbox = {
@@ -149,7 +150,59 @@ function makeReport(overrides = {}) {
   };
 }
 
-test('VEBL-Analysis-Report-2.0 is imported as a single report', () => {
+
+test('structured environment metadata is retained when importing report and collection records',()=>{
+ const environment={schema:'VEBL-Verification-Environment-1.0',os:{name:'Windows',version:'11',build:'22631'},device:{manufacturer:'Dell',model:'XPS 15',cpu:'Intel Core i7',gpu:'RTX 4060'},browser:{name:'Chrome',version:'134.0',engine:'Blink'},targetApplication:{name:'Test Editor',version:'25.1',build:'25.1.2'},encoder:{mode:'GPU',engine:'NVENC',version:'12'}};
+ const report=makeReport({comparisonContext:{...makeReport().comparisonContext,environment}});
+ const record=sandbox.v8ParseBenchmarkFile(report,'environment.json')[0];
+ assert.equal(record.environment.os.version,'11');assert.equal(record.environment.device.model,'XPS 15');assert.equal(record.environment.targetApplication.version,'25.1');
+ const collection=sandbox.v8ParseBenchmarkFile({schema:'VEBL-Benchmark-Collection-1.0',records:[record]},'environment-collection.json')[0];
+ assert.equal(collection.environment.device.gpu,'RTX 4060');assert.equal(collection.environment.encoder.engine,'NVENC');
+});
+test('legacy reports without structured environment remain importable and explicitly incomplete',()=>{
+ const record=sandbox.v8ParseBenchmarkFile(makeReport(),'legacy-env.json')[0];
+ assert.equal(record.environment.platform,'test-platform');assert.equal(sandbox.v8CompareEnvironments(record.environment,null).status,'unknown');
+});
+test('environment comparison distinguishes same, different and incomplete records without changing strict scoring conditions',()=>{
+ const base={schema:'VEBL-Verification-Environment-1.0',os:{name:'Windows',version:'11'},device:{model:'XPS 15'},browser:{name:'Chrome',version:'134'},targetApplication:{name:'Test Editor',version:'25.1'}};
+ const same=JSON.parse(JSON.stringify(base)),different={...base,os:{name:'Windows',version:'10'}};
+ assert.equal(sandbox.v8CompareEnvironments(base,same).status,'same');assert.equal(sandbox.v8CompareEnvironments(base,different).status,'different');assert.equal(sandbox.v8CompareEnvironments(base,{platform:'old'}).status,'unknown');
+ const report=makeReport({comparisonContext:{...makeReport().comparisonContext,environment:base}});
+ const changed=makeReport({comparisonContext:{...makeReport().comparisonContext,environment:different}});
+ assert.equal(sandbox.v8SameBenchmarkContext(sandbox.v8BenchmarkContextFromReport(report),sandbox.v8ParseBenchmarkFile(changed,'env-diff.json')[0]),true);
+ assert.equal(sandbox.v8EnvironmentFilterMatches(base,different,'same'),false);assert.equal(sandbox.v8EnvironmentFilterMatches(base,different,'different'),true);
+});
+test('environment adjustment requires three stable runs per environment and an identical application version',()=>{
+ const envA={os:{name:'Windows',version:'11'},device:{model:'Machine A'},browser:{name:'Chrome',version:'134'},targetApplication:{name:'Test Editor',version:'25.1'}};
+ const envB={os:{name:'macOS',version:'15.2'},device:{model:'Machine B'},browser:{name:'Safari',version:'18'},targetApplication:{name:'Test Editor',version:'25.1'}};
+ const base=makeReport({software:'Test Editor',comparisonContext:{...makeReport().comparisonContext,environment:envA}});
+ const candidate=makeReport({analysisId:'candidate-run-1',software:'Test Editor',summary:{overallScore:96},comparisonContext:{...makeReport().comparisonContext,environment:envB}});
+ const current=sandbox.v8ParseBenchmarkFile(base,'base.json')[0],candidateRecord=sandbox.v8ParseBenchmarkFile(candidate,'candidate.json')[0],runs=[];
+ [98,98.1,97.9].forEach((score,index)=>runs.push({...current,id:'base-'+index,overallScore:score}));
+ [96,96.1,95.9].forEach((score,index)=>runs.push({...candidateRecord,id:'candidate-'+index,overallScore:score}));
+ const adjustment=sandbox.v8EstimateEnvironmentAdjustment(current,candidateRecord,runs);
+ assert.ok(adjustment);assert.equal(adjustment.baselineCount,3);assert.equal(adjustment.comparisonCount,3);assert.equal(adjustment.appliedDelta,1);assert.equal(adjustment.adjustedScore,97);assert.equal(candidateRecord.overallScore,96);
+ assert.equal(sandbox.v8EstimateEnvironmentAdjustment(current,candidateRecord,runs.slice(0,5)),null);
+ const differentVersion={...candidateRecord,environment:{...envB,targetApplication:{name:'Test Editor',version:'25.2'}}};
+ assert.equal(sandbox.v8EstimateEnvironmentAdjustment(current,differentVersion,runs),null);
+});
+test('environment adjustment caps at one point and rejects unstable calibration groups',()=>{
+ const envA={os:{name:'Windows',version:'11'},device:{model:'Machine A'},browser:{name:'Chrome',version:'134'},targetApplication:{name:'Test Editor',version:'25.1'}};
+ const envB={os:{name:'macOS',version:'15.2'},device:{model:'Machine B'},browser:{name:'Safari',version:'18'},targetApplication:{name:'Test Editor',version:'25.1'}};
+ const make=(env,id,score)=>sandbox.v8ParseBenchmarkFile(makeReport({analysisId:id,software:'Test Editor',summary:{overallScore:score},comparisonContext:{...makeReport().comparisonContext,environment:env}}),id+'.json')[0];
+ const current=make(envA,'cal-current',99),candidate=make(envB,'cal-candidate',94);
+ const runs=[make(envA,'a1',99),make(envA,'a2',99.1),make(envA,'a3',98.9),make(envB,'b1',94),make(envB,'b2',94.1),make(envB,'b3',93.9)];
+ const result=sandbox.v8EstimateEnvironmentAdjustment(current,candidate,runs);assert.equal(result.appliedDelta,1);assert.equal(result.capApplied,true);
+ const unstable=[make(envA,'u1',95),make(envA,'u2',99),make(envA,'u3',98),make(envB,'u4',94),make(envB,'u5',94.1),make(envB,'u6',93.9)];
+ assert.equal(sandbox.v8EstimateEnvironmentAdjustment(current,candidate,unstable),null);
+});
+test('environment details controls remain collapsed and compact in the comparison card',()=>{
+ const panel=html.slice(html.indexOf('id="v8RelativeBenchmark"'),html.indexOf('</section>',html.indexOf('id="v8RelativeBenchmark"')));
+ assert.match(panel,/<details class="v8-environment-details"/);assert.match(panel,/<select id="v8EnvironmentFilter"/);assert.match(panel,/<input id="v8EnvironmentAdjustmentEnabled" type="checkbox"/);
+ assert.match(html,/environment:await v8CollectEnvironmentMetadata\(p\.software\)/);assert.match(html,/verificationEnvironment/);
+});
+
+test('VEBL-Analysis-Report-2.0 is imported as a single report',test('VEBL-Analysis-Report-2.0 is imported as a single report', () => {
   const records = sandbox.v8ParseBenchmarkFile(makeReport(), 'report-v2.json');
   assert.equal(records.length, 1);
   assert.equal(records[0].sourceSchema, 'VEBL-Analysis-Report-2.0');
