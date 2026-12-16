@@ -6308,7 +6308,7 @@ function v8RenderRelativeBenchmark(report){
   legend.innerHTML='<span><i class="current"></i>今回の結果</span><span><i></i>同条件比較</span><span><i class="reference"></i>V68参考値</span>';
  }
  const note=$('v8RelativeChartNote');
- if(note)note.textContent='今回の結果（ティール色）は表示中の分析レポートだけに付く一時表示で、比較データには登録・保存されません。スコア数値の高い順に表示しています。今回の結果は現行採点モデル、Canva・WeiloはVEBL V68 / standalone-score-v1の参考値です。採点モデルが異なるため、V68参考値との並び順は数値順であり、同一条件での性能順位を示すものではありません。ソフト名はアップロードZIP名に基づきます。'
+ if(note)note.textContent='今回の結果（ティール色）は表示中の分析レポートだけに付く一時表示で、比較データには登録・保存されません。スコア数値の高い順に表示しています。今回の結果は現行採点モデル、Canva・WeiloはVEBL V68 / standalone-score-v1の参考値です。採点モデルが異なるため、V68参考値との並び順は数値順であり、同一条件での性能順位を示すものではありません。ソフト名はアップロードZIP名に基づきます。';
  const current={software:String(report.software||'今回の結果'),displayLabel:'今回の結果',overallScore:score,isCurrent:true,scoreModel:report.scoreModel||''};
  const rows=[current,...sameConditionRows,...references]
   .filter(row=>Number.isFinite(row.overallScore))
