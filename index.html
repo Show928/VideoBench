@@ -6475,7 +6475,7 @@ function v8RenderRelativeBenchmark(report){
  if(empty)empty.classList.add('hidden');if(canvas)canvas.classList.remove('hidden');
  if(legend){legend.classList.remove('hidden');legend.innerHTML='<span><i class="current"></i>今回の結果</span><span><i></i>比較対象</span>';}
  const note=$('v8RelativeChartNote');
- if(note)note.textContent='環境条件：'+filterLabel+'。'+adjustmentSummary+'。今回の結果は表示中の分析結果だけに付く一時表示で、比較データには登録・保存されません。比較対象は採点条件一致データを表示し、環境差は別軸で判定します。環境補正後の値は比較表示専用で、元の実測スコア・詳細JSONの採点結果を変更しません。Canva・WeiloのV68参考値は採点モデルが異なるため、数値順は同一条件の性能順位を示しません。';
+ if(note)note.textContent='環境条件：'+filterLabel+'。'+adjustmentSummary+'。今回の結果は表示中の分析結果だけに付く一時表示で、比較データには登録・保存されません。比較対象は採点条件一致データを表示し、環境差は別軸で判定します。環境補正後の値は比較表示専用で、元の実測スコア・詳細JSONの採点結果を変更しません。Canva・WeiloのV68参考値は採点モデルが異なるため、数値順は同一条件での性能順位を示すものではありません。';
  const current={software:String(report.software||'今回の結果'),displayLabel:'今回の結果',overallScore:score,isCurrent:true,scoreModel:report.scoreModel||'',environment:currentEnvironment};
  const rows=[current,...sameConditionRows,...references].filter(row=>Number.isFinite(row.overallScore)).sort((a,b)=>b.overallScore-a.overallScore||(a.isCurrent?-1:b.isCurrent?1:String(a.software).localeCompare(String(b.software),'ja')));
  v8DrawRelativeChart(canvas,rows);
@@ -6975,7 +6975,7 @@ function v8RenderBenchmarkComparison(report){
  v8DrawComparisonRankingList(chart,chartRows,{currentLabel:current?'今回：'+String(current.software):'今回の出力',emptyText:'比較データなし',emptyNote:'同じ採点条件と選択した環境条件の比較レポートが登録されると一覧に表示します。'});
  const adjustmentCount=chartComparators.filter(row=>row.environmentAdjustment).length,adjustmentSummary=adjustmentEnabled?(adjustmentCount?'環境補正 '+adjustmentCount+'件適用（最大±1.00点）':'補正データ不足のため実測値を表示'):'環境補正OFF';
  const note=$('v8BenchmarkChartNote');
- if(note)note.textContent=report?(Number.isFinite(current?.overallScore)?'今回の出力（ティール色）と比較対象を表示しています。 ':'今回の総合スコアは未算出のため、今回の棒は表示していません。 ')+(compatible.length?'採点条件一致データ '+compatible.length+'件。':'条件・環境フィルターに該当する比較データはありません。 ')+('環境条件：'+filter+'。'+adjustmentSummary+'。補正値は同一ソフト・同一バージョンの環境別測定データから算出した表示専用値です。元スコアは変更しません。'):'スコア算出後に今回の出力と比較データを表示します。';
+ if(note)note.textContent=report?(Number.isFinite(current?.overallScore)?'今回の出力（ティール色）は一時表示で、比較データに登録・保存されません。スコアの高い順に表示しています。 ':'今回の総合スコアは未算出のため、今回の棒は表示していません。 ')+(compatible.length?'採点条件一致データ '+compatible.length+'件。':'条件・環境フィルターに該当する比較データはありません。 ')+('環境条件：'+filter+'。'+adjustmentSummary+'。補正値は同一ソフト・同一バージョンの環境別測定データから算出した表示専用値です。元スコアは変更しません。'):'スコア算出後に今回の出力と比較データを表示します。';
 }
 function v8RenderEnhancedReport(report){
  v8RenderRadar(report);v8RenderDegradation(report);v8RenderAlgorithmInference(report);v8RenderBenchmarkComparison(report);v8RenderRelativeBenchmark(report);
