@@ -876,9 +876,11 @@ body.vebl-two-screen .vebl-version-chip{
  line-height:1.4;letter-spacing:.02em;
 }
 body.vebl-two-screen #veblTitleScreen .vebl-title-version{margin-left:auto}
+body.vebl-two-screen #veblWorkspace{position:relative}
 body.vebl-two-screen #veblWorkspace .vebl-workspace-version-row{
- display:flex;justify-content:flex-end;align-items:center;min-height:19px;
- margin:0 2px 8px;
+ position:absolute;top:-22px;right:2px;z-index:5;
+ display:flex;justify-content:flex-end;align-items:center;
+ margin:0;pointer-events:none;
 }
 body.vebl-two-screen #veblWorkspace .vebl-workspace-version-row .vebl-version-chip{padding:2px 7px}
 @media(max-width:480px){
