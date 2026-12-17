@@ -49,6 +49,14 @@ test('environment editor is collapsed, separated and keyboard-operable across br
      page.on('pageerror',error=>pageErrors.push(error.message));
      await page.route('**/*.mp4',route=>route.fulfill({status:404,contentType:'video/mp4',body:''}));
      await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000});
+     const appVersion=await page.locator('meta[name="vebl-build-version"]').getAttribute('content');
+     assert.ok(appVersion,engine.name+' build metadata is present');
+     const versionBadge=page.locator('#veblVersionBadge');
+     const footerVersion=page.locator('#veblFooterVersion');
+     await versionBadge.waitFor({state:'visible',timeout:10000});
+     assert.equal((await versionBadge.textContent()).trim(),'v'+appVersion,engine.name+' header version matches build metadata');
+     assert.equal((await footerVersion.textContent()).trim(),appVersion,engine.name+' footer version matches build metadata');
+     assert.equal(await versionBadge.evaluate(element=>getComputedStyle(element).fontSize),'10px',engine.name+' version label remains visually quiet');
      const panel=page.locator('#v8RelativeBenchmark');
      await panel.waitFor({state:'attached',timeout:20000});
      await panel.evaluate(element=>{
