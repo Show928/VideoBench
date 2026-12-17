@@ -213,6 +213,20 @@ test('legacy reports without structured environment remain importable and explic
  assert.equal(sandbox.v8CompareEnvironments(record.environment,null).status,'unknown');
 });
 
+test('legacy v1 environment profile is migrated into separated v2 paths',()=>{
+ environmentStorage.set('vebl_v8_environment_profile_v1',JSON.stringify({
+  schema:'VEBL-Environment-Profile-1.0',
+  host:{'os.name':'Windows','device.model':'Legacy Test PC','encoder.mode':'GPU'},
+  applications:{'test editor':{'targetApplication.version':'25.1','targetApplication.build':'25.1.2'}}
+ }));
+ const profile=sandbox.v8LoadEnvironmentProfile();
+ assert.equal(profile.schema,'VEBL-Environment-Profile-2.0');
+ assert.equal(profile.host['measurementEnvironment.os.name'],'Windows');
+ assert.equal(profile.host['measurementEnvironment.device.model'],'Legacy Test PC');
+ assert.equal(profile.host['exportEnvironment.encoder.mode'],'GPU');
+ assert.equal(profile.applications['test editor']['exportEnvironment.targetApplication.version'],'25.1');
+});
+
 test('manual environment profiles persist separately and stay scoped to each target application',()=>{
  const entered=cloneEnvironment();
  entered.sources.manualFields=[
@@ -317,7 +331,11 @@ test('environment adjustment caps at one point and rejects unstable calibration 
 test('environment details controls remain collapsed and compact in the comparison card',()=>{
  const panel=html.slice(html.indexOf('id="v8RelativeBenchmark"'),html.indexOf('</section>',html.indexOf('id="v8RelativeBenchmark"')));
  assert.match(panel,/<details class="v8-environment-details"/);assert.match(panel,/<select id="v8EnvironmentFilter"/);assert.match(panel,/<input id="v8EnvironmentAdjustmentEnabled" type="checkbox"/);
- assert.match(html,/environment:await v8CollectEnvironmentMetadata\(p\.software\)/);assert.match(html,/verificationEnvironment/);
+ assert.match(html,/environment:await v8CollectEnvironmentMetadata\(p\.software\)/);
+ assert.match(html,/schema:'VEBL-Verification-Environment-2.0'/);
+ assert.match(html,/measurementEnvironment:\{/);
+ assert.match(html,/exportEnvironment:\{/);
+ assert.doesNotMatch(html,/schema:'VEBL-Verification-Environment-1.0'/);assert.match(html,/verificationEnvironment/);
  assert.match(html,/adjustment\?'（補正）':''/);
  assert.match(html,/body\.vebl-theme-dark \.v8-environment-fields input/);
 });
