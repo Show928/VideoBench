@@ -868,6 +868,26 @@ body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-actions butto
 body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-chart-legend i{background:#527c70}
 body.vebl-two-screen.vebl-theme-dark #veblQuickResult .v8-relative-chart-legend i.current{background:#55b2a4}
 </style>
+<style id="vebl-version-responsive-style">
+body.vebl-two-screen .vebl-version-chip{
+ display:inline-flex;align-items:center;flex:0 0 auto;white-space:nowrap;
+ padding:3px 7px;border:1px solid #d7e2dd;border-radius:999px;
+ background:#f7faf8;color:#73837d;font-size:10px;font-weight:650;
+ line-height:1.4;letter-spacing:.02em;
+}
+body.vebl-two-screen #veblTitleScreen .vebl-title-version{margin-left:auto}
+body.vebl-two-screen #veblWorkspace .vebl-workspace-version-row{
+ display:flex;justify-content:flex-end;align-items:center;min-height:19px;
+ margin:0 2px 8px;
+}
+body.vebl-two-screen #veblWorkspace .vebl-workspace-version-row .vebl-version-chip{padding:2px 7px}
+@media(max-width:480px){
+ body.vebl-two-screen #veblTitleScreen .vebl-title-brand{flex-wrap:wrap;row-gap:8px}
+ body.vebl-two-screen #veblTitleScreen .vebl-title-brand-copy{min-width:0}
+ body.vebl-two-screen #veblTitleScreen .vebl-title-version{margin-left:auto}
+ body.vebl-two-screen #veblWorkspace .vebl-workspace-version-row{margin-bottom:6px}
+}
+</style>
 </head>
 <body class="vebl-redesigned vebl-two-screen vebl-booting">
 <div id="veblBootSplash" role="status" aria-live="polite" aria-label="VEBL 起動中">
@@ -11405,7 +11425,7 @@ function switchMain(screen){mainScreen=screen;document.querySelectorAll('[data-m
 function openLegacyTab(tab){const b=document.querySelector(`#legacyTabNavigation [data-tab="${tab}"]`);if(b)b.click();document.querySelectorAll('[data-analysis-open]').forEach(x=>x.classList.toggle('active',x.dataset.analysisOpen===tab));}
 function buildWorkspace(){const top=document.querySelector('.top'),oldNav=document.querySelector('nav.tabs');if(!top||!oldNav)return;
  const main=document.createElement('nav');main.className='vebl-mainnav';main.innerHTML=`<div class="vebl-mainnav-left"><button data-main-screen="measure" class="active">測定</button><button data-main-screen="analysis">分析</button><button data-main-screen="history">履歴</button></div><div class="vebl-mainnav-right"><span class="vebl-project-caption">PROJECT</span><select id="veblProjectSelect" aria-label="使用するプロジェクト"></select><span id="veblProjectLabel"></span></div>`;top.after(main);
- const views=document.createElement('main');views.id='veblWorkspace';views.innerHTML=`<div class="vebl-screen" id="veblScreen_measure"><div class="vebl-screen-head"><div><div class="vebl-kicker">WORKSPACE / 01</div><h2>測定</h2><p>アプリ内蔵の万能チェック動画を基準に、書き出した動画だけを測定します。</p></div><span class="vebl-project-meta" id="veblProjectMeta"></span></div><div class="vebl-modebar"><div class="vebl-mode-group"><span>操作方法</span><button class="active" data-mode="easy">イージー</button><button data-mode="manual">マニュアル</button></div><div class="vebl-mode-group"><span>測定範囲</span><button class="active" data-scope="overall">総合</button><button data-scope="custom" class="vebl-custom-choice" aria-controls="veblCustomPanel">カスタム</button></div></div><div id="veblMeasureModeNote" class="vebl-note">イージー × 総合：標準16シーンを使った基本測定です。</div><nav class="vebl-subnav" aria-label="測定画面の切り替え"><button type="button" data-measure-sub="compare" class="active" aria-controls="veblMeasureCore">書き出し比較・採点</button><button type="button" data-measure-sub="library" aria-controls="veblMeasureAssets">基準素材ライブラリ</button></nav>
+ const views=document.createElement('main');views.id='veblWorkspace';views.innerHTML=`<div class="vebl-workspace-version-row"><span class="vebl-version-chip" id="veblWorkspaceVersion" aria-label="アプリケーションバージョン" title="VideoBench build version">v91.0</span></div><div class="vebl-screen" id="veblScreen_measure"><div class="vebl-screen-head"><div><div class="vebl-kicker">WORKSPACE / 01</div><h2>測定</h2><p>アプリ内蔵の万能チェック動画を基準に、書き出した動画だけを測定します。</p></div><span class="vebl-project-meta" id="veblProjectMeta"></span></div><div class="vebl-modebar"><div class="vebl-mode-group"><span>操作方法</span><button class="active" data-mode="easy">イージー</button><button data-mode="manual">マニュアル</button></div><div class="vebl-mode-group"><span>測定範囲</span><button class="active" data-scope="overall">総合</button><button data-scope="custom" class="vebl-custom-choice" aria-controls="veblCustomPanel">カスタム</button></div></div><div id="veblMeasureModeNote" class="vebl-note">イージー × 総合：標準16シーンを使った基本測定です。</div><nav class="vebl-subnav" aria-label="測定画面の切り替え"><button type="button" data-measure-sub="compare" class="active" aria-controls="veblMeasureCore">書き出し比較・採点</button><button type="button" data-measure-sub="library" aria-controls="veblMeasureAssets">基準素材ライブラリ</button></nav>
   <section id="veblCustomPanel" class="vebl-panel vebl-custom-panel hidden" aria-labelledby="veblCustomTitle">
    <div class="vebl-panel-head"><div><h3 id="veblCustomTitle">カスタム検査セット</h3><p>必要な検査だけを選びます。ブラウザー画素測定と外部解析・詳細診断は、実行方法を分けて明示します。</p></div></div>
    <div class="vebl-custom-grid">
@@ -14655,7 +14675,7 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
 
   const title=document.createElement('section');title.id='veblTitleScreen';title.className='vebl-title-screen';title.setAttribute('aria-labelledby','veblTitleHeading');
   title.innerHTML=`
-   <header class="vebl-title-brand"><span class="vebl-brand-mark" aria-hidden="true">V</span><div class="vebl-title-brand-copy"><strong>VEBL</strong><small>VIDEO EXPORT BENCHMARK LAB</small></div><span class="vebl-title-local">● ローカル処理</span></header>
+   <header class="vebl-title-brand"><span class="vebl-brand-mark" aria-hidden="true">V</span><div class="vebl-title-brand-copy"><strong>VEBL</strong><small>VIDEO EXPORT BENCHMARK LAB</small></div><span class="vebl-version-chip vebl-title-version" id="veblTitleVersion" aria-label="アプリケーションバージョン" title="VideoBench build version">v91.0</span><span class="vebl-title-local">● ローカル処理</span></header>
    <section class="vebl-title-intro"><p class="vebl-title-eyebrow">VIDEO QUALITY ANALYSIS</p><h1 id="veblTitleHeading">動画の書き出し品質を、<br>比較して確かめる。</h1><p>参照動画と書き出し動画を比較し、画質・色・動きの変化を確認します。結果は日時と動画名で自動記録されます。</p></section>
    <section class="vebl-title-mode" aria-labelledby="veblTitleModeHeading"><div class="vebl-title-mode-head"><h2 id="veblTitleModeHeading">モードを選んで分析を開始</h2><p>目的に合うモードを選んでください。</p></div>
     <div class="vebl-title-mode-grid"><button type="button" class="vebl-title-mode-card" data-title-mode="easy" aria-label="イージー分析を開始"><span class="mode-tag">01 / STANDARD</span><strong>イージー分析</strong><span class="mode-desc">標準設定で手早く比較します。</span><span class="mode-start"><span>このモードで分析を開始</span><b aria-hidden="true">→</b></span></button><button type="button" class="vebl-title-mode-card" data-title-mode="manual" aria-label="マニュアル分析を開始"><span class="mode-tag">02 / CUSTOM</span><strong>マニュアル分析</strong><span class="mode-desc">サンプル数や検査項目を指定して分析します。</span><span class="mode-start"><span>このモードで分析を開始</span><b aria-hidden="true">→</b></span></button></div>
@@ -16313,6 +16333,10 @@ function install(){
  const footer=document.getElementById('veblFooterVersion');
  if(badge)badge.textContent='v'+version;
  if(footer)footer.textContent=version;
+ for(const id of ['veblTitleVersion','veblWorkspaceVersion']){
+  const display=document.getElementById(id);
+  if(display)display.textContent='v'+version;
+ }
 })();
 </script>
 </body></html>
