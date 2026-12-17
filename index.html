@@ -883,6 +883,10 @@ body.vebl-two-screen #veblWorkspace .vebl-workspace-version-row{
  margin:0;pointer-events:none;
 }
 body.vebl-two-screen #veblWorkspace .vebl-workspace-version-row .vebl-version-chip{padding:2px 7px}
+body.vebl-two-screen .vebl-manual-version{margin-left:auto}
+@media(max-width:760px){
+ body.vebl-two-screen .vebl-manual-version{align-self:flex-end;margin-left:0}
+}
 @media(max-width:480px){
  body.vebl-two-screen #veblTitleScreen .vebl-title-brand{flex-wrap:wrap;row-gap:8px}
  body.vebl-two-screen #veblTitleScreen .vebl-title-brand-copy{min-width:0}
@@ -15110,8 +15114,9 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
  }
  function renderManualScreen(){
   const title=$('veblTitleScreen');if(!title)return;
+  const version=document.querySelector('meta[name="vebl-build-version"]')?.content?.trim()||'';
   const screen=document.createElement('section');screen.id='veblManualDomainScreen';screen.className='vebl-manual-domain-screen hidden';screen.hidden=true;
-  screen.innerHTML=`<header class="vebl-manual-top"><h1>調べる分野を選択</h1><button type="button" class="vebl-manual-back" id="veblManualBackTitle">← タイトル</button></header><div class="vebl-manual-domains">${AREAS.map(a=>`<button type="button" class="vebl-manual-domain-card" data-manual-area="${a.id}"><strong>${esc(a.label)}</strong><span>${esc(a.detail)}</span><em data-area-count>蓄積 0回</em></button>`).join('')}</div><section class="vebl-manual-accumulation"><h2>分析データの蓄積</h2><div id="veblManualAccumulationGrid" class="vebl-manual-accumulation-grid"></div><div id="veblManualAccumulationFoot" class="vebl-manual-accumulation-foot"></div><details class="vebl-manual-history-details" id="veblManualHistoryDetails"><summary>過去の分析履歴を表示</summary></details></section>`;
+  screen.innerHTML=`<header class="vebl-manual-top"><h1>調べる分野を選択</h1><span class="vebl-version-chip vebl-manual-version" id="veblManualVersion" aria-label="アプリケーションバージョン" title="VideoBench build version">v${esc(version)}</span><button type="button" class="vebl-manual-back" id="veblManualBackTitle">← タイトル</button></header><div class="vebl-manual-domains">${AREAS.map(a=>`<button type="button" class="vebl-manual-domain-card" data-manual-area="${a.id}"><strong>${esc(a.label)}</strong><span>${esc(a.detail)}</span><em data-area-count>蓄積 0回</em></button>`).join('')}</div><section class="vebl-manual-accumulation"><h2>分析データの蓄積</h2><div id="veblManualAccumulationGrid" class="vebl-manual-accumulation-grid"></div><div id="veblManualAccumulationFoot" class="vebl-manual-accumulation-foot"></div><details class="vebl-manual-history-details" id="veblManualHistoryDetails"><summary>過去の分析履歴を表示</summary></details></section>`;
   title.insertAdjacentElement('afterend',screen);
   $('veblManualBackTitle').addEventListener('click',showTitle);
   screen.querySelectorAll('[data-manual-area]').forEach(btn=>btn.addEventListener('click',()=>{const domain=AREAS.find(a=>a.id===btn.dataset.manualArea);if(domain)startWorkspace('manual',domain);}));
