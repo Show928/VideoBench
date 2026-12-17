@@ -43,7 +43,7 @@ test('environment editor is collapsed, separated and keyboard-operable across br
    let browser;
    try{
     browser=await engine.launcher.launch({headless:true,...engine.options});
-    for(const viewport of [{width:1440,height:900,label:'desktop'},{width:390,height:844,label:'mobile'}]){
+    for(const viewport of [{width:1440,height:900,label:'desktop'},{width:768,height:1024,label:'tablet'},{width:390,height:844,label:'mobile'},{width:320,height:780,label:'small-mobile'}]){
      const page=await browser.newPage({viewport:{width:viewport.width,height:viewport.height}});
      const pageErrors=[];
      page.on('pageerror',error=>pageErrors.push(error.message));
@@ -53,12 +53,19 @@ test('environment editor is collapsed, separated and keyboard-operable across br
      assert.equal(await page.evaluate(()=>document.body.classList.contains('vebl-boot-failed')),false,engine.name+' application boot succeeds');
      const appVersion=await page.locator('meta[name="vebl-build-version"]').getAttribute('content');
      assert.ok(appVersion,engine.name+' build metadata is present');
-     const versionBadge=page.locator('#veblVersionBadge');
-     const footerVersion=page.locator('#veblFooterVersion');
-     await versionBadge.waitFor({state:'visible',timeout:10000});
-     assert.equal((await versionBadge.textContent()).trim(),'v'+appVersion,engine.name+' header version matches build metadata');
-     assert.equal((await footerVersion.textContent()).trim(),appVersion,engine.name+' footer version matches build metadata');
-     assert.equal(await versionBadge.evaluate(element=>getComputedStyle(element).fontSize),'10px',engine.name+' version label remains visually quiet');
+     const titleVersion=page.locator('#veblTitleVersion');
+     await titleVersion.waitFor({state:'visible',timeout:10000});
+     assert.equal((await titleVersion.textContent()).trim(),'v'+appVersion,engine.name+' '+viewport.label+' title version matches build metadata');
+     const titleVersionBounds=await titleVersion.boundingBox();
+     assert.ok(titleVersionBounds&&titleVersionBounds.x>=0&&titleVersionBounds.x+titleVersionBounds.width<=viewport.width+1,engine.name+' '+viewport.label+' title version stays inside the viewport');
+     assert.equal(await titleVersion.evaluate(element=>getComputedStyle(element).fontSize),'10px',engine.name+' '+viewport.label+' title version remains visually quiet');
+     await page.locator('[data-title-mode="easy"]').click();
+     const workspaceVersion=page.locator('#veblWorkspaceVersion');
+     await workspaceVersion.waitFor({state:'visible',timeout:10000});
+     assert.equal((await workspaceVersion.textContent()).trim(),'v'+appVersion,engine.name+' '+viewport.label+' workspace version matches build metadata');
+     const workspaceVersionBounds=await workspaceVersion.boundingBox();
+     assert.ok(workspaceVersionBounds&&workspaceVersionBounds.x>=0&&workspaceVersionBounds.x+workspaceVersionBounds.width<=viewport.width+1,engine.name+' '+viewport.label+' workspace version stays inside the viewport');
+     assert.equal(await workspaceVersion.evaluate(element=>getComputedStyle(element).fontSize),'10px',engine.name+' '+viewport.label+' workspace version remains visually quiet');
      const panel=page.locator('#v8RelativeBenchmark');
      await panel.waitFor({state:'attached',timeout:20000});
      await panel.evaluate(element=>{
