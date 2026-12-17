@@ -74,7 +74,7 @@ function makeElement() {
   'v8RelativeBenchmark', 'v8RelativeSource', 'v8RelativeChartWrap',
   'v8RelativeEmptyState', 'v8RelativeBenchmarkChart', 'v8RelativeChartLegend', 'v8RelativeChartNote',
   'v8MajorToolList', 'v8BenchmarkBody', 'v8BenchmarkChart', 'v8BenchmarkChartNote', 'v8ScoreResults',
-  'v8EnvironmentFilter', 'v8EnvironmentAdjustmentEnabled', 'v8EnvironmentAdjustmentStatus', 'v8EnvironmentApplyStatus', 'v8EnvironmentBuildNote', 'v8EnvironmentCurrentSummary', 'v8EnvOsName', 'v8EnvOsVersion', 'v8EnvOsBuild', 'v8EnvDeviceMaker', 'v8EnvDeviceModel', 'v8EnvCpu', 'v8EnvGpu', 'v8EnvBrowserName', 'v8EnvBrowserVersion', 'v8EnvTargetVersion', 'v8EnvTargetBuild', 'v8EnvEncoderMode', 'v8EnvEncoderEngine', 'v8EnvEncoderVersion'
+  'v8EnvironmentFilter', 'v8EnvironmentAdjustmentEnabled', 'v8EnvironmentAdjustmentStatus', 'v8EnvironmentApplyStatus', 'v8EnvironmentBuildNote', 'v8EnvironmentCurrentSummary', 'v8EnvOsName', 'v8EnvOsVersion', 'v8EnvOsBuild', 'v8EnvDeviceMaker', 'v8EnvDeviceModel', 'v8EnvCpu', 'v8EnvGpu', 'v8EnvBrowserName', 'v8EnvBrowserVersion', 'v8ExportOsName', 'v8ExportOsVersion', 'v8ExportOsBuild', 'v8ExportDeviceMaker', 'v8ExportDeviceModel', 'v8ExportCpu', 'v8ExportGpu', 'v8EnvTargetVersion', 'v8EnvTargetBuild', 'v8EnvEncoderMode', 'v8EnvEncoderEngine', 'v8EnvEncoderVersion'
 ].forEach(id => { elements[id] = makeElement(); });
 
 const environmentStorage = new Map();
@@ -153,88 +153,167 @@ function makeReport(overrides = {}) {
 }
 
 
-test('structured environment metadata is retained when importing report and collection records',()=>{
- const environment={schema:'VEBL-Verification-Environment-1.0',os:{name:'Windows',version:'11',build:'22631'},device:{manufacturer:'Dell',model:'XPS 15',cpu:'Intel Core i7',gpu:'RTX 4060'},browser:{name:'Chrome',version:'134.0',engine:'Blink'},targetApplication:{name:'Test Editor',version:'25.1',build:'25.1.2'},encoder:{mode:'GPU',engine:'NVENC',version:'12'}};
+function environmentV2(){
+ return{
+  schema:'VEBL-Verification-Environment-2.0',capturedAt:'2026-12-17T00:00:00.000Z',
+  videoBench:{name:'VideoBench',buildVersion:'91.0'},
+  measurementEnvironment:{
+   os:{name:'Windows',version:'11',build:'22631',architecture:'x64',source:'test'},
+   device:{manufacturer:'Dell',model:'Measurement PC',cpu:'Intel i7',gpu:'RTX 4060',hardwareConcurrency:8,deviceMemoryGB:16},
+   browser:{name:'Chrome',version:'134.0',engine:'Blink',userAgent:'test'},language:'ja'
+  },
+  exportEnvironment:{
+   os:{name:'Windows',version:'11',build:'22631',architecture:'x64'},
+   device:{manufacturer:'Dell',model:'Export PC',cpu:'Intel i7',gpu:'RTX 4060'},
+   targetApplication:{name:'Test Editor',version:'25.1',build:'25.1.2'},
+   encoder:{mode:'GPU',engine:'NVENC',version:'12'}
+  },
+  sources:{osVersion:'test',deviceModel:'manual',browserVersion:'test',manualFields:[]},migration:null
+ };
+}
+function cloneEnvironment(){return JSON.parse(JSON.stringify(environmentV2()));}
+
+test('v2 measurement and export metadata are retained in reports and collections',()=>{
+ const environment=cloneEnvironment();
  const report=makeReport({comparisonContext:{...makeReport().comparisonContext,environment}});
- const record=sandbox.v8ParseBenchmarkFile(report,'environment.json')[0];
- assert.equal(record.environment.os.version,'11');assert.equal(record.environment.device.model,'XPS 15');assert.equal(record.environment.targetApplication.version,'25.1');
+ const record=sandbox.v8ParseBenchmarkFile(report,'environment-v2.json')[0];
+ assert.equal(record.environment.schema,'VEBL-Verification-Environment-2.0');
+ assert.equal(record.environment.measurementEnvironment.device.model,'Measurement PC');
+ assert.equal(record.environment.exportEnvironment.device.model,'Export PC');
+ assert.equal(record.environment.exportEnvironment.targetApplication.version,'25.1');
  const collection=sandbox.v8ParseBenchmarkFile({schema:'VEBL-Benchmark-Collection-1.0',records:[record]},'environment-collection.json')[0];
- assert.equal(collection.environment.device.gpu,'RTX 4060');assert.equal(collection.environment.encoder.engine,'NVENC');
-});
-test('legacy reports without structured environment remain importable and explicitly incomplete',()=>{
- const record=sandbox.v8ParseBenchmarkFile(makeReport(),'legacy-env.json')[0];
- assert.equal(record.environment.platform,'test-platform');assert.equal(sandbox.v8CompareEnvironments(record.environment,null).status,'unknown');
+ assert.equal(collection.environment.measurementEnvironment.device.gpu,'RTX 4060');
+ assert.equal(collection.environment.exportEnvironment.encoder.engine,'NVENC');
 });
 
-test('manual environment profiles persist between runs and stay scoped to each target application',()=>{
- const entered=sandbox.v8NormalizeEnvironment({
+test('legacy v1 environment migrates only into measurement environment without inventing export host data',()=>{
+ const legacy={
+  schema:'VEBL-Verification-Environment-1.0',
   os:{name:'Windows',version:'11',build:'22631'},
-  device:{manufacturer:'Dell',model:'XPS 15',cpu:'Intel Core i7',gpu:'RTX 4060'},
+  device:{manufacturer:'Dell',model:'XPS 15',cpu:'Intel i7',gpu:'RTX 4060'},
   browser:{name:'Chrome',version:'134.0',engine:'Blink'},
   targetApplication:{name:'Test Editor',version:'25.1',build:'25.1.2'},
-  encoder:{mode:'GPU',engine:'NVENC',version:'12'},
-  sources:{manualFields:['device.model','device.gpu','targetApplication.version','targetApplication.build']}
- });
- assert.equal(sandbox.v8SaveEnvironmentProfile(entered),true);
- const fresh=sandbox.v8ApplyStoredEnvironmentProfile(sandbox.v8NormalizeEnvironment({
-  os:{name:'Windows',version:'11'},device:{manufacturer:'Dell',model:'',cpu:'',gpu:''},
-  browser:{name:'Chrome',version:'135.0',engine:'Blink'},
-  targetApplication:{name:'Test Editor',version:'',build:''}
- }),'Test Editor');
- assert.equal(fresh.device.model,'XPS 15');
- assert.equal(fresh.device.gpu,'RTX 4060');
- assert.equal(fresh.browser.version,'135.0');
- assert.equal(fresh.targetApplication.version,'25.1');
- const other=sandbox.v8ApplyStoredEnvironmentProfile(sandbox.v8NormalizeEnvironment({
-  os:{name:'Windows',version:'11'},device:{model:''},browser:{name:'Chrome',version:'135.0'},
-  targetApplication:{name:'Other Editor',version:''}
- }),'Other Editor');
- assert.equal(other.device.model,'XPS 15');
- assert.equal(other.targetApplication.version,'');
+  encoder:{mode:'GPU',engine:'NVENC',version:'12'}
+ };
+ const record=sandbox.v8ParseBenchmarkFile(makeReport({comparisonContext:{...makeReport().comparisonContext,environment:legacy}}),'legacy-env.json')[0];
+ assert.equal(record.environment.measurementEnvironment.os.version,'11');
+ assert.equal(record.environment.measurementEnvironment.device.model,'XPS 15');
+ assert.equal(record.environment.exportEnvironment.os.name,'');
+ assert.equal(record.environment.exportEnvironment.device.model,'');
+ assert.equal(record.environment.exportEnvironment.targetApplication.version,'25.1');
+ assert.equal(record.environment.exportEnvironment.encoder.engine,'NVENC');
+ assert.ok(record.environment.migration.warnings.length>0);
+ assert.notEqual(sandbox.v8CompareEnvironments(record.environment,record.environment).status,'same');
 });
 
-test('environment comparison distinguishes same, different and incomplete records without changing strict scoring conditions',()=>{
- const base={schema:'VEBL-Verification-Environment-1.0',os:{name:'Windows',version:'11'},device:{model:'XPS 15'},browser:{name:'Chrome',version:'134'},targetApplication:{name:'Test Editor',version:'25.1'}};
- const same=JSON.parse(JSON.stringify(base)),different={...base,os:{name:'Windows',version:'10'}};
- assert.equal(sandbox.v8CompareEnvironments(base,same).status,'same');assert.equal(sandbox.v8CompareEnvironments(base,different).status,'different');assert.equal(sandbox.v8CompareEnvironments(base,{platform:'old'}).status,'unknown');
+test('legacy reports without structured environment remain importable and explicitly incomplete',()=>{
+ const record=sandbox.v8ParseBenchmarkFile(makeReport(),'legacy-env.json')[0];
+ assert.equal(record.environment.measurementEnvironment.device.platform,'test-platform');
+ assert.equal(record.environment.exportEnvironment.device.model,'');
+ assert.equal(sandbox.v8CompareEnvironments(record.environment,null).status,'unknown');
+});
+
+test('manual environment profiles persist separately and stay scoped to each target application',()=>{
+ const entered=cloneEnvironment();
+ entered.sources.manualFields=[
+  'exportEnvironment.device.model','exportEnvironment.device.gpu',
+  'exportEnvironment.targetApplication.version','exportEnvironment.targetApplication.build'
+ ];
+ assert.equal(sandbox.v8SaveEnvironmentProfile(entered),true);
+ const fresh=cloneEnvironment();
+ fresh.measurementEnvironment.browser.version='135.0';
+ fresh.exportEnvironment.device.model='';fresh.exportEnvironment.device.gpu='';
+ fresh.exportEnvironment.targetApplication.version='';fresh.exportEnvironment.targetApplication.build='';
+ const restored=sandbox.v8ApplyStoredEnvironmentProfile(sandbox.v8NormalizeEnvironment(fresh),'Test Editor');
+ assert.equal(restored.exportEnvironment.device.model,'Export PC');
+ assert.equal(restored.exportEnvironment.device.gpu,'RTX 4060');
+ assert.equal(restored.measurementEnvironment.browser.version,'135.0');
+ assert.equal(restored.exportEnvironment.targetApplication.version,'25.1');
+ const other=cloneEnvironment();
+ other.exportEnvironment.targetApplication.name='Other Editor';other.exportEnvironment.targetApplication.version='';
+ const otherRestored=sandbox.v8ApplyStoredEnvironmentProfile(sandbox.v8NormalizeEnvironment(other),'Other Editor');
+ assert.equal(otherRestored.exportEnvironment.targetApplication.version,'');
+ assert.equal(otherRestored.exportEnvironment.device.model,'Export PC');
+});
+
+test('environment comparison requires complete data and reports measurement and export differences separately',()=>{
+ const base=cloneEnvironment(),same=cloneEnvironment(),different=cloneEnvironment();
+ different.measurementEnvironment.os.version='10';
+ assert.equal(sandbox.v8CompareEnvironments(base,same).status,'same');
+ assert.equal(sandbox.v8CompareEnvironments(base,different).status,'different');
+ const incomplete=cloneEnvironment();incomplete.exportEnvironment.device.model='';
+ assert.equal(sandbox.v8CompareEnvironments(base,incomplete).status,'partial');
+ const noMeasurement=cloneEnvironment();noMeasurement.measurementEnvironment.browser.engine='';
+ assert.notEqual(sandbox.v8CompareEnvironments(base,noMeasurement).status,'same');
+ const buildDiff=cloneEnvironment();buildDiff.videoBench.buildVersion='92.0';
+ assert.equal(sandbox.v8CompareEnvironments(base,buildDiff).status,'different');
  const report=makeReport({comparisonContext:{...makeReport().comparisonContext,environment:base}});
  const changed=makeReport({comparisonContext:{...makeReport().comparisonContext,environment:different}});
  assert.equal(sandbox.v8SameBenchmarkContext(sandbox.v8BenchmarkContextFromReport(report),sandbox.v8ParseBenchmarkFile(changed,'env-diff.json')[0]),true);
- assert.equal(sandbox.v8EnvironmentFilterMatches(base,different,'same'),false);assert.equal(sandbox.v8EnvironmentFilterMatches(base,different,'different'),true);
+ assert.equal(sandbox.v8EnvironmentFilterMatches(base,different,'same'),false);
+ assert.equal(sandbox.v8EnvironmentFilterMatches(base,different,'different'),true);
 });
 
-test('different editing application names do not make the host environment appear different',()=>{
- const left={os:{name:'macOS',version:'15.2'},device:{model:'MacBook Pro'},browser:{name:'Safari',version:'18'},targetApplication:{name:'DaVinci Resolve',version:'20.1'}};
- const right={os:{name:'macOS',version:'15.2'},device:{model:'MacBook Pro'},browser:{name:'Safari',version:'18'},targetApplication:{name:'Premiere Pro',version:'25.1'}};
+test('environment calibration fingerprint includes VideoBench build and measurement hardware',()=>{
+ const base=cloneEnvironment(),build=cloneEnvironment(),arch=cloneEnvironment(),cpu=cloneEnvironment(),memory=cloneEnvironment();
+ build.videoBench.buildVersion='92.0';arch.measurementEnvironment.os.architecture='arm64';
+ cpu.measurementEnvironment.device.cpu='AMD Ryzen';memory.measurementEnvironment.device.deviceMemoryGB=32;
+ const original=sandbox.v8MeasurementEnvironmentFingerprint(base);
+ for(const env of [build,arch,cpu,memory])assert.notEqual(sandbox.v8MeasurementEnvironmentFingerprint(env),original);
+});
+
+test('different editing application names do not create a host-environment difference',()=>{
+ const left=cloneEnvironment(),right=cloneEnvironment();
+ left.exportEnvironment.targetApplication.name='DaVinci Resolve';left.exportEnvironment.targetApplication.version='20.1';
+ right.exportEnvironment.targetApplication.name='Premiere Pro';right.exportEnvironment.targetApplication.version='25.1';
  assert.equal(sandbox.v8CompareEnvironments(left,right).status,'same');
- const sameAppDifferentVersion={...left,targetApplication:{name:'DaVinci Resolve',version:'19.0'}};
+ const sameAppDifferentVersion=cloneEnvironment();sameAppDifferentVersion.exportEnvironment.targetApplication.version='19.0';
  assert.equal(sandbox.v8CompareEnvironments(left,sameAppDifferentVersion).status,'different');
 });
 
-test('environment adjustment requires three stable runs per environment and an identical application version',()=>{
- const envA={os:{name:'Windows',version:'11'},device:{model:'Machine A'},browser:{name:'Chrome',version:'134'},targetApplication:{name:'Test Editor',version:'25.1'}};
- const envB={os:{name:'macOS',version:'15.2'},device:{model:'Machine B'},browser:{name:'Safari',version:'18'},targetApplication:{name:'Test Editor',version:'25.1'}};
+test('malformed v2 environment metadata is rejected during import',()=>{
+ const environment=cloneEnvironment();environment.measurementEnvironment.os.version=11;
+ const report=makeReport({comparisonContext:{...makeReport().comparisonContext,environment}});
+ assert.throws(()=>sandbox.v8ParseBenchmarkFile(report,'invalid-env.json'),/検証環境情報の形式が不正/);
+});
+
+test('environment adjustment requires a fixed measurement environment and identical application version',()=>{
+ const envA=cloneEnvironment(),envB=cloneEnvironment();
+ envA.exportEnvironment.os.name='Windows';envA.exportEnvironment.device.model='Export Machine A';
+ envB.exportEnvironment.os.name='macOS';envB.exportEnvironment.os.version='15.2';envB.exportEnvironment.device.model='Export Machine B';
  const base=makeReport({software:'Test Editor',comparisonContext:{...makeReport().comparisonContext,environment:envA}});
  const candidate=makeReport({analysisId:'candidate-run-1',software:'Test Editor',summary:{overallScore:96},comparisonContext:{...makeReport().comparisonContext,environment:envB}});
  const current=sandbox.v8ParseBenchmarkFile(base,'base.json')[0],candidateRecord=sandbox.v8ParseBenchmarkFile(candidate,'candidate.json')[0],runs=[];
  [98,98.1,97.9].forEach((score,index)=>runs.push({...current,id:'base-'+index,overallScore:score}));
  [96,96.1,95.9].forEach((score,index)=>runs.push({...candidateRecord,id:'candidate-'+index,overallScore:score}));
  const adjustment=sandbox.v8EstimateEnvironmentAdjustment(current,candidateRecord,runs);
- assert.ok(adjustment);assert.equal(adjustment.baselineCount,4);assert.equal(adjustment.comparisonCount,3);assert.equal(adjustment.appliedDelta,1);assert.equal(adjustment.adjustedScore,97);assert.equal(candidateRecord.overallScore,96);
+ assert.ok(adjustment);assert.equal(adjustment.baselineCount,4);assert.equal(adjustment.comparisonCount,3);
+ assert.equal(adjustment.appliedDelta,1);assert.equal(adjustment.adjustedScore,97);assert.equal(adjustment.experimental,true);
+ assert.equal(candidateRecord.overallScore,96);
  assert.equal(sandbox.v8EstimateEnvironmentAdjustment(current,candidateRecord,runs.slice(0,5)),null);
- const differentVersion={...candidateRecord,environment:{...envB,targetApplication:{name:'Test Editor',version:'25.2'}}};
+ const differentVersion=JSON.parse(JSON.stringify(candidateRecord));
+ differentVersion.environment.exportEnvironment.targetApplication.version='25.2';
  assert.equal(sandbox.v8EstimateEnvironmentAdjustment(current,differentVersion,runs),null);
+ const differentMeasurement=JSON.parse(JSON.stringify(candidateRecord));
+ differentMeasurement.environment.measurementEnvironment.device.model='Different Measurement Device';
+ assert.equal(sandbox.v8EstimateEnvironmentAdjustment(current,differentMeasurement,runs),null);
 });
 test('environment adjustment caps at one point and rejects unstable calibration groups',()=>{
- const envA={os:{name:'Windows',version:'11'},device:{model:'Machine A'},browser:{name:'Chrome',version:'134'},targetApplication:{name:'Test Editor',version:'25.1'}};
- const envB={os:{name:'macOS',version:'15.2'},device:{model:'Machine B'},browser:{name:'Safari',version:'18'},targetApplication:{name:'Test Editor',version:'25.1'}};
- const make=(env,id,score)=>sandbox.v8ParseBenchmarkFile(makeReport({analysisId:id,software:'Test Editor',summary:{overallScore:score},comparisonContext:{...makeReport().comparisonContext,environment:env}}),id+'.json')[0];
+ const envA=cloneEnvironment(),envB=cloneEnvironment();
+ envA.exportEnvironment.device.model='Machine A';
+ envB.exportEnvironment.device.model='Machine B';envB.exportEnvironment.os.name='macOS';envB.exportEnvironment.os.version='15.2';
+ const make=(environment,id,score)=>sandbox.v8ParseBenchmarkFile(makeReport({
+  analysisId:id,software:'Test Editor',summary:{overallScore:score},
+  comparisonContext:{...makeReport().comparisonContext,environment}
+ }),id+'.json')[0];
  const current=make(envA,'cal-current',99),candidate=make(envB,'cal-candidate',94);
  const runs=[make(envA,'a1',99),make(envA,'a2',99.1),make(envA,'a3',98.9),make(envB,'b1',94),make(envB,'b2',94.1),make(envB,'b3',93.9)];
- const result=sandbox.v8EstimateEnvironmentAdjustment(current,candidate,runs);assert.equal(result.appliedDelta,1);assert.equal(result.capApplied,true);
+ const result=sandbox.v8EstimateEnvironmentAdjustment(current,candidate,runs);
+ assert.equal(result.appliedDelta,1);assert.equal(result.capApplied,true);
  const unstable=[make(envA,'u1',90),make(envA,'u2',94),make(envA,'u3',99),make(envB,'u4',94),make(envB,'u5',94.1),make(envB,'u6',93.9)];
  assert.equal(sandbox.v8EstimateEnvironmentAdjustment(current,candidate,unstable),null);
 });
+
 test('environment details controls remain collapsed and compact in the comparison card',()=>{
  const panel=html.slice(html.indexOf('id="v8RelativeBenchmark"'),html.indexOf('</section>',html.indexOf('id="v8RelativeBenchmark"')));
  assert.match(panel,/<details class="v8-environment-details"/);assert.match(panel,/<select id="v8EnvironmentFilter"/);assert.match(panel,/<input id="v8EnvironmentAdjustmentEnabled" type="checkbox"/);
