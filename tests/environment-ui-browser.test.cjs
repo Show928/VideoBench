@@ -49,6 +49,8 @@ test('environment editor is collapsed, separated and keyboard-operable across br
      page.on('pageerror',error=>pageErrors.push(error.message));
      await page.route('**/*.mp4',route=>route.fulfill({status:404,contentType:'video/mp4',body:''}));
      await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000});
+     await page.waitForFunction(()=>!document.body.classList.contains('vebl-booting'),null,{timeout:60000});
+     assert.equal(document.body?.classList?.contains('vebl-boot-failed')||false,false,engine.name+' application boot succeeds');
      const appVersion=await page.locator('meta[name="vebl-build-version"]').getAttribute('content');
      assert.ok(appVersion,engine.name+' build metadata is present');
      const versionBadge=page.locator('#veblVersionBadge');
