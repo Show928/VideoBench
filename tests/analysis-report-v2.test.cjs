@@ -346,7 +346,8 @@ test('VEBL-Analysis-Report-2.0 is imported as a single report', () => {
   assert.equal(records[0].sourceSchema, 'VEBL-Analysis-Report-2.0');
   assert.equal(records[0].overallScore, 98.5);
   assert.equal(records[0].conditions.sampleCount, 16);
-  assert.equal(records[0].environment.platform, 'test-platform');
+  assert.equal(records[0].environment.migration.sourceSchema, 'legacy-flat-environment');
+  assert.equal(records[0].environment.exportEnvironment.device.model, '');
 });
 
 test('legacy V8 scoreReport wrapper remains importable', () => {
