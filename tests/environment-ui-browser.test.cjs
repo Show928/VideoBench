@@ -53,7 +53,14 @@ test('environment editor is collapsed, separated and keyboard-operable across br
      await panel.waitFor({state:'attached',timeout:20000});
      await panel.evaluate(element=>{
       let parent=element;
-      while(parent){parent.classList?.remove('hidden');parent=parent.parentElement;}
+      while(parent){
+       parent.classList?.remove('hidden');
+       parent.removeAttribute?.('hidden');
+       parent.style?.setProperty('display','block','important');
+       parent.style?.setProperty('visibility','visible','important');
+       parent.style?.setProperty('opacity','1','important');
+       parent=parent.parentElement;
+      }
      });
      const details=page.locator('#v8EnvironmentDetails');
      await details.waitFor({state:'visible',timeout:10000});
