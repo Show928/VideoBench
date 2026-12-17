@@ -1,0 +1,347 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://show928.github.io/VideoBench/schemas/vebl-verification-environment-2.0.schema.json",
+  "title": "VEBL Verification Environment 2.0",
+  "description": "Separates the browser/device used to measure a video from the host/device and encoder used to export it. Legacy 1.0 metadata must be migrated into measurementEnvironment only; export host details must not be inferred.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "capturedAt",
+    "videoBench",
+    "measurementEnvironment",
+    "exportEnvironment",
+    "sources",
+    "migration"
+  ],
+  "properties": {
+    "schema": {
+      "const": "VEBL-Verification-Environment-2.0"
+    },
+    "capturedAt": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    },
+    "videoBench": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "buildVersion"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "buildVersion": {
+          "type": "string",
+          "maxLength": 40
+        }
+      }
+    },
+    "measurementEnvironment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "os",
+        "device",
+        "browser",
+        "language"
+      ],
+      "properties": {
+        "os": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "version",
+            "build",
+            "architecture",
+            "source"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "version": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "build": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "architecture": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "source": {
+              "type": "string",
+              "maxLength": 60
+            }
+          }
+        },
+        "device": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "manufacturer",
+            "model",
+            "cpu",
+            "gpu",
+            "platform",
+            "hardwareConcurrency",
+            "deviceMemoryGB"
+          ],
+          "properties": {
+            "manufacturer": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "model": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "cpu": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "gpu": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "platform": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "hardwareConcurrency": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "deviceMemoryGB": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            }
+          }
+        },
+        "browser": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "version",
+            "engine",
+            "userAgent"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "version": {
+              "type": "string",
+              "maxLength": 60
+            },
+            "engine": {
+              "type": "string",
+              "maxLength": 50
+            },
+            "userAgent": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
+        },
+        "language": {
+          "type": "string",
+          "maxLength": 40
+        }
+      }
+    },
+    "exportEnvironment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "os",
+        "device",
+        "targetApplication",
+        "encoder"
+      ],
+      "properties": {
+        "os": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "version",
+            "build",
+            "architecture"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "version": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "build": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "architecture": {
+              "type": "string",
+              "maxLength": 40
+            }
+          }
+        },
+        "device": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "manufacturer",
+            "model",
+            "cpu",
+            "gpu"
+          ],
+          "properties": {
+            "manufacturer": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "model": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "cpu": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "gpu": {
+              "type": "string",
+              "maxLength": 120
+            }
+          }
+        },
+        "targetApplication": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "version",
+            "build"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "version": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "build": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        },
+        "encoder": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode",
+            "engine",
+            "version"
+          ],
+          "properties": {
+            "mode": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "engine": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "version": {
+              "type": "string",
+              "maxLength": 80
+            }
+          }
+        }
+      }
+    },
+    "sources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "osVersion",
+        "deviceModel",
+        "browserVersion",
+        "manualFields"
+      ],
+      "properties": {
+        "osVersion": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "deviceModel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "browserVersion": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "manualFields": {
+          "type": "array",
+          "maxItems": 60,
+          "items": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "migration": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sourceSchema",
+            "warnings"
+          ],
+          "properties": {
+            "sourceSchema": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "warnings": {
+              "type": "array",
+              "maxItems": 10,
+              "items": {
+                "type": "string",
+                "maxLength": 300
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
