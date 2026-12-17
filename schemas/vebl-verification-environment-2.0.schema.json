@@ -20,7 +20,6 @@
     },
     "capturedAt": {
       "type": "string",
-      "format": "date-time",
       "maxLength": 40
     },
     "videoBench": {
