@@ -179,6 +179,8 @@ test('application version is displayed quietly and uses the shared build metadat
  assert.match(html,/<span class="tag vebl-version-badge" id="veblVersionBadge"[^>]*>v91\.0<\/span>/);
  assert.match(html,/<span class="vebl-version-chip vebl-title-version" id="veblTitleVersion"[^>]*>v91\.0<\/span>/);
  assert.match(html,/<span class="vebl-version-chip" id="veblWorkspaceVersion"[^>]*>v91\.0<\/span>/);
+ assert.match(html,/const version=document\\.querySelector\\('meta\\[name="vebl-build-version"\\]'\\)\\?\\.content\\?\\.trim\\(\\)\\|\\|''/);
+ assert.match(html,/id="veblManualVersion"[^>]*>v\\$\\{esc\\(version\\)\\}<\\/span>/);
  assert.match(html,/for\(const id of \['veblTitleVersion','veblWorkspaceVersion'\]\)/);
  assert.match(html,/vebl-version-responsive-style/);
  assert.match(html,/<span id="veblFooterVersion">91\.0<\/span>/);
