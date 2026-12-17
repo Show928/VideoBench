@@ -208,7 +208,7 @@ test('legacy v1 environment migrates only into measurement environment without i
 
 test('legacy reports without structured environment remain importable and explicitly incomplete',()=>{
  const record=sandbox.v8ParseBenchmarkFile(makeReport(),'legacy-env.json')[0];
- assert.equal(record.environment.measurementEnvironment.device.platform,'test-platform');
+ assert.equal(record.environment.migration.sourceSchema,'legacy-flat-environment');
  assert.equal(record.environment.exportEnvironment.device.model,'');
  assert.equal(sandbox.v8CompareEnvironments(record.environment,null).status,'unknown');
 });
@@ -267,7 +267,7 @@ test('different editing application names do not create a host-environment diffe
  left.exportEnvironment.targetApplication.name='DaVinci Resolve';left.exportEnvironment.targetApplication.version='20.1';
  right.exportEnvironment.targetApplication.name='Premiere Pro';right.exportEnvironment.targetApplication.version='25.1';
  assert.equal(sandbox.v8CompareEnvironments(left,right).status,'same');
- const sameAppDifferentVersion=cloneEnvironment();sameAppDifferentVersion.exportEnvironment.targetApplication.version='19.0';
+ const sameAppDifferentVersion=JSON.parse(JSON.stringify(left));sameAppDifferentVersion.exportEnvironment.targetApplication.version='19.0';
  assert.equal(sandbox.v8CompareEnvironments(left,sameAppDifferentVersion).status,'different');
 });
 
