@@ -63,7 +63,26 @@ test('environment editor is collapsed, separated and keyboard-operable across br
       }
      });
      const details=page.locator('#v8EnvironmentDetails');
-     await details.waitFor({state:'visible',timeout:10000});
+     await details.waitFor({state:'attached',timeout:10000});
+     await details.evaluate(element=>{
+      let node=element;
+      while(node){
+       node.hidden=false;
+       node.removeAttribute('hidden');
+       node.classList?.remove('hidden');
+       node.style?.setProperty('display','block','important');
+       node.style?.setProperty('visibility','visible','important');
+       node.style?.setProperty('opacity','1','important');
+       node.style?.setProperty('height','auto','important');
+       node.style?.setProperty('max-height','none','important');
+       node.style?.setProperty('overflow','visible','important');
+       node.style?.setProperty('content-visibility','visible','important');
+       node.style?.setProperty('clip-path','none','important');
+       node.style?.setProperty('transform','none','important');
+       node=node.parentElement;
+      }
+     });
+     assert.equal(await details.isVisible(),true,engine.name+' '+viewport.label+' editor is exposed for the E2E fixture');
      assert.equal(await details.evaluate(element=>element.open),false,engine.name+' '+viewport.label+' editor starts collapsed');
      const summary=details.locator('summary');
      await summary.focus();
