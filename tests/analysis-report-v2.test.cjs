@@ -173,6 +173,18 @@ function environmentV2(){
 }
 function cloneEnvironment(){return JSON.parse(JSON.stringify(environmentV2()));}
 
+test('application version is displayed quietly and uses the shared build metadata',()=>{
+ const meta=html.match(/<meta content="([^"]+)" name="vebl-build-version"\/>/);
+ assert.ok(meta,'build version metadata exists');
+ assert.match(html,/<span class="tag vebl-version-badge" id="veblVersionBadge"[^>]*>v91\.0<\/span>/);
+ assert.match(html,/<span id="veblFooterVersion">91\.0<\/span>/);
+ assert.match(html,/document\.querySelector\('meta\[name="vebl-build-version"\]'\)\?\.content\?\.trim\(\)/);
+ assert.match(html,/badge\.textContent='v'\+version/);
+ assert.match(html,/footer\.textContent=version/);
+ assert.match(html,/\.vebl-version-badge\{[^}]*font-size:10px/);
+ assert.doesNotMatch(html,/v77 · Browser Pipeline Audit|Video Export Benchmark Lab V87/);
+});
+
 test('v2 measurement and export metadata are retained in reports and collections',()=>{
  const environment=cloneEnvironment();
  const report=makeReport({comparisonContext:{...makeReport().comparisonContext,environment}});
