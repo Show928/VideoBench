@@ -1,0 +1,103 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+
+function moduleSource(name) {
+  const marker = '<script data-runtime-module="' + name + '">';
+  const start = html.indexOf(marker);
+  assert.ok(start >= 0, 'runtime module must exist: ' + name);
+  const bodyStart = start + marker.length;
+  const end = html.indexOf('</script>', bodyStart);
+  assert.ok(end > bodyStart, 'runtime module must be closed: ' + name);
+  return html.slice(bodyStart, end);
+}
+
+function createEngineApi({ standalone, gate = { allowed: true, bothLoadsReady: true } } = {}) {
+  const calls = [];
+  const window = {
+    VEBL: standalone ? { standaloneMeasurementUI: standalone } : {},
+    addEventListener() {},
+    dispatchEvent() {},
+    __veblUpdateAnalyze() { calls.push('readiness-refresh'); },
+    __veblGetMeasureGateState() { calls.push('readiness-check'); return gate; },
+    __veblStartMeasurement() { calls.push('legacy-start'); return 'legacy-result'; },
+    __veblCancelMeasurement() { calls.push('legacy-cancel'); return true; },
+    __veblResetMeasurementInputs() { return true; }
+  };
+  class CustomEvent {
+    constructor(type, init = {}) {
+      this.type = type;
+      this.detail = init.detail;
+    }
+  }
+  const context = { window, CustomEvent };
+  vm.createContext(context);
+  vm.runInContext(moduleSource('runtime/01a_engine_api_contract.js'), context, {
+    filename: 'index.html#runtime/01a_engine_api_contract.js'
+  });
+  return { window, calls };
+}
+
+test('new measurements always use the standalone runner even when its old toggle reports false', async () => {
+  const calls = [];
+  const standalone = {
+    isEnabled: () => false,
+    start: async () => { calls.push('standalone-start'); return 'standalone-result'; },
+    isRunning: () => true,
+    cancel: () => { calls.push('standalone-cancel'); return true; }
+  };
+  const { window, calls: hostCalls } = createEngineApi({ standalone });
+
+  assert.equal(await window.VEBL.engine.actions.startMeasurement(), 'standalone-result');
+  assert.equal(window.VEBL.engine.actions.cancelMeasurement(), true);
+  assert.ok(calls.includes('standalone-start'));
+  assert.ok(calls.includes('standalone-cancel'));
+  assert.ok(!hostCalls.includes('legacy-start'));
+  assert.ok(!hostCalls.includes('legacy-cancel'));
+  assert.ok(hostCalls.includes('readiness-refresh'));
+  assert.ok(hostCalls.includes('readiness-check'));
+});
+
+test('measurement fails closed instead of falling back to the legacy engine', () => {
+  const { window, calls } = createEngineApi();
+  assert.throws(
+    () => window.VEBL.engine.actions.startMeasurement(),
+    /新測定エンジンを読み込めませんでした/
+  );
+  assert.ok(!calls.includes('legacy-start'));
+});
+
+test('the standalone bridge reports the new engine as the only active route', () => {
+  const window = {
+    VEBL: {},
+    addEventListener() {},
+    dispatchEvent() {}
+  };
+  class CustomEvent {
+    constructor(type, init = {}) {
+      this.type = type;
+      this.detail = init.detail;
+    }
+  }
+  const context = { window, CustomEvent };
+  vm.createContext(context);
+  vm.runInContext(moduleSource('runtime/67_standalone_measurement_ui_bridge.js'), context, {
+    filename: 'index.html#runtime/67_standalone_measurement_ui_bridge.js'
+  });
+  assert.equal(window.VEBL.standaloneMeasurementUI.isEnabled(), true);
+});
+
+test('the existing engine selector remains checked and visually unchanged', () => {
+  const controls = moduleSource('runtime/34_dual_upload_progress_result.js');
+  assert.ok(controls.includes("checkbox.checked=true;"));
+  assert.ok(controls.includes("checkbox.addEventListener('click',event=>{event.preventDefault();checkbox.checked=true;});"));
+  assert.ok(controls.includes("option.style.cssText='display:flex;align-items:flex-start;gap:10px;padding:12px 14px;margin:12px 0;border:1px solid var(--line,#d7dee8);border-radius:12px;cursor:pointer;font-size:13px;';"));
+  assert.ok(controls.includes("checkbox.style.cssText='margin-top:3px;accent-color:var(--accent,#0f6868);';"));
+  assert.ok(controls.includes('<strong>新測定エンジンを使用（先行運用）</strong>'));
+});
