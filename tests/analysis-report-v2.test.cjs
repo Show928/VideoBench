@@ -186,7 +186,8 @@ test('application version uses one validated metadata source and a shared dynami
  assert.ok(html.includes('VEBLVersionDisplay'));
  assert.ok(html.includes('.vebl-version-chip[hidden]{display:none!important}'));
  assert.doesNotMatch(html,/veblVersionBadge|veblFooterVersion|vebl-version-badge/);
- assert.doesNotMatch(html,/position:absolute;top:-22px/);
+ assert.ok(html.includes('position:absolute;top:-22px;right:2px'));
+ assert.ok(html.includes('margin:0;pointer-events:none'));
  assert.doesNotMatch(html,/v77 · Browser Pipeline Audit|Video Export Benchmark Lab V87/);
 });
 
