@@ -47,6 +47,10 @@ Base: Phase 22 V64 DOM-free numeric core + Phase 21 official-master audit
 
 ### Verification scope
 
+- GitHub Actions run [#50321079553](https://github.com/Show928/VideoBench/actions/runs/50321079553) on commit `6efb7ffff353cdebb44d7a67bebba324a641e21a`: **77/77 Node tests passed, 0 failed**.
+- The four new standalone-only tests passed: standalone start/cancel routing, fail-closed behavior, always-enabled standalone bridge, and selector appearance/lock behavior.
+- The existing Chromium / Firefox / WebKit regression suite in the same workflow completed successfully.
+
 - Added `tests/standalone-engine-only.test.cjs` with Node VM tests for standalone start/cancel routing, fail-closed behavior when the new runner is absent, and the selector's checked/style invariants.
 - The existing project CI command is `node --test tests/*.test.cjs`; the new test is included by that glob.
 - This update changes the active calculation entry point only. It does not claim full V94 parity or a reduction in downloaded HTML size.
