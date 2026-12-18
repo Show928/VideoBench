@@ -9314,10 +9314,14 @@ Object.defineProperty(window, 'v12Queue', {configurable:true, get:()=>v12Queue, 
    const gate=optional('__veblGetMeasureGateState');
    if(!gate||gate.allowed!==true||gate.bothLoadsReady!==true)throw new Error(gate?.reason||'両方の動画の読み込み・デコードが完了していません。');
    const standalone=window.VEBL?.standaloneMeasurementUI;
-   if(standalone?.isEnabled?.())return standalone.start();
-   return call('__veblStartMeasurement');
+   if(!standalone||typeof standalone.start!=='function')throw new Error('新測定エンジンを読み込めませんでした。ページを再読み込みしてください。');
+   return standalone.start();
   },
-  cancelMeasurement:()=>{const standalone=window.VEBL?.standaloneMeasurementUI;if(standalone?.isEnabled?.()&&standalone.isRunning?.())return standalone.cancel();return !!optional('__veblCancelMeasurement');},
+  cancelMeasurement:()=>{
+   const standalone=window.VEBL?.standaloneMeasurementUI;
+   if(!standalone?.isRunning?.()||typeof standalone.cancel!=='function')return false;
+   return standalone.cancel()===true;
+  },
    resetInputs:()=>!!call('__veblResetMeasurementInputs')
  });
  const engine=Object.freeze({
@@ -14877,7 +14881,7 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
   analyze.textContent='分析を開始';analyze.setAttribute('aria-label','選択した2本の動画の分析を開始');
   if(!document.getElementById('veblStandaloneEngineOption')){
    const option=document.createElement('label');option.id='veblStandaloneEngineOption';option.style.cssText='display:flex;align-items:flex-start;gap:10px;padding:12px 14px;margin:12px 0;border:1px solid var(--line,#d7dee8);border-radius:12px;cursor:pointer;font-size:13px;';
-   const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.id='veblUseStandaloneEngine';checkbox.checked=true;checkbox.style.cssText='margin-top:3px;accent-color:var(--accent,#0f6868);';
+   const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.id='veblUseStandaloneEngine';checkbox.checked=true;checkbox.style.cssText='margin-top:3px;accent-color:var(--accent,#0f6868);';checkbox.title='新測定エンジンは標準の測定経路として固定されています。';checkbox.addEventListener('click',event=>{event.preventDefault();checkbox.checked=true;});
    const copy=document.createElement('span');copy.innerHTML='<strong>新測定エンジンを使用（先行運用）</strong><br><small style="display:block;opacity:.72;margin-top:3px">基本画質比較・V65/V66補助診断を新エンジンで実行します。V64連続時間解析や外部VMAF等は、まだ旧エンジン側に残っています。</small>';
    option.append(checkbox,copy);const actionContainer=analyze.closest('.actions')||analyze.parentElement;if(actionContainer?.parentElement)actionContainer.parentElement.insertBefore(option,actionContainer);else launch.append(option);
   }
@@ -16194,7 +16198,7 @@ function install(){
  const root=window.VEBL||(window.VEBL=Object.create(null));
  let active=null,last=null,previewBusy=false;
  const iso=()=>new Date().toISOString();
- const enabled=()=>document.getElementById('veblUseStandaloneEngine')?.checked===true;
+ const enabled=()=>true;
  const esc=s=>String(s??'');
  const download=(name,content,mime='application/octet-stream')=>{
   const blob=new Blob([content],{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.style.display='none';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);return{name,bytes:blob.size};
