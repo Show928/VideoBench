@@ -173,21 +173,20 @@ function environmentV2(){
 }
 function cloneEnvironment(){return JSON.parse(JSON.stringify(environmentV2()));}
 
-test('application version is displayed quietly and uses the shared build metadata',()=>{
+test('application version uses one validated metadata source and a shared dynamic renderer',()=>{
  const meta=html.match(/<meta content="([^"]+)" name="vebl-build-version"\/>/);
  assert.ok(meta,'build version metadata exists');
- assert.match(html,/<span class="tag vebl-version-badge" id="veblVersionBadge"[^>]*>v91\.0<\/span>/);
- assert.match(html,/<span class="vebl-version-chip vebl-title-version" id="veblTitleVersion"[^>]*>v91\.0<\/span>/);
- assert.match(html,/<span class="vebl-version-chip" id="veblWorkspaceVersion"[^>]*>v91\.0<\/span>/);
- assert.ok(html.includes("const version=document.querySelector('meta[name=\"vebl-build-version\"]')?.content?.trim()||'';"));
- assert.ok(html.includes('id="veblManualVersion"')&&html.includes('v${esc(version)}'));
- assert.match(html,/for\(const id of \['veblTitleVersion','veblWorkspaceVersion'\]\)/);
- assert.match(html,/vebl-version-responsive-style/);
- assert.match(html,/<span id="veblFooterVersion">91\.0<\/span>/);
- assert.match(html,/document\.querySelector\('meta\[name="vebl-build-version"\]'\)\?\.content\?\.trim\(\)/);
- assert.match(html,/badge\.textContent='v'\+version/);
- assert.match(html,/footer\.textContent=version/);
- assert.match(html,/\.vebl-version-badge\{[^}]*font-size:10px/);
+ assert.equal(meta[1],'91.0','the build metadata remains the release source');
+ assert.equal((html.match(/<span class="vebl-version-chip[^"]*" id="vebl(?:Title|Manual|Workspace)Version" data-vebl-version-display="compact"/g)||[]).length,3,'only the three active screens expose a version');
+ assert.ok(html.includes("const DISPLAY_SELECTOR='[data-vebl-version-display=compact]'"));
+ assert.ok(html.includes('const VERSION_PATTERN='));
+ assert.ok(html.includes('new MutationObserver(refresh)'));
+ assert.ok(html.includes('bodyObserver.observe(document.body'));
+ assert.ok(html.includes("metaObserver.observe(meta,{attributes:true,attributeFilter:['content']})"));
+ assert.ok(html.includes('VEBLVersionDisplay'));
+ assert.ok(html.includes('.vebl-version-chip[hidden]{display:none!important}'));
+ assert.doesNotMatch(html,/veblVersionBadge|veblFooterVersion|vebl-version-badge/);
+ assert.doesNotMatch(html,/position:absolute;top:-22px/);
  assert.doesNotMatch(html,/v77 · Browser Pipeline Audit|Video Export Benchmark Lab V87/);
 });
 
