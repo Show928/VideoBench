@@ -59,11 +59,15 @@ test('environment editor is collapsed, separated and keyboard-operable across br
      const titleVersionBounds=await titleVersion.boundingBox();
      assert.ok(titleVersionBounds&&titleVersionBounds.x>=0&&titleVersionBounds.x+titleVersionBounds.width<=viewport.width+1,engine.name+' '+viewport.label+' title version stays inside the viewport');
      assert.equal(await titleVersion.evaluate(element=>getComputedStyle(element).fontSize),'10px',engine.name+' '+viewport.label+' title version remains visually quiet');
+     const synchronizedVersion=appVersion+'.7';
+     await page.locator('meta[name="vebl-build-version"]').evaluate((meta,value)=>meta.setAttribute('content',value),synchronizedVersion);
+     await page.waitForFunction(value=>document.querySelector('#veblTitleVersion')?.textContent?.trim()==='v'+value,synchronizedVersion);
+     assert.equal((await titleVersion.textContent()).trim(),'v'+synchronizedVersion,engine.name+' '+viewport.label+' title version refreshes from changed metadata');
      await page.locator('#veblManualDomainScreen').waitFor({state:'attached',timeout:10000});
      await page.locator('[data-title-mode="manual"]').click();
      const manualVersion=page.locator('#veblManualVersion');
      await manualVersion.waitFor({state:'visible',timeout:10000});
-     assert.equal((await manualVersion.textContent()).trim(),'v'+appVersion,engine.name+' '+viewport.label+' manual selection version matches build metadata');
+     assert.equal((await manualVersion.textContent()).trim(),'v'+synchronizedVersion,engine.name+' '+viewport.label+' manual selection version matches shared metadata');
      const manualVersionBounds=await manualVersion.boundingBox();
      assert.ok(manualVersionBounds&&manualVersionBounds.x>=0&&manualVersionBounds.x+manualVersionBounds.width<=viewport.width+1,engine.name+' '+viewport.label+' manual selection version stays inside the viewport');
      await page.locator('#veblManualBackTitle').click();
@@ -71,10 +75,14 @@ test('environment editor is collapsed, separated and keyboard-operable across br
      await page.locator('[data-title-mode="easy"]').click();
      const workspaceVersion=page.locator('#veblWorkspaceVersion');
      await workspaceVersion.waitFor({state:'visible',timeout:10000});
-     assert.equal((await workspaceVersion.textContent()).trim(),'v'+appVersion,engine.name+' '+viewport.label+' workspace version matches build metadata');
+     assert.equal((await workspaceVersion.textContent()).trim(),'v'+synchronizedVersion,engine.name+' '+viewport.label+' workspace version matches shared metadata');
      const workspaceVersionBounds=await workspaceVersion.boundingBox();
      assert.ok(workspaceVersionBounds&&workspaceVersionBounds.x>=0&&workspaceVersionBounds.x+workspaceVersionBounds.width<=viewport.width+1,engine.name+' '+viewport.label+' workspace version stays inside the viewport');
      assert.equal(await workspaceVersion.evaluate(element=>getComputedStyle(element).fontSize),'10px',engine.name+' '+viewport.label+' workspace version remains visually quiet');
+     assert.equal(await workspaceVersion.evaluate(element=>getComputedStyle(element.parentElement).position),'static',engine.name+' '+viewport.label+' workspace version stays in normal layout flow');
+     await page.locator('meta[name="vebl-build-version"]').evaluate(meta=>meta.setAttribute('content','invalid-version'));
+     await page.waitForFunction(()=>['#veblTitleVersion','#veblManualVersion','#veblWorkspaceVersion'].every(id=>document.querySelector(id)?.hidden===true));
+     assert.equal(await workspaceVersion.isVisible(),false,engine.name+' '+viewport.label+' invalid version metadata hides the chip');
      const panel=page.locator('#v8RelativeBenchmark');
      await panel.waitFor({state:'attached',timeout:20000});
      await panel.evaluate(element=>{
