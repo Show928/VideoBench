@@ -79,7 +79,10 @@ test('environment editor is collapsed, separated and keyboard-operable across br
      const workspaceVersionBounds=await workspaceVersion.boundingBox();
      assert.ok(workspaceVersionBounds&&workspaceVersionBounds.x>=0&&workspaceVersionBounds.x+workspaceVersionBounds.width<=viewport.width+1,engine.name+' '+viewport.label+' workspace version stays inside the viewport');
      assert.equal(await workspaceVersion.evaluate(element=>getComputedStyle(element).fontSize),'10px',engine.name+' '+viewport.label+' workspace version remains visually quiet');
-     assert.equal(await workspaceVersion.evaluate(element=>getComputedStyle(element.parentElement).position),'static',engine.name+' '+viewport.label+' workspace version stays in normal layout flow');
+     assert.equal(await workspaceVersion.evaluate(element=>getComputedStyle(element.parentElement).position),'absolute',engine.name+' '+viewport.label+' workspace version stays in the reserved top gutter');
+     const versionRowBounds=await workspaceVersion.evaluate(element=>{const r=element.parentElement.getBoundingClientRect();return{x:r.x,y:r.y,width:r.width,height:r.height};});
+     const measureBounds=await page.locator('#veblScreen_measure').boundingBox();
+     assert.ok(versionRowBounds&&measureBounds&&versionRowBounds.y+versionRowBounds.height<=measureBounds.y+1,engine.name+' '+viewport.label+' workspace version does not overlap measurement content');
      await page.locator('meta[name="vebl-build-version"]').evaluate(meta=>meta.setAttribute('content','invalid-version'));
      await page.waitForFunction(()=>['#veblTitleVersion','#veblManualVersion','#veblWorkspaceVersion'].every(id=>document.querySelector(id)?.hidden===true));
      assert.equal(await workspaceVersion.isVisible(),false,engine.name+' '+viewport.label+' invalid version metadata hides the chip');
