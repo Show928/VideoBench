@@ -877,9 +877,11 @@ body.vebl-two-screen .vebl-version-chip{
 }
 body.vebl-two-screen .vebl-version-chip[hidden]{display:none!important}
 body.vebl-two-screen #veblTitleScreen .vebl-title-version{margin-left:5px}
+body.vebl-two-screen #veblWorkspace{position:relative}
 body.vebl-two-screen #veblWorkspace .vebl-workspace-version-row{
+ position:absolute;top:-22px;right:2px;z-index:5;
  display:flex;justify-content:flex-end;align-items:center;
- margin:0 2px 8px;pointer-events:none;
+ margin:0;pointer-events:none;
 }
 body.vebl-two-screen #veblWorkspace .vebl-workspace-version-row .vebl-version-chip{padding:2px 7px}
 body.vebl-two-screen .vebl-manual-version{margin-left:auto}
