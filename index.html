@@ -9308,6 +9308,7 @@ Object.defineProperty(window, 'v12Queue', {configurable:true, get:()=>v12Queue, 
   get diagnostics(){return window.__VEBL_V82_LOAD_DIAGNOSTICS||null;},
   get loadGate(){return window.__veblVideoLoadGate?{...window.__veblVideoLoadGate}:null;}
  });
+ // The standalone runner is the sole measurement path; legacy calculation entry points are not fallbacks.
  const actions=Object.freeze({
   startMeasurement:()=>{
    optional('__veblUpdateAnalyze');
