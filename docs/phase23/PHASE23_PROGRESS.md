@@ -31,6 +31,38 @@ Base: Phase 22 V64 DOM-free numeric core + Phase 21 official-master audit
 - One expected IndexedDB `SecurityError` occurs in the opaque-origin `page.set_content` harness. Durable persistence/restart behavior needs HTTPS or localhost testing.
 - VMAF, float_ms_ssim, CAMBI, native YUV processing, full V67–V90 runner integration, and legacy-engine removal remain pending.
 
-## Repository status
+## Repository status — 2026-12-07 snapshot
 
-- GitHub source was read only. No branch, commit, push, or synchronization was performed.
+- At the time of this snapshot, GitHub source was read only. No branch, commit, push, or synchronization was performed.
+
+## 2026-12-18 — Standalone measurement execution policy
+
+### Implemented
+
+- The active measurement action now always invokes `VEBL.standaloneMeasurementUI.start()`.
+- The former fallback to `__veblStartMeasurement` has been removed from the application engine API. If the standalone runner is unavailable, measurement fails closed with an actionable error instead of silently switching engines.
+- Cancellation now targets the standalone runner only; it no longer falls back to `__veblCancelMeasurement`.
+- The existing engine selector remains checked and keeps its existing dimensions, CSS, text and placement. Its click action is prevented so the user cannot switch the active calculation path back to the legacy engine.
+- The standalone UI bridge now reports the standalone route as enabled unconditionally.
+
+### Verification scope
+
+- Added `tests/standalone-engine-only.test.cjs` with Node VM tests for standalone start/cancel routing, fail-closed behavior when the new runner is absent, and the selector's checked/style invariants.
+- The existing project CI command is `node --test tests/*.test.cjs`; the new test is included by that glob.
+- This update changes the active calculation entry point only. It does not claim full V94 parity or a reduction in downloaded HTML size.
+
+### Remaining compatibility dependencies
+
+- `runtime/01_legacy_measurement_engine.js` remains bundled because current input/media loading, readiness, settings and some report/diagnostic bridges still consume APIs it defines.
+- `runtime/09_legacy_workspace_compatibility.js` remains because project/workspace migration and legacy data handling are still present; deleting it wholesale would remove more than dead compatibility code.
+- The legacy implementation remains available as a reference for parity work, but the normal measurement action no longer calls its start/cancel entry points.
+
+### Removal gates
+
+1. Replace the remaining input, metadata, readiness and settings adapters with standalone-owned contracts.
+2. Verify result presentation, exports, history migration and restore without relying on legacy measurement state.
+3. Pass official-master Easy Overall 256-sample, Manual Custom and seven-motion-scene V64 acceptance tests.
+4. Verify IndexedDB persistence and reload/restore on HTTPS or localhost.
+5. Run the full Chromium, Firefox and WebKit regression suite and compare screenshots at the current supported viewport sizes.
+
+Until these gates pass, the old runtime must not be deleted or reported as fully retired.
