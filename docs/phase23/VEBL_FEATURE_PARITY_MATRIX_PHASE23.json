@@ -15,17 +15,29 @@
     "legacyRuntimeBundlePresent": true,
     "migrationPolicyAuditDate": "2026-12-18",
     "migrationPolicyNotes": [
-      "The legacy runtime remains bundled for input, readiness, settings, history and diagnostic compatibility; full removal is still blocked by feature-parity acceptance.",
       "Normal measurement start and cancel actions are pinned to the standalone runner.",
-      "Preview and all result exports now use standalone results only and fail closed if no standalone result exists.",
+      "Input metadata/current-file state, settings reads/writes, workflow mode/scope, and readiness are now backed by standalone/shared state models.",
+      "Preview and all result exports use standalone results only and fail closed if no standalone result exists.",
       "Automatic history capture uses the standalone run snapshot and shared media-resource state; legacy history import and stored record schema remain unchanged.",
-      "The legacy runtime remains bundled for input loading, readiness, settings compatibility, workspace migration and diagnostics; full removal is still blocked by feature-parity acceptance."
+      "The legacy runtime remains bundled for reference/master and export video loading, in-flight load cancellation/reset, workspace migration and diagnostics; full removal is still blocked by feature-parity acceptance."
     ],
     "standaloneUiBridgeVersion": "1.2.0",
     "standaloneResultAndHistoryIsolation": "implemented_pending_ci",
     "legacyPreviewFallbackAvailable": false,
     "legacyExportFallbackAvailable": false,
-    "legacyHistoryResultInputDependency": false
+    "legacyHistoryResultInputDependency": false,
+    "standaloneWorkflowModelVersion": "1.0.0",
+    "standaloneReadinessModel": "implemented_pending_ci",
+    "inputSnapshotSource": "vebl.media",
+    "settingsSource": "VEBL_MEASUREMENT_SETTINGS_MODEL_V1",
+    "workflowSource": "vebl.measurementWorkflow",
+    "activeReadinessSource": "standalone-media-settings-workflow-model",
+    "legacyInputSnapshotFallbackAvailable": false,
+    "legacySettingsFacadeAvailable": false,
+    "legacyWorkflowModeFacadeAvailable": false,
+    "legacyReadinessGateConsumedByActiveRunner": false,
+    "legacyMediaLoadingStillRequired": true,
+    "legacyInputResetStillRequired": true
   },
   "statusDefinitions": {
     "integrated_verified": "Connected to the standalone runner and exercised in browser or regression tests; this does not imply complete V94 master parity unless explicitly stated.",
