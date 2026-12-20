@@ -6,6 +6,7 @@ on:
     paths:
       - 'index.html'
       - 'tests/analysis-report-v2.test.cjs'
+      - 'tests/standalone-engine-only.test.cjs'
       - 'tests/file-picker-ui.test.cjs'
       - 'tests/file-picker-browser.test.cjs'
       - 'tests/environment-ui-browser.test.cjs'
@@ -14,6 +15,7 @@ on:
     paths:
       - 'index.html'
       - 'tests/analysis-report-v2.test.cjs'
+      - 'tests/standalone-engine-only.test.cjs'
       - 'tests/file-picker-ui.test.cjs'
       - 'tests/file-picker-browser.test.cjs'
       - 'tests/environment-ui-browser.test.cjs'
