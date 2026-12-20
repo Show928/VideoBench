@@ -452,9 +452,12 @@ test('media input bridge isolates legacy loading, progress, reset and diagnostic
   const calls = [];
   const gate = { source: 'ready', export: 'loading', revision: 7 };
   const window = {
-    VEBL: {},
+    VEBL: {
+      standaloneMediaInput: {
+        loadExport: (...args) => { calls.push(['export', ...args]); return 'standalone-export-loaded'; }
+      }
+    },
     __veblLoadReferenceFile: (...args) => { calls.push(['reference', ...args]); return 'reference-loaded'; },
-    __veblLoadExportFile: (...args) => { calls.push(['export', ...args]); return 'export-loaded'; },
     __veblResetMeasurementInputs: () => { calls.push(['reset']); return true; },
     __veblNotifyVideoLoad: (...args) => { calls.push(['notify', ...args]); },
     __veblRecordVideoLoadEvent: (...args) => { calls.push(['record', ...args]); },
@@ -472,7 +475,7 @@ test('media input bridge isolates legacy loading, progress, reset and diagnostic
   const file = { name: 'sample.mp4' };
   const options = { userGestureLoad: true };
   assert.equal(api.loadReference(file, options), 'reference-loaded');
-  assert.equal(api.loadExport(file, options), 'export-loaded');
+  assert.equal(api.loadExport(file, options), 'standalone-export-loaded');
   assert.equal(api.reset(), true);
   api.notify('export', { phase: 'ready' });
   api.record({ role: 'export', event: 'complete' });
@@ -498,7 +501,123 @@ test('engine, master loader and media UI use the single media-input compatibilit
   assert.match(api, /root\.mediaInputBridge\?\.loadGate/);
   assert.doesNotMatch(master, /__veblNotifyVideoLoad|__veblRecordVideoLoadEvent|window\.__veblVideoLoadGate/);
   assert.doesNotMatch(mediaUi, /__veblRecordVideoLoadEvent/);
-  for (const name of ['__veblLoadReferenceFile', '__veblLoadExportFile', '__veblResetMeasurementInputs', '__veblNotifyVideoLoad', '__veblRecordVideoLoadEvent', '__veblVideoLoadGate']) {
+  for (const name of ['__veblLoadReferenceFile', '__veblResetMeasurementInputs', '__veblNotifyVideoLoad', '__veblRecordVideoLoadEvent', '__veblVideoLoadGate']) {
     assert.ok(bridge.includes(name), 'bridge must be the only legacy edge for ' + name);
   }
+});
+
+test('export video input is loaded through the standalone media adapter and shared media state', async () => {
+  const source = moduleSource('runtime/01o_standalone_export_media_input.js');
+  const video = { id: 'exportVideo' };
+  const fileState = { value: null };
+  const urlState = { value: null };
+  const metadataState = { value: null };
+  const events = [];
+  const opened = [];
+  const closed = [];
+  let clearCount = 0;
+  const media = {
+    video: role => { assert.equal(role, 'export'); return video; },
+    file: role => { assert.equal(role, 'export'); return fileState.value; },
+    url: role => { assert.equal(role, 'export'); return urlState.value; },
+    setFile: (role, file) => { fileState.value = file; },
+    setUrl: (role, url) => { urlState.value = url; },
+    publishMetadata: (role, file, selectedVideo) => { metadataState.value = { role, file, video: selectedVideo }; },
+    clear: role => { assert.equal(role, 'export'); clearCount++; fileState.value = null; urlState.value = null; metadataState.value = null; }
+  };
+  const adapter = {
+    async openInPlace(selectedVideo, file, options) {
+      opened.push({ selectedVideo, file, role: options.role, signal: options.signal });
+      options.onProgress(20);
+      options.onProgress(70);
+      return { url: 'blob:standalone-export-' + opened.length, metadata: { width: 1280, height: 720, duration: 17, decoder: 'HTMLVideoElement' } };
+    },
+    async close(handle) { closed.push(handle); }
+  };
+  const window = {
+    VEBL: {
+      media,
+      htmlVideoMediaAdapter: { create: () => adapter },
+      mediaInputBridge: { record: entry => events.push({ type: 'record', ...entry }) }
+    },
+    dispatchEvent: event => events.push({ type: event.type, detail: event.detail }),
+    addEventListener() {}
+  };
+  class CustomEvent {
+    constructor(type, init = {}) { this.type = type; this.detail = init.detail; }
+  }
+  const context = { window, document: {}, URL: {}, CustomEvent, AbortController };
+  vm.createContext(context);
+  vm.runInContext(source, context, { filename: 'index.html#runtime/01o_standalone_export_media_input.js' });
+
+  const api = window.VEBL.standaloneMediaInput;
+  const file = { name: 'output.mp4', size: 2345, arrayBuffer: async () => new ArrayBuffer(0) };
+  const result = await api.loadExport(file);
+
+  assert.equal(opened.length, 1);
+  assert.equal(opened[0].selectedVideo, video);
+  assert.equal(opened[0].file, file);
+  assert.equal(opened[0].role, 'export');
+  assert.equal(fileState.value, file);
+  assert.equal(urlState.value, 'blob:standalone-export-1');
+  assert.equal(metadataState.value.video, video);
+  assert.equal(result.width, 1280);
+  assert.equal(result.height, 720);
+  assert.ok(events.some(x => x.type === 'vebl:video-load-progress' && x.detail.phase === 'ready'));
+  assert.equal(api.isLoading(), false);
+
+  const nextFile = { name: 'next.mp4', size: 4567, arrayBuffer: async () => new ArrayBuffer(0) };
+  await api.loadExport(nextFile);
+  assert.equal(opened.length, 2);
+  assert.equal(closed.length, 1);
+  assert.equal(fileState.value, nextFile);
+
+  assert.equal(api.reset(), true);
+  await Promise.resolve();
+  assert.equal(closed.length, 2);
+  assert.equal(fileState.value, null);
+  assert.equal(urlState.value, null);
+  assert.ok(clearCount >= 3);
+});
+
+test('export input controller cancels a superseded load and prevents stale completion', async () => {
+  const source = moduleSource('runtime/01o_standalone_export_media_input.js');
+  const video = { id: 'exportVideo' }, opened = [];
+  let file = null;
+  const media = {
+    video: () => video, file: () => file, url: () => null,
+    setFile: (_role, value) => { file = value; }, setUrl() {},
+    publishMetadata() {},
+    clear() { file = null; }
+  };
+  const adapter = {
+    openInPlace(selectedVideo, selectedFile, options) {
+      opened.push(selectedFile.name);
+      if (selectedFile.name === 'slow.mp4') {
+        return new Promise((_resolve, reject) => {
+          options.signal.addEventListener('abort', () => {
+            const error = new Error('superseded'); error.name = 'AbortError'; reject(error);
+          }, { once: true });
+        });
+      }
+      return Promise.resolve({ url: 'blob:fast', metadata: { width: 1920, height: 1080, duration: 3 } });
+    },
+    async close() {}
+  };
+  const window = { VEBL: { media, htmlVideoMediaAdapter: { create: () => adapter } }, dispatchEvent() {}, addEventListener() {} };
+  class CustomEvent { constructor(type, init = {}) { this.type = type; this.detail = init.detail; } }
+  const context = { window, document: {}, URL: {}, CustomEvent, AbortController };
+  vm.createContext(context);
+  vm.runInContext(source, context, { filename: 'index.html#runtime/01o_standalone_export_media_input.js' });
+  const api = window.VEBL.standaloneMediaInput;
+  const slowFile = { name: 'slow.mp4', size: 12, arrayBuffer: async () => new ArrayBuffer(0) };
+  const fastFile = { name: 'fast.mp4', size: 13, arrayBuffer: async () => new ArrayBuffer(0) };
+  const slowPromise = api.loadExport(slowFile);
+  await Promise.resolve();
+  const fastPromise = api.loadExport(fastFile);
+  await assert.rejects(slowPromise, error => error?.name === 'AbortError');
+  const result = await fastPromise;
+  assert.equal(result.fileName, 'fast.mp4');
+  assert.deepEqual(opened, ['slow.mp4', 'fast.mp4']);
+  assert.equal(file, fastFile);
 });
