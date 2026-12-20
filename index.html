@@ -10436,6 +10436,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
 </script>
 <script data-runtime-module="runtime/01n_media_input_compatibility_bridge.js">
 /* Transitional edge adapter for the retained legacy video-load implementation.
+ * This is the only permitted call site for the retained __vebl media I/O globals.
  * UI and standalone engine modules depend only on this contract; the implementation
  * can be replaced with the new media adapter without changing callers.
  */
