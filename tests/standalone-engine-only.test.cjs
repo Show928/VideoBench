@@ -621,3 +621,69 @@ test('export input controller cancels a superseded load and prevents stale compl
   assert.deepEqual(opened, ['slow.mp4', 'fast.mp4']);
   assert.equal(file, fastFile);
 });
+
+test('HTML video adapter loads and releases a file in the existing video element without changing its UI state', async () => {
+  const source = moduleSource('runtime/01i_html_video_media_adapter.js');
+  const revoked = [];
+  const listeners = new Map();
+  const video = {
+    isConnected: true,
+    readyState: 0, networkState: 1,
+    videoWidth: 0, videoHeight: 0, duration: NaN,
+    currentTime: 0, paused: true, preload: 'none',
+    srcObject: null, seekable: { length: 0 },
+    style: { position: 'relative', display: 'block', opacity: '1' },
+    parentNode: { id: 'visible-preview-container' },
+    addEventListener(name, fn) { if (!listeners.has(name)) listeners.set(name, new Set()); listeners.get(name).add(fn); },
+    removeEventListener(name, fn) { listeners.get(name)?.delete(fn); },
+    dispatch(name) { for (const fn of [...(listeners.get(name) || [])]) fn({ type: name }); },
+    pause() { this.paused = true; },
+    removeAttribute(name) { if (name === 'src') { this._src = ''; this.readyState = 0; this.videoWidth = 0; this.videoHeight = 0; this.duration = NaN; } },
+    load() {
+      if (!this._src) { this.readyState = 0; return; }
+      this.readyState = 1; this.videoWidth = 1280; this.videoHeight = 720; this.duration = 12;
+      this.dispatch('loadedmetadata');
+      this.readyState = 2;
+      this.dispatch('loadeddata');
+    },
+    set src(value) { this._src = value; },
+    get src() { return this._src || ''; }
+  };
+  const URL = {
+    createObjectURL(file) { return 'blob:' + file.name; },
+    revokeObjectURL(value) { revoked.push(value); }
+  };
+  const window = { VEBL: {}, dispatchEvent() {}, addEventListener() {} };
+  class CustomEvent {
+    constructor(type, init = {}) { this.type = type; this.detail = init.detail; }
+  }
+  const context = { window, document: {}, URL, CustomEvent, setTimeout, clearTimeout };
+  vm.createContext(context);
+  vm.runInContext(source, context, { filename: 'index.html#runtime/01i_html_video_media_adapter.js' });
+
+  const adapter = window.VEBL.htmlVideoMediaAdapter.create({ document: {}, URL, timeoutMs: 1000 });
+  const originalParent = video.parentNode;
+  const originalStyle = { ...video.style };
+  const firstFile = { name: 'first.mp4', size: 10, arrayBuffer: async () => new ArrayBuffer(0) };
+  const first = await adapter.openInPlace(video, firstFile, { role: 'export' });
+
+  assert.equal(first.ownedVideo, false);
+  assert.equal(first.managedSource, true);
+  assert.equal(first.metadata.width, 1280);
+  assert.equal(video.src, 'blob:first.mp4');
+  assert.equal(video.parentNode, originalParent);
+  assert.deepEqual({ ...video.style }, originalStyle);
+  assert.equal(adapter.getOpenHandleCount(), 1);
+
+  const secondFile = { name: 'second.mp4', size: 20, arrayBuffer: async () => new ArrayBuffer(0) };
+  const second = await adapter.openInPlace(video, secondFile, { role: 'export' });
+  assert.equal(first.closed, true);
+  assert.ok(revoked.includes('blob:first.mp4'));
+  assert.equal(video.src, 'blob:second.mp4');
+  assert.equal(adapter.getOpenHandleCount(), 1);
+
+  await adapter.close(second);
+  assert.equal(video.src, '');
+  assert.ok(revoked.includes('blob:second.mp4'));
+  assert.equal(adapter.getOpenHandleCount(), 0);
+});
