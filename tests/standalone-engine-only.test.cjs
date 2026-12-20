@@ -236,3 +236,41 @@ test('input facade reads shared media resources instead of legacy engine snapsho
   assert.equal(window.VEBL.engine.inputs.areCurrent(), true);
   assert.deepEqual(legacyCalls, []);
 });
+
+test('settings facade uses the normalized settings model with a UI-only binding', () => {
+  const api = moduleSource('runtime/01a_engine_api_contract.js');
+  const legacyCalls = [];
+  const applied = [];
+  let state = { sampleCount: 128, softwareName: 'New Editor' };
+  const model = {
+    snapshot: () => ({ ...state }),
+    validate: () => ({ ok: true, issues: [] }),
+    update: patch => { state = { ...state, ...patch }; return { ...state }; },
+    reset: () => { state = { sampleCount: 256, softwareName: '自作ソフト' }; return { ...state }; }
+  };
+  const window = {
+    VEBL: {},
+    __VEBL_MEASUREMENT_SETTINGS_MODEL_V1: model,
+    __VEBL_SETTINGS_UI_BINDING_V1: { apply: value => applied.push(value) },
+    addEventListener() {},
+    dispatchEvent() {},
+    __veblGetMeasurementSettingsSnapshot() { legacyCalls.push('snapshot'); },
+    __veblCaptureLegacyMeasurementSettings() { legacyCalls.push('capture'); },
+    __veblValidateMeasurementSettings() { legacyCalls.push('validate'); },
+    __veblUpdateMeasurementSettings() { legacyCalls.push('update'); },
+    __veblResetMeasurementSettings() { legacyCalls.push('reset'); }
+  };
+  class CustomEvent {
+    constructor(type, init = {}) { this.type = type; this.detail = init.detail; }
+  }
+  const context = { window, CustomEvent };
+  vm.createContext(context);
+  vm.runInContext(api, context, { filename: 'index.html#runtime/01a_engine_api_contract.js' });
+
+  assert.equal(window.VEBL.engine.settings.snapshot().sampleCount, 128);
+  assert.equal(window.VEBL.engine.settings.validate().ok, true);
+  assert.equal(window.VEBL.engine.settings.update({ sampleCount: 64 }).sampleCount, 64);
+  assert.equal(window.VEBL.engine.settings.reset().sampleCount, 256);
+  assert.equal(applied.length, 2);
+  assert.deepEqual(legacyCalls, []);
+});
