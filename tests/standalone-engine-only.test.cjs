@@ -682,11 +682,29 @@ test('HTML video adapter loads and releases a file in the existing video element
   class CustomEvent {
     constructor(type, init = {}) { this.type = type; this.detail = init.detail; }
   }
-  const context = { window, document: {}, URL, CustomEvent, AbortController, setTimeout, clearTimeout };
+  const document = {
+    createElement(tag) {
+      if (tag === 'canvas') {
+        return {
+          width: 0, height: 0,
+          getContext() {
+            return {
+              fillStyle: '',
+              fillRect() {},
+              drawImage() {},
+              getImageData() { return { data: new Uint8ClampedArray(4) }; }
+            };
+          }
+        };
+      }
+      throw new Error('Unexpected document element: ' + tag);
+    }
+  };
+  const context = { window, document, URL, CustomEvent, AbortController, setTimeout, clearTimeout };
   vm.createContext(context);
   vm.runInContext(source, context, { filename: 'index.html#runtime/01i_html_video_media_adapter.js' });
 
-  const adapter = window.VEBL.htmlVideoMediaAdapter.create({ document: {}, URL, timeoutMs: 1000 });
+  const adapter = window.VEBL.htmlVideoMediaAdapter.create({ document, URL, timeoutMs: 1000 });
   const originalParent = video.parentNode;
   const originalStyle = { ...video.style };
   const firstFile = { name: 'first.mp4', size: 10, arrayBuffer: async () => new ArrayBuffer(0) };
