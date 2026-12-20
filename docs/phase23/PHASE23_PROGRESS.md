@@ -249,3 +249,27 @@ Until these gates pass, the old runtime must not be deleted or reported as fully
 - Final GitHub Actions run [#50592212617](https://github.com/Show928/VideoBench/actions/runs/50592212617), source commit `b3f7264cee3faf2b8697dc0e71ce9c2595ece9f3`: **108/108 tests passed, 0 failed**. The keyboard picker test passed across Chromium, Firefox and WebKit.
 - GitHub Pages deployment run [#50592211582](https://github.com/Show928/VideoBench/actions/runs/50592211582) completed successfully for that source commit.
 - Final static scan: no `loadVideo()`, old loader globals, v68/v82 duplicate readiness state, legacy readiness aliases, or legacy progress/diagnostic wrapper globals remain in `index.html`.
+
+## 2026-12-20 — Input reset fully moved to standalone media controllers
+
+### Implemented
+
+- Removed the legacy `resetMeasurementInputs()` / `__veblResetMeasurementInputs` path. The media-input bridge now owns reset orchestration.
+- Reset refuses to mutate state while the standalone runner, shared execution model or engine reports a busy measurement.
+- When idle, reset invalidates the prior result, resets the shared execution model, dispatches `vebl:inputs-reset`, refreshes shared readiness and updates the status view.
+- The reference and export standalone controllers both subscribe to `vebl:inputs-reset`; each aborts an in-flight load, closes its active media handle, clears its selected File/media state and publishes an idle progress event.
+- The bridge no longer calls a legacy media reset function. Its remaining result invalidation/status calls are UI/state compatibility hooks, not media loading or media cleanup.
+
+### Reset regression tests
+
+- Added a reference-controller reset test: selected File is cleared, metadata returns to unloaded, and the open media handle count returns to zero.
+- Added an export-controller reset test: selected File and URL are cleared, and the active media handle is closed.
+- The bridge test verifies busy reset is rejected without side effects.
+- A first version of the bridge test accidentally counted the `vebl:media-input-bridge-ready` initialization event as a reset call. This was a test-harness event-filter/order issue; the initialization event is now excluded and routing assertions no longer depend on array position.
+- GitHub Actions run [#50592943899](https://github.com/Show928/VideoBench/actions/runs/50592943899), source commit `f93a29b7fae8ea4246d14c58c49781bb74bc724e`: **110/110 tests passed, 0 failed**. This includes the new reference and export reset-event tests and the Chromium/Firefox/WebKit browser suite.
+- GitHub Pages deployment run [#50592943209](https://github.com/Show928/VideoBench/actions/runs/50592943209) completed successfully.
+
+### Status correction
+
+- This entry supersedes earlier notes in this log and the parity matrix that said reset still depended on the legacy reset routine. No legacy media-loader or media-reset global remains in the active HTML runtime.
+- The legacy measurement engine and workspace/project compatibility module are still bundled for their remaining measurement/report and data-migration responsibilities.
