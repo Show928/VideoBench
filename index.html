@@ -4676,7 +4676,6 @@ function validateStandardSamplePlan(plan,count){
  return{ok:issues.length===0,issues,perScene,pairCount:pairs.size,pairsPerScene:expectedPairs,expectedTemporalPairs:SCENES.filter(x=>x.kind==='motion').length*expectedPairs};
 }
 window.__VEBL_V63_SAMPLE_TEST_API={buildStandardSamplePlan,validateStandardSamplePlan,sceneCount:SCENES.length,fps:MASTER_FPS};
-function buildUniformSamplePlan(count,start,end){return Array.from({length:count},(_,i)=>({t:count===1?start+(end-start)/2:start+(end-start)*(i+.5)/count,sceneIndex:Math.min(SCENES.length-1,Math.floor((i+.5)/count*SCENES.length)),pairId:null,pairRole:null}));}
 function buildCustomSceneSamplePlan(sceneIndices,samplesPerScene,offsetSeconds=0,rangeStart=0,rangeEnd=TOTAL_SECONDS){
  const selected=[...new Set((sceneIndices||[]).map(Number))].sort((a,b)=>a-b);
  if(!selected.length||selected.some(i=>!Number.isInteger(i)||i<0||i>=SCENES.length))throw new Error('カスタム測定の対象シーンを1つ以上選択してください。');
@@ -4788,10 +4787,9 @@ function drawAlpha(c){c.clearRect(0,0,W,H);c.fillStyle='rgba(255,0,0,0.5)';c.fil
 function renderCurrent(){let dims=$('patternSize')?.value||'1920x1080';let [w,h]=dims.split('x').map(Number);canvas.width=w;canvas.height=h;let c=canvas.getContext('2d');c.save();c.scale(w/W,h/H);drawScene(c,state.scene,0,Number($('patternFps').value),0);c.restore();let p=$('scenePreview');p.width=w;p.height=h;let pc=p.getContext('2d');pc.clearRect(0,0,w,h);pc.drawImage(canvas,0,0);const s=SCENES[state.scene];$('selectedSceneTitle').textContent=`${String(s.id).padStart(2,'0')} / ${s.group}`;$('sceneHeading').textContent=`${String(s.id).padStart(2,'0')}. ${s.name}`;$('sceneDescription').textContent=s.desc;$('sceneTargets').innerHTML=s.targets.map(t=>`<span class="pill">${t}</span>`).join('');$('sceneHowto').textContent=s.how;$('sequenceHint').textContent=s.kind==='motion'?'動き検査シーンです。PNG連番ZIPでは、指定fps・指定秒数のフレームを順番に生成します。':'静止パターンです。PNG連番ZIPを作成すると、同じ検査画像を各フレームに配置します。';document.querySelectorAll('.scene-card').forEach((el,i)=>el.classList.toggle('selected',i===state.scene));updateFfmpegCommand();}
 function buildSceneList(){const root=$('sceneList');root.innerHTML='';SCENES.forEach((s,i)=>{const d=document.createElement('div');d.className='scene-card';d.innerHTML=`<button type="button"><div class="scene-num">TEST ${String(s.id).padStart(2,'0')} · ${s.group}</div><div class="scene-name">${s.name}</div><div class="scene-desc">${s.desc}</div><div class="scene-target">検出対象：${s.targets.slice(0,2).join('・')}</div></button>`;d.querySelector('button').addEventListener('click',()=>{state.scene=i;renderCurrent();});root.appendChild(d);});const tb=$('catalogBody');tb.innerHTML='';SCENES.forEach(s=>{let tr=document.createElement('tr');[String(s.id).padStart(2,'0'),s.name,s.targets.join(' / '),s.kind==='motion'?'連続フレーム解析・動き確認':'PSNR/SSIM・エッジ/階調/色差の専用ROI'].forEach(v=>{let td=document.createElement('td');td.textContent=v;tr.appendChild(td);});tb.appendChild(tr);});}
 function crc32(bytes){let crc=0xffffffff;for(let i=0;i<bytes.length;i++){crc^=bytes[i];for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}return(crc^0xffffffff)>>>0;}
-function le16(v){return new Uint8Array([v&255,(v>>>8)&255]);}function le32(v){return new Uint8Array([v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255]);}
+function le32(v){return new Uint8Array([v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255]);}
 async function zipStore(entries){let locals=[],centrals=[],offset=0;for(const entry of entries){let name=new TextEncoder().encode(entry.name),data=entry.data instanceof Uint8Array?entry.data:new Uint8Array(await entry.data.arrayBuffer()),crc=crc32(data);let local=new Uint8Array(30+name.length);let v=new DataView(local.buffer);v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(6,0x0800,true);v.setUint16(8,0,true);v.setUint16(10,0,true);v.setUint16(12,33,true);v.setUint32(14,crc,true);v.setUint32(18,data.length,true);v.setUint32(22,data.length,true);v.setUint16(26,name.length,true);v.setUint16(28,0,true);local.set(name,30);locals.push(local,data);let central=new Uint8Array(46+name.length);let cv=new DataView(central.buffer);cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x0800,true);cv.setUint16(10,0,true);cv.setUint16(12,0,true);cv.setUint16(14,33,true);cv.setUint32(16,crc,true);cv.setUint32(20,data.length,true);cv.setUint32(24,data.length,true);cv.setUint16(28,name.length,true);cv.setUint16(30,0,true);cv.setUint16(32,0,true);cv.setUint16(34,0,true);cv.setUint16(36,0,true);cv.setUint32(38,0,true);cv.setUint32(42,offset,true);central.set(name,46);centrals.push(central);offset+=local.length+data.length;}let centralSize=centrals.reduce((s,a)=>s+a.length,0);let end=new Uint8Array(22);let ev=new DataView(end.buffer);ev.setUint32(0,0x06054b50,true);ev.setUint16(4,0,true);ev.setUint16(6,0,true);ev.setUint16(8,entries.length,true);ev.setUint16(10,entries.length,true);ev.setUint32(12,centralSize,true);ev.setUint32(16,offset,true);ev.setUint16(20,0,true);return new Blob([...locals,...centrals,end],{type:'application/zip'});}
 function downloadBlob(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),60000);}
-function addDownload(blob,name,label){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.textContent=label;$('generationDownloads').appendChild(a);}
 function canvasBlob(c,type='image/png'){return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('画像の生成に失敗しました')),type));}
 function sha256Fallback(bytes){
  const K=new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
@@ -4884,8 +4882,6 @@ $('patternFps').addEventListener('change',updateFfmpegCommand);$('patternSize').
 function switchTab(name){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));['library','compare','precision','detectors','scoremodel','temporal','perceptual','benchmark','v12','v13','guide'].forEach(k=>$('tab-'+k).classList.toggle('hidden',k!==name));if(name==='temporal')$('v9Analyze').disabled=!(v6State.analysisContext&&v6State.lastReport);}document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
 // Video comparison
 function fmtTime(s){if(!Number.isFinite(s))return'—';let m=Math.floor(s/60),r=s-m*60;return`${String(m).padStart(2,'0')}:${r.toFixed(2).padStart(5,'0')}`;}function fmtBytes(n){let u=['B','KB','MB','GB'],i=0,v=n;while(v>=1024&&i<u.length-1){v/=1024;i++;}return`${v.toFixed(i?2:0)} ${u[i]}`;}function setAnalysis(s,p){const model=window.VEBL?.executionModel;if(model){const current=model.snapshot();model.progress(s,p,{busy:!!current.busy,cancelRequested:!!current.cancelRequested});return;}throw new Error('Measurement execution state model is not initialized.');}
-function setMeta(id,file,v){mediaResources.publishMetadata(id==='sourceMeta'?'reference':'export',file,v);}
-function resetVideoMeta(id,firstLabel='未選択'){mediaResources.publishReset(id==='sourceMeta'?'reference':'export',firstLabel);}
 function invalidateMeasurementResult(message='入力動画が変更されました。再分析してください。'){
  if(state.busy)state.cancel=true;state.rows=[];state.lastReport=null;state.lastRunSourceFile=state.lastRunExportFile=null;window.__veblClearResultSnapshot?.(message);
  window.__veblClearTemporaryScoreReport?.();
@@ -5847,10 +5843,6 @@ function v8ExportEnvironmentFingerprint(environment,includeApplication=false){
  if(includeApplication)fields.push('exportEnvironment.targetApplication.build');
  return fields.map(path=>path+'='+v8EnvironmentField(e,path).toLocaleLowerCase()).join('|');
 }
-function v8EnvironmentFingerprint(environment,includeApplication=true){
- const measurement=v8MeasurementEnvironmentFingerprint(environment),exportHost=v8ExportEnvironmentFingerprint(environment,includeApplication);
- return measurement&&exportHost?'measurement:'+measurement+'||export:'+exportHost:'';
-}
 function v8Median(values){
  const sorted=values.filter(Number.isFinite).slice().sort((a,b)=>a-b);if(!sorted.length)return null;
  const middle=Math.floor(sorted.length/2);return sorted.length%2?sorted[middle]:(sorted[middle-1]+sorted[middle])/2;
@@ -6720,7 +6712,6 @@ function v9LumaMap(buffer,layout,maxDimension){
  for(let y=0;y<height;y++)for(let x=0;x<width;x++){const x0=x*factor,y0=y*factor,x1=Math.min(layout.width,x0+factor),y1=Math.min(layout.height,y0+factor);let sum=0,n=0;for(let sy=y0;sy<y1;sy+=Math.max(1,Math.floor(factor/2)))for(let sx=x0;sx<x1;sx+=Math.max(1,Math.floor(factor/2))){sum+=v7GetLuma(src,layout,sx,sy);n++;}data[y*width+x]=sum/Math.max(1,n);}
  return{data,width,height,factor,maxCode:layout.maxCode};
 }
-function v9MeanAbs(a,b){let sum=0;for(let i=0;i<a.length;i++)sum+=Math.abs(a[i]-b[i]);return sum/Math.max(1,a.length);}
 function v9FrameResidual(ref,out,maxCode){let sum=0,sq=0,n=ref.length;for(let i=0;i<n;i++){const d=out[i]-ref[i];sum+=Math.abs(d);sq+=d*d;}return{mae:sum/Math.max(1,n),rmse:Math.sqrt(sq/Math.max(1,n)),norm:sum/Math.max(1,n)/maxCode};}
 function v9EstimateFlow(prev,cur,blockSize,radius,maxCode){
  const w=prev.width,h=prev.height,patch=Math.min(8,Math.max(4,blockSize-2)),step=blockSize,fields=[];let visited=0,eligible=0;
@@ -6748,7 +6739,6 @@ function v9PairTemporal(prevRef,prevOut,curRef,curOut,maxCode,blockSize,radius){
  let flow={meanDisplacement:null,weightedDisplacement:null,severity:null,validBlocks:0,eligibleMovingBlocks:0,confidence:null,topBlocks:[]};if(!sceneCut){const [rf,of]=[v9EstimateFlow(prevRef,curRef,blockSize,radius,maxCode),v9EstimateFlow(prevOut,curOut,blockSize,radius,maxCode)];flow=v9CompareFlow(rf,of,radius,maxCode);}
  return{flickerSeverity,mosquitoSeverity,ghostSeverity,ghostCorrelation:sceneCut?null:ghostCorr,ghostAmplitude:sceneCut?null:ghostAmp,flow,refMotion:refMean,outMotion:outMean,duplicate:sceneCut?false:duplicate,sceneCut,edgeSamples:edgeCount,ghostSamples:ghostCount,residualRms:Math.sqrt(residualChangeSq/Math.max(1,n))/maxCode};
 }
-function v9Median(a){if(!a.length)return null;const x=[...a].sort((p,q)=>p-q),m=Math.floor(x.length/2);return x.length%2?x[m]:(x[m-1]+x[m])/2;}
 function v9Mean(a){return a.length?a.reduce((s,x)=>s+x,0)/a.length:null;}
 function v9WindowPumpingSeverity(values){if(values.length<2)return null;const deltas=[];for(let i=1;i<values.length;i++)deltas.push(Math.abs(values[i]-values[i-1]));return v9Mean(deltas);}
 function v9SegmentAccumulator(index,start,end){return{index,start,end,pairs:0,frameErrors:[],flicker:[],mosquito:[],ghost:[],floating:[],duplicates:0,movingPairs:0,flowConf:[],ghostConf:[]};}
@@ -7432,63 +7422,6 @@ function v17DescribeModel(){return{version:'17.0',processing:'adaptive cooperati
 
 /* V18: move the CPU-heavy per-frame integer pixel scan into a dedicated Worker. */
 const v18State={worker:null,url:null,pending:new Map(),nextId:1,enabled:true,mode:'auto',status:'未初期化',frames:0,errors:0,fallbackFrames:0,progress:0,progressEvents:0,lastError:'',workerAvailable:false,workerFailed:false};
-function v18WorkerRuntime(){
- const cancelled=new Set();
- self.onmessage=async event=>{
-  const msg=event.data||{};
-  if(msg.type==='cancel'){cancelled.add(msg.id);return;}
-  if(msg.type!=='compare')return;
-  const {id,refBuffer,outBuffer,layout,chunkSize}=msg;
-  const makeStats=()=>({samples:0,changed:0,sumAbs:0,sumSq:0,max:0,invalidRef:0,invalidOut:0});
-  try{
-   if(!(refBuffer instanceof ArrayBuffer)||!(outBuffer instanceof ArrayBuffer))throw new Error('WorkerへRAWフレームを渡せません。');
-   const expected=layout.frameBytes;
-   if(refBuffer.byteLength!==expected||outBuffer.byteLength!==expected)throw new Error('Workerで受け取ったRAWフレームサイズが一致しません。');
-   const little=new Uint8Array(new Uint16Array([1]).buffer)[0]===1;
-   const a=layout.bytes===1?new Uint8Array(refBuffer):(little?new Uint16Array(refBuffer):null);
-   const b=layout.bytes===1?new Uint8Array(outBuffer):(little?new Uint16Array(outBuffer):null);
-   const da=!little&&layout.bytes===2?new DataView(refBuffer):null;
-   const db=!little&&layout.bytes===2?new DataView(outBuffer):null;
-   const getA=da?(i)=>da.getUint16(i*2,true):(i)=>a[i];
-   const getB=db?(i)=>db.getUint16(i*2,true):(i)=>b[i];
-   const all=makeStats(),planes=[],hist=new Uint32Array(4096),touched=[];
-   const total=Math.max(1,layout.frameSamples),chunk=Math.max(2048,Math.min(262144,Number(chunkSize)||32768)),progressStride=Math.max(chunk,Math.ceil(total/32));
-   let completed=0,lastProgress=0;
-   for(const plane of layout.planes){
-    const st=makeStats();let base=0;
-    while(base<plane.samples){
-     const end=Math.min(plane.samples,base+chunk);
-     for(let i=base;i<end;i++){
-      const ix=plane.sampleOffset+i,av=getA(ix),bv=getB(ix),d=Math.abs(av-bv);
-      st.samples++;all.samples++;
-      if(d){st.changed++;all.changed++;st.sumAbs+=d;all.sumAbs+=d;const sq=d*d;st.sumSq+=sq;all.sumSq+=sq;if(d>st.max)st.max=d;if(d>all.max)all.max=d;}
-      const bin=Math.min(4095,d);if(hist[bin]===0)touched.push(bin);hist[bin]++;
-      if(av>layout.maxCode){st.invalidRef++;all.invalidRef++;}
-      if(bv>layout.maxCode){st.invalidOut++;all.invalidOut++;}
-     }
-     completed+=end-base;base=end;
-     if(cancelled.has(id)){cancelled.delete(id);self.postMessage({type:'cancelled',id});return;}
-     if(completed-lastProgress>=progressStride||completed===total){lastProgress=completed;self.postMessage({type:'progress',id,completed,total});}
-     await new Promise(resolve=>setTimeout(resolve,0));
-    }
-    planes.push({name:plane.name,stats:st});
-   }
-   const touchedArray=Uint16Array.from(touched);
-   self.postMessage({type:'result',id,allRaw:all,planeRaw:planes,histBuffer:hist.buffer,touchedBuffer:touchedArray.buffer},[hist.buffer,touchedArray.buffer]);
-  }catch(error){self.postMessage({type:'error',id,message:error?.message||String(error)});}
- };
-}
-function v18UpdateWorkerUI(){
- const mode=$('v18WorkerMode');if(mode&&mode.value!==v18State.mode)v18State.mode=mode.value;
- const metric=$('v18WorkerMetric');if(metric)metric.textContent=v18State.worker?'稼働可能':v18State.workerAvailable?'Worker停止':'フォールバック';
- const status=$('v18WorkerStatus');if(status){const stats=`Worker処理 ${v18State.frames.toLocaleString()}フレーム / fallback ${v18State.fallbackFrames.toLocaleString()}フレーム / エラー ${v18State.errors.toLocaleString()}`;status.textContent=`${v18State.status}${v18State.lastError?' · '+v18State.lastError:''} · ${stats}`;}
-}
-function v18TerminateWorker(reason=''){
- if(v18State.worker){try{v18State.worker.terminate();}catch(e){}v18State.worker=null;}
- if(v18State.url){try{URL.revokeObjectURL(v18State.url);}catch(e){}v18State.url=null;}
- for(const [id,p] of v18State.pending){p.reject(new Error(reason||'Workerが停止しました。'));}
- v18State.pending.clear();v18State.workerAvailable=false;
-}
 function v18EnsureWorker(){
  if(v18State.mode==='fallback'||!v18State.enabled)return null;
  if(v18State.workerFailed){v18State.status=v18State.lastError?`Workerを停止済み。fallbackを継続（${v18State.lastError}）`:'Worker利用不可。fallbackを継続';v18UpdateWorkerUI();return null;}
@@ -8240,7 +8173,7 @@ async function v21RunCalibration(){
  v21State.running=true;v21State.stopRequested=false;v21State.progress=0;v21State.rows=[];v21State.lastError='';$('v21CalibrationStatus').textContent='校正用データを生成しています。';v21UpdateUI();
  try{
   if($('v19BatchFrames'))$('v19BatchFrames').value='16';
-  const previousCancel=v13State.cancel;v13State.cancel=false;
+  v13State.cancel=false;
   const plan=v20ComputePlan(sampleLayout,sampleCount),maxWorkers=Math.max(1,Math.min(4,plan.hardCap,sampleCount));
   const templates=v21BuildRecords(sampleLayout,sampleCount),candidateRows=[],candidateOrder=[];let timedDone=0;
   let low=1,high=maxWorkers;while(low<=high){candidateOrder.push(low++);if(low<=high)candidateOrder.push(high--);}
