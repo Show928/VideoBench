@@ -196,3 +196,43 @@ test('result facade reads only the standalone runner result snapshot', () => {
   assert.equal(window.VEBL.engine.results.isCurrent(), false);
   assert.deepEqual(legacyCalls, []);
 });
+
+test('input facade reads shared media resources instead of legacy engine snapshots', () => {
+  const api = moduleSource('runtime/01a_engine_api_contract.js');
+  const legacyCalls = [];
+  const reference = { name: 'reference.mp4', size: 1234, type: 'video/mp4', lastModified: 10 };
+  const output = { name: 'output.mp4', size: 5678, type: 'video/mp4', lastModified: 20 };
+  const files = { reference, export: output };
+  const window = {
+    VEBL: {
+      media: {
+        snapshot: () => ({
+          reference: { file: reference, width: 1920, height: 1080, duration: 110 },
+          export: { file: output, width: 1280, height: 720, duration: 42 }
+        }),
+        files: () => files
+      },
+      standaloneMeasurementUI: { getLastRun: () => ({ isCurrent: true }) }
+    },
+    addEventListener() {},
+    dispatchEvent() {},
+    __veblGetInputSnapshot() { legacyCalls.push('snapshot'); return null; },
+    __veblGetMeasurementFiles() { legacyCalls.push('files'); return null; },
+    __veblAreMeasurementInputsCurrent() { legacyCalls.push('areCurrent'); return false; }
+  };
+  class CustomEvent {
+    constructor(type, init = {}) { this.type = type; this.detail = init.detail; }
+  }
+  const context = { window, CustomEvent };
+  vm.createContext(context);
+  vm.runInContext(api, context, { filename: 'index.html#runtime/01a_engine_api_contract.js' });
+
+  const snapshot = window.VEBL.engine.inputs.snapshot();
+  assert.equal(snapshot.source.name, 'reference.mp4');
+  assert.equal(snapshot.source.width, 1920);
+  assert.equal(snapshot.export.name, 'output.mp4');
+  assert.equal(snapshot.export.duration, 42);
+  assert.equal(window.VEBL.engine.inputs.files(), files);
+  assert.equal(window.VEBL.engine.inputs.areCurrent(), true);
+  assert.deepEqual(legacyCalls, []);
+});
