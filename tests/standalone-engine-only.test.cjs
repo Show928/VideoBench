@@ -565,13 +565,18 @@ test('legacy measurement execution implementation is removed and only standalone
   const legacy = moduleSource('runtime/01_legacy_measurement_engine.js');
   const engineApi = moduleSource('runtime/01a_engine_api_contract.js');
   const runner = moduleSource('runtime/01h_measurement_runner.js');
+  const bootstrap = moduleSource('runtime/01l_measurement_browser_bootstrap.js');
+  const uiBridge = moduleSource('runtime/67_standalone_measurement_ui_bridge.js');
 
   assert.doesNotMatch(legacy, /async function\s+runMeasurement\s*\(/);
-  assert.doesNotMatch(legacy, /__veblStartMeasurement|window\.__veblCancelMeasurement/);
+  assert.doesNotMatch(legacy, /__veblStartMeasurement|__veblCancelMeasurement/);
   assert.match(engineApi, /const standalone=window\.VEBL\?\.standaloneMeasurementUI/);
   assert.match(engineApi, /return standalone\.start\(\)/);
   assert.doesNotMatch(engineApi, /__veblStartMeasurement|__veblCancelMeasurement/);
-  assert.match(runner, /standaloneMeasurementUI/);
+  assert.match(runner, /contract:'vebl\.measurement'/);
+  assert.match(bootstrap, /root\.measurement\.configure/);
+  assert.match(uiBridge, /root\.measurementBrowser\.configure/);
+  assert.match(uiBridge, /Object\.defineProperty\(root,'standaloneMeasurementUI'/);
 });
 
 test('retired legacy video loader and readiness compatibility globals are removed', () => {
