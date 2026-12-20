@@ -10328,26 +10328,98 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
 
 
 </script>
-<script data-runtime-module="runtime/01o_standalone_export_media_input.js">
-/* Standalone export-video input controller.
- * Uses the shared media resource registry and the standalone HTMLVideoElement adapter.
- * Reference-master loading is handled by the standalone reference input controller.
+<script data-runtime-module="runtime/01o_standalone_export_media_input.js">/* Standalone export-video input controller.
+ * Uses the shared media resource registry and the standalone HTML video adapter.
+ * iOS visible preview and source-selection recovery stay on this controller.
  */
-(()=>{'use strict';
+(()=>{
+ 'use strict';
  const root=window.VEBL||(window.VEBL=Object.create(null));
  const media=root.media,adapterApi=root.htmlVideoMediaAdapter;
  if(!media?.video||!media?.setFile||!adapterApi?.create)throw new Error('Standalone media input dependencies are not ready.');
  const adapter=adapterApi.create({document,URL});
- const video=media.video('export');
+ const video=media.video('export'),nav=window.navigator||{};
  let generation=0,active=null,pendingTask=Promise.resolve();
+ const retryable=new Set(['RESOURCE_NOT_SELECTED','NETWORK','TIMEOUT_METADATA','TIMEOUT_FIRST_FRAME','TIMEOUT_TOTAL']);
+ const appleWebKit=()=>{
+  const ua=String(nav.userAgent||''),platform=String(nav.platform||'');
+  return /iPad|iPhone|iPod|CriOS|FxiOS/i.test(ua)||/iPad|iPhone|iPod/i.test(platform)||(platform==='MacIntel'&&Number(nav.maxTouchPoints)>1);
+ };
  const emit=(phase,detail={})=>{
   const payload={role:'export',which:'export',phase,...detail};
+  if(typeof root.mediaInputDiagnostics?.notify==='function')return root.mediaInputDiagnostics.notify('export',payload);
+  if(typeof window.__veblNotifyVideoLoad==='function')return window.__veblNotifyVideoLoad('export',payload);
   window.dispatchEvent(new CustomEvent('vebl:video-load-progress',{detail:payload}));
   return payload;
  };
- const record=(event,detail={})=>window.VEBL?.mediaInputBridge?.record?.({role:'export',event,...detail});
+ const record=(event,detail={})=>root.mediaInputDiagnostics?.record?.({role:'export',event,...detail})||null;
+ function prepareFile(file){
+  const fileName=String(file?.name||''),fileType=String(file?.type||''),normalizedType=fileType.trim().toLowerCase();
+  const extension=(fileName.match(/\.([^.]+)$/)?.[1]||'').toLowerCase();
+  const genericMime=!normalizedType||['application/octet-stream','binary/octet-stream','application/x-octet-stream'].includes(normalizedType);
+  let mediaFile=file,mimeNormalized=false,mimeNormalizationError='';
+  if(extension==='mp4'&&genericMime){
+   try{
+    if(typeof File!=='function')throw new Error('File constructor unavailable');
+    mediaFile=new File([file],fileName,{type:'video/mp4',lastModified:Number.isFinite(file?.lastModified)?file.lastModified:Date.now()});
+    mimeNormalized=String(mediaFile.type||'').toLowerCase()==='video/mp4';
+    if(!mimeNormalized)mediaFile=file;
+   }catch(error){mediaFile=file;mimeNormalizationError=error?.message||String(error);}
+  }
+  return{mediaFile,diagnostics:{fileName,fileSize:Number(file?.size)||0,fileType,mediaFileType:String(mediaFile?.type||''),fileExtension:extension,lastModified:Number.isFinite(file?.lastModified)?file.lastModified:null,mimeNormalized,mimeNormalizationError}};
+ }
+ function ensureMobilePreview(file,options={}){
+  if(!appleWebKit())return null;
+  const previewId='veblExportMediaPreview',pickerInputId='exportFile';
+  let preview=document.getElementById(previewId);
+  const pickerAnchor=document.getElementById(pickerInputId)?.closest('.vebl-file-picker');
+  if(!preview){
+   preview=document.createElement('div');preview.id=previewId;
+   preview.innerHTML='<p class="vebl-export-preview-title">動画プレビュー</p><small class="vebl-export-preview-hint">通常は自動で読み込みます。読み込みが進まない場合は下のボタンをタップしてください。ミュートで読み込みを開始し、先頭フレームの確認後に停止します。</small>';
+   const badge=document.getElementById('veblExportLoadBadge');
+   (badge||pickerAnchor)?.insertAdjacentElement('afterend',preview);
+  }
+  let button=preview?.querySelector('[data-vebl-user-load]');
+  if(preview&&!button){
+   button=document.createElement('button');button.type='button';button.dataset.veblUserLoad='true';
+   button.textContent='タップして動画の読み込みを開始';
+   button.style.cssText='display:block;width:100%;margin:8px 0;padding:10px 14px;border:1px solid #9bb2d2;border-radius:9px;background:#edf4ff;color:#294b78;font-size:13px;font-weight:700;';
+   preview.appendChild(button);
+  }
+  if(button&&!options.userGestureLoad){button.disabled=false;button.style.display='block';button.textContent='タップして動画の読み込みを開始';}
+  if(preview){
+   preview.__veblStartUserLoad=()=>loadExport(file,{...options,userGestureLoad:true});
+   if(button&&button.dataset.listenerAttached!=='true'){
+    button.dataset.listenerAttached='true';
+    button.addEventListener('click',()=>{
+     const start=preview.__veblStartUserLoad;
+     if(typeof start!=='function'||button.disabled)return;
+     button.disabled=true;button.textContent='読み込みを開始しています…';
+     let task;try{task=start();}catch(_){button.disabled=false;button.textContent='もう一度タップして読み込み';return;}
+     Promise.resolve(task).then(result=>{
+      if(result?.role==='export'&&video.readyState>=2){button.textContent='読み込み済み';button.style.display='none';}
+      else{button.disabled=false;button.textContent='もう一度タップして読み込み';}
+     }).catch(()=>{button.disabled=false;button.textContent='もう一度タップして読み込み';});
+    });
+   }
+   preview.dataset.active='true';preview.appendChild(video);
+  }
+  video.classList.remove('hidden');video.removeAttribute('aria-hidden');video.removeAttribute('tabindex');
+  video.controls=true;video.autoplay=false;video.muted=true;video.playsInline=true;video.preload='auto';
+  video.setAttribute('controls','');video.removeAttribute('autoplay');video.setAttribute('muted','');video.setAttribute('playsinline','');
+  video.style.setProperty('display','block','important');video.style.setProperty('position','relative','important');
+  video.style.setProperty('width','100%','important');video.style.setProperty('height','auto','important');
+  video.style.setProperty('max-height','360px','important');video.style.setProperty('opacity','1','important');
+  video.style.setProperty('visibility','visible','important');video.style.setProperty('pointer-events','auto','important');
+  video.style.setProperty('aspect-ratio','16 / 9','important');video.style.setProperty('object-fit','contain','important');
+  const rect=preview?.getBoundingClientRect?.(),anchorRect=pickerAnchor?.getBoundingClientRect?.();
+  record('media-surface-promoted-to-visible-player',{playbackPolicy:'manual-only',automaticPlaybackRequested:false,previewId,previewConnected:!!preview?.isConnected,anchorId:pickerAnchor?.id||null,anchorRect:anchorRect?{x:anchorRect.x,y:anchorRect.y,width:anchorRect.width,height:anchorRect.height}:null,previewRect:rect?{x:rect.x,y:rect.y,width:rect.width,height:rect.height}:null,controls:video.controls,autoplay:video.autoplay,muted:video.muted,playsInline:video.playsInline,preload:video.preload});
+  return button||null;
+ }
+ const sourceModes=options=>options.userGestureLoad?['object-url']:appleWebKit()?['object-url','srcObject-blob']:['object-url'];
  async function loadExport(file,options={}){
   if(!file||typeof file.arrayBuffer!=='function'||!(Number(file.size)>0))throw new TypeError('書き出し動画に有効なファイルを指定してください。');
+  const prepared=prepareFile(file),mediaFile=prepared.mediaFile,fileInfo=prepared.diagnostics;
   const operation=++generation,previous=active;
   if(previous)previous.controller.abort('A newer export file was selected.');
   const waitFor=previous?.task||pendingTask;
@@ -10355,40 +10427,60 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
   if(operation!==generation)return null;
   if(previous?.handle)try{await adapter.close(previous.handle);}catch(_){}
   if(operation!==generation)return null;
-  // Clear any prior object URL or video source before registering the new File.
   try{media.clear('export');}catch(error){throw new Error('前の書き出し動画を解除できませんでした：'+(error?.message||String(error)));}
-  const controller=new AbortController();
-  const state={operation,controller,file,handle:null,task:null,loading:true};
-  active=state;
-  media.setFile('export',file);
-  emit('loading',{step:'metadata',progress:2,fileName:file.name||'書き出し動画',message:'新しいメディアアダプターで読み込みを開始しています。'});
-  record('standalone-load-start',{fileName:file.name||null,fileSize:Number(file.size)||0});
+  window.__veblSetLegacyMediaLoadedFile?.('export',null);
+  const controller=new AbortController(),state={operation,controller,file,handle:null,task:null,loading:true};
+  active=state;media.setFile('export',file);
+  const mobileButton=ensureMobilePreview(file,options),modes=sourceModes(options);
+  emit('loading',{step:'metadata',progress:2,fileName:file.name||'書き出し動画',message:'書き出し動画の読み込みを開始しています。'});
+  record('standalone-load-start',{...fileInfo,attempts:modes.length,userGestureLoad:options.userGestureLoad===true});
   state.task=(async()=>{
+   let lastError=null;
    try{
-    const handle=await adapter.openInPlace(video,file,{
-     role:'export',signal:controller.signal,
-     onProgress:percent=>{if(active===state&&!controller.signal.aborted)emit('loading',{step:Number(percent)>=45?'decode':'metadata',progress:Number(percent)||0,fileName:file.name||'書き出し動画',message:Number(percent)>=45?'先頭フレームをデコードしています。':'動画メタデータを読み込んでいます。'});}
-    });
-    if(active!==state||controller.signal.aborted||operation!==generation){await adapter.close(handle);return null;}
-    state.handle=handle;state.loading=false;
-    media.setUrl('export',handle.url);
-    media.publishMetadata('export',file,video);
-    window.__veblSetLegacyMediaLoadedFile?.('export',file);
-    const result={role:'export',fileName:String(file.name||''),fileSize:Number(file.size)||0,width:handle.metadata.width,height:handle.metadata.height,duration:handle.metadata.duration,decoder:handle.metadata.decoder};
-    emit('ready',{step:'complete',progress:100,fileName:result.fileName,message:'読み込み完了'});
-    record('standalone-load-ready',result);
-    return result;
+    for(let index=0;index<modes.length;index++){
+     if(operation!==generation||controller.signal.aborted)throw Object.assign(new Error('書き出し動画の読み込みが中断されました。'),{name:'AbortError'});
+     const sourceMode=modes[index],attempt=index+1;
+     record('load-attempt-start',{attempt,sourceMode,...fileInfo});
+     emit('loading',{step:sourceMode==='srcObject-blob'?'webkit-fallback':'metadata',progress:Math.min(85,12+index*12),fileName:file.name||'書き出し動画',message:attempt===1?'動画を読み込んでいます。':'別の読み込み方式を試しています。'});
+     try{
+      const handle=await adapter.openInPlace(video,mediaFile,{
+       role:'export',signal:controller.signal,sourceMode,selectionTimeoutMs:appleWebKit()?25000:8000,
+       firstFrameTimeoutMs:20000,loadDelayMs:sourceMode==='srcObject-blob'?300:0,
+       onProgress:percent=>{
+        if(active!==state||controller.signal.aborted)return;
+        const value=Number(percent)||0;
+        emit('loading',{step:value>=45?'decode':'metadata',progress:Math.min(96,12+value*.82),fileName:file.name||'書き出し動画',message:value>=45?'先頭フレームをデコードしています。':'動画メタデータを読み込んでいます。'});
+       }
+      });
+      if(active!==state||controller.signal.aborted||operation!==generation){await adapter.close(handle);return null;}
+      state.handle=handle;state.loading=false;
+      media.setUrl('export',handle.url);
+      media.publishMetadata('export',file,video);
+      window.__veblSetLegacyMediaLoadedFile?.('export',file);
+      const result={role:'export',fileName:String(file.name||''),fileSize:Number(file.size)||0,fileType:String(file.type||''),mediaFileType:fileInfo.mediaFileType,mimeNormalized:fileInfo.mimeNormalized,width:handle.metadata.width,height:handle.metadata.height,duration:handle.metadata.duration,decoder:handle.metadata.decoder,sourceMode};
+      record('load-ready',{attempt,sourceMode,...result,readyState:video.readyState,networkState:video.networkState,firstFrameVerified:true});
+      emit('ready',{step:'complete',progress:100,fileName:result.fileName,message:'読み込み完了'});
+      if(mobileButton){mobileButton.textContent='読み込み済み';mobileButton.style.display='none';mobileButton.disabled=true;}
+      return result;
+     }catch(error){
+      lastError=error;
+      record('load-attempt-failed',{attempt,sourceMode,...fileInfo,errorName:error?.name||'Error',code:error?.code||'UNKNOWN',stage:error?.stage||'unknown',message:error?.message||String(error),diagnostics:{readyState:video.readyState,networkState:video.networkState,mediaErrorCode:video.error?.code??null,width:video.videoWidth||null,height:video.videoHeight||null,duration:Number.isFinite(video.duration)?video.duration:null,hasSrc:!!video.getAttribute?.('src'),hasCurrentSrc:!!video.currentSrc,hasSrcObject:!!video.srcObject}});
+      if(error?.name==='AbortError'||controller.signal.aborted||active!==state||operation!==generation)throw error;
+      if(index>=modes.length-1||!retryable.has(error?.code))throw error;
+     }
+    }
+    throw lastError||new Error('書き出し動画を読み込めませんでした。');
    }catch(error){
     state.loading=false;
     const stale=active!==state||operation!==generation||controller.signal.aborted;
     if(!stale){
      active=null;
      try{media.clear('export');}catch(_){}
-  window.__veblSetLegacyMediaLoadedFile?.('export',null);
      window.__veblSetLegacyMediaLoadedFile?.('export',null);
      const cancelled=error?.name==='AbortError';
      emit(cancelled?'idle':'error',{step:cancelled?'cancelled':'error',progress:100,fileName:file.name||'書き出し動画',error:error?.message||String(error),message:cancelled?'読み込みを中止しました。':'動画を読み込めませんでした。'});
-     record(cancelled?'standalone-load-cancelled':'standalone-load-error',{fileName:file.name||null,errorName:error?.name||'Error',message:error?.message||String(error)});
+     record(cancelled?'load-cancelled-final':'load-error-final',{...fileInfo,errorName:error?.name||'Error',code:error?.code||'UNKNOWN',stage:error?.stage||'unknown',message:error?.message||String(error)});
+     if(mobileButton&&!cancelled){mobileButton.disabled=false;mobileButton.textContent='もう一度タップして読み込み';}
     }
     throw error;
    }
@@ -10399,22 +10491,15 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
  function reset(){
   generation++;
   const previous=active;active=null;
-  if(previous){
-   previous.loading=false;
-   previous.controller.abort('Measurement inputs were reset.');
-   if(previous.handle)void adapter.close(previous.handle).catch(()=>{});
-   pendingTask=previous.task?.catch(()=>{})||Promise.resolve();
-  }
+  if(previous){previous.loading=false;previous.controller.abort('Measurement inputs were reset.');if(previous.handle)void adapter.close(previous.handle).catch(()=>{});pendingTask=previous.task?.catch(()=>{})||Promise.resolve();}
   try{media.clear('export');}catch(_){}
+  window.__veblSetLegacyMediaLoadedFile?.('export',null);
   emit('idle',{step:'idle',progress:0,message:'未選択'});
   return true;
  }
- window.addEventListener('vebl:inputs-reset',()=>{reset();});
+ window.addEventListener('vebl:inputs-reset',reset);
  const api=Object.freeze({
-  contract:'vebl.standalone-export-media-input',
-  version:'1.0.0',
-  loadExport,
-  reset,
+  contract:'vebl.standalone-export-media-input',version:'1.1.0',loadExport,reset,
   isLoading:()=>active?.loading===true,
   getCurrentFile:()=>active?.file||media.file('export')||null,
   getHandleCount:()=>adapter.getOpenHandleCount()
@@ -10422,6 +10507,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
  Object.defineProperty(root,'standaloneMediaInput',{configurable:false,enumerable:true,writable:false,value:api});
  window.dispatchEvent?.(new CustomEvent('vebl:standalone-media-input-ready',{detail:{version:api.version}}));
 })();
+
 
 </script>
 <script data-runtime-module="runtime/01p_standalone_reference_media_input.js">
