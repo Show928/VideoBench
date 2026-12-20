@@ -660,7 +660,7 @@ test('HTML video adapter loads and releases a file in the existing video element
   class CustomEvent {
     constructor(type, init = {}) { this.type = type; this.detail = init.detail; }
   }
-  const context = { window, document: {}, URL, CustomEvent, setTimeout, clearTimeout };
+  const context = { window, document: {}, URL, CustomEvent, AbortController, setTimeout, clearTimeout };
   vm.createContext(context);
   vm.runInContext(source, context, { filename: 'index.html#runtime/01i_html_video_media_adapter.js' });
 
