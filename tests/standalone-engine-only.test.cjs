@@ -437,17 +437,24 @@ test('master loader reads active readiness and input files from standalone engin
   assert.match(loader, /window\.VEBL\?\.engine\?\.inputs\?\.files\?\.\(\)/);
 });
 
-test('spatial and color diagnostics receive sample scene context explicitly', () => {
+test('standalone V65/V66 diagnostics receive each sample scene index explicitly', () => {
   const legacy = moduleSource('runtime/01_legacy_measurement_engine.js');
+  const runner = moduleSource('runtime/01h_measurement_runner.js');
+  const diagnostics = moduleSource('runtime/66_standalone_measurement_diagnostics.js');
   const spatial = moduleSource('runtime/14_spatial_quality_diagnostics.js');
   const color = moduleSource('runtime/15_color_banding_diagnostics.js');
 
   assert.doesNotMatch(legacy, /__veblV65CurrentSceneIndex/);
   assert.doesNotMatch(spatial, /__veblV65CurrentSceneIndex/);
   assert.doesNotMatch(color, /__veblV65CurrentSceneIndex/);
-  assert.match(legacy, /window\.measure\(a,b,w,h,\(standard\|\|useManualCustomScenePlan\)\?sample\.sceneIndex:-1\)/);
-  assert.match(spatial, /window\.measure=function\(a,b,w,h,sceneIndex=-1\)/);
-  assert.match(color, /window\.measure=function\(ref,out,w,h,sceneIndex=-1\)/);
+  assert.match(runner, /sceneIndex:sample\.sceneIndex/);
+  assert.match(diagnostics, /const sceneIndex=Number\.isInteger\(sample\?\.sceneIndex\)\?sample\.sceneIndex:-1/);
+  assert.match(diagnostics, /spatial\(referenceFrame,exportFrame,width,height,sceneIndex\)/);
+  assert.match(diagnostics, /color\(referenceFrame,exportFrame,width,height,sceneIndex\)/);
+  assert.match(diagnostics, /band\(referenceFrame,exportFrame,width,height,sceneIndex\)/);
+  assert.match(spatial, /function computeSpatial\(ref,out,w,h,sceneIndex\)/);
+  assert.match(color, /function computeColorV66\(ref,out,w,h,sceneIndex\)/);
+  assert.match(color, /function computeBandingV66\(ref,out,w,h,sceneIndex\)/);
 });
 
 test('media input bridge routes load, reset and diagnostics through standalone controllers', () => {
