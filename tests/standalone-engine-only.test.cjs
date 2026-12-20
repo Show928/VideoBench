@@ -446,3 +446,58 @@ test('spatial and color diagnostics receive sample scene context explicitly', ()
   assert.match(spatial, /window\.measure=function\(a,b,w,h,sceneIndex=-1\)/);
   assert.match(color, /window\.measure=function\(ref,out,w,h,sceneIndex=-1\)/);
 });
+
+test('media input bridge isolates legacy loading, progress, reset and diagnostics APIs', () => {
+  const bridge = moduleSource('runtime/01n_media_input_compatibility_bridge.js');
+  const calls = [];
+  const gate = { source: 'ready', export: 'loading', revision: 7 };
+  const window = {
+    VEBL: {},
+    __veblLoadReferenceFile: (...args) => { calls.push(['reference', ...args]); return 'reference-loaded'; },
+    __veblLoadExportFile: (...args) => { calls.push(['export', ...args]); return 'export-loaded'; },
+    __veblResetMeasurementInputs: () => { calls.push(['reset']); return true; },
+    __veblNotifyVideoLoad: (...args) => { calls.push(['notify', ...args]); },
+    __veblRecordVideoLoadEvent: (...args) => { calls.push(['record', ...args]); },
+    __veblVideoLoadGate: gate,
+    dispatchEvent() {}
+  };
+  class CustomEvent {
+    constructor(type, init = {}) { this.type = type; this.detail = init.detail; }
+  }
+  const context = { window, CustomEvent };
+  vm.createContext(context);
+  vm.runInContext(bridge, context, { filename: 'index.html#runtime/01n_media_input_compatibility_bridge.js' });
+
+  const api = window.VEBL.mediaInputBridge;
+  const file = { name: 'sample.mp4' };
+  const options = { userGestureLoad: true };
+  assert.equal(api.loadReference(file, options), 'reference-loaded');
+  assert.equal(api.loadExport(file, options), 'export-loaded');
+  assert.equal(api.reset(), true);
+  api.notify('export', { phase: 'ready' });
+  api.record({ role: 'export', event: 'complete' });
+  assert.deepEqual(api.loadGate, gate);
+  assert.equal(calls[0][0], 'reference');
+  assert.equal(calls[0][1], file);
+  assert.equal(calls[0][2], options);
+  assert.equal(calls[1][0], 'export');
+  assert.equal(calls[2][0], 'reset');
+  assert.equal(calls[3][0], 'notify');
+  assert.equal(calls[4][0], 'record');
+});
+
+test('engine, master loader and media UI use the single media-input compatibility bridge', () => {
+  const api = moduleSource('runtime/01a_engine_api_contract.js');
+  const master = moduleSource('runtime/11_universal_master_loader.js');
+  const mediaUi = moduleSource('runtime/39_media_input_ui.js');
+  const bridge = moduleSource('runtime/01n_media_input_compatibility_bridge.js');
+  assert.match(api, /root\.mediaInputBridge\.loadReference/);
+  assert.match(api, /root\.mediaInputBridge\.loadExport/);
+  assert.match(api, /root\.mediaInputBridge\.reset/);
+  assert.doesNotMatch(api, /__veblLoadReferenceFile|__veblLoadExportFile|__veblResetMeasurementInputs/);
+  assert.doesNotMatch(master, /__veblNotifyVideoLoad|__veblRecordVideoLoadEvent|window\.__veblVideoLoadGate/);
+  assert.doesNotMatch(mediaUi, /__veblRecordVideoLoadEvent/);
+  for (const name of ['__veblLoadReferenceFile', '__veblLoadExportFile', '__veblResetMeasurementInputs', '__veblNotifyVideoLoad', '__veblRecordVideoLoadEvent', '__veblVideoLoadGate']) {
+    assert.ok(bridge.includes(name), 'bridge must be the only legacy edge for ' + name);
+  }
+});
