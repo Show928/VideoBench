@@ -102,10 +102,18 @@ test('analysis locking disables real inputs and mirrors the disabled state on la
 });
 
 test('progress badges and media previews are anchored to the shared picker wrappers', () => {
+  const referenceInput = html.slice(
+    html.indexOf('<script data-runtime-module="runtime/01p_standalone_reference_media_input.js">'),
+    html.indexOf('</script>', html.indexOf('<script data-runtime-module="runtime/01p_standalone_reference_media_input.js">'))
+  );
+  const exportInput = html.slice(
+    html.indexOf('<script data-runtime-module="runtime/01o_standalone_export_media_input.js">'),
+    html.indexOf('</script>', html.indexOf('<script data-runtime-module="runtime/01o_standalone_export_media_input.js">'))
+  );
   assert.match(html, /\$\('exportFile'\)\?\.closest\('\.vebl-file-picker'\)/);
   assert.match(html, /\$\('veblMasterFileInput'\)\?\.closest\('\.vebl-file-picker'\)\?\.insertAdjacentElement\('afterend',badge\)/);
-  assert.match(html, /const pickerInputId=isExport\?'exportFile':'veblMasterFileInput'/);
-  assert.match(html, /getElementById\(pickerInputId\)\?\.closest\('\.vebl-file-picker'\)/);
+  assert.match(referenceInput, /getElementById\(pickerInputId\)\?\.closest\('\.vebl-file-picker'\)/);
+  assert.match(exportInput, /getElementById\(pickerInputId\)\?\.closest\('\.vebl-file-picker'\)/);
 });
 
 test('the teal and amber picker appearance rules remain attached to the visible controls', () => {
