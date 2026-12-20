@@ -10523,7 +10523,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
      try{handle.video.pause();if('srcObject' in handle.video)handle.video.srcObject=null;handle.video.removeAttribute('src');handle.video.load();}catch(_){}
     }
     try{handle.canvas&&(handle.canvas.width=1,handle.canvas.height=1);}catch(_){}
-    try{Url.revokeObjectURL(handle.url);}catch(_){}
+    if(handle.url)try{Url.revokeObjectURL(handle.url);}catch(_){}
     return;
    }
    if(handle.ownedVideo===false){
