@@ -5470,8 +5470,7 @@ async function runMeasurement(){
  }catch(e){state.rows=[];state.lastReport=null;state.lastRunSourceFile=state.lastRunExportFile=null;window.__veblClearResultSnapshot?.('measurement-failed');const cancelled=e?.name==='AbortError'||state.cancel;setAnalysis(cancelled?'分析を中止しました。結果は保存されていません。':`分析結果を生成できませんでした：${e.message||String(e)}`);}finally{state.busy=false;const outcome=state.cancel?'cancelled':state.lastReport?'completed':'failed';const finalMessage=window.__veblGetExecutionSnapshot?.().message||'';window.__veblFinishMeasurementExecution?.(outcome,{message:finalMessage});updateAnalyze();}
 }
 window.__veblStartMeasurement=runMeasurement;
-function resetMeasurementInputs(){if(state.busy)return false;state.cancel=false;invalidateMeasurementResult('入力をリセットしました。万能マスターを再読み込みしています。');state.rows=[];state.lastReport=null;state.lastRunSourceFile=state.lastRunExportFile=null;sourceHashPromise=null;mediaResources.clear();window.VEBL?.executionModel?.reset('万能チェック動画を再設定しています。');window.dispatchEvent(new CustomEvent('vebl:inputs-reset'));setAnalysis('万能チェック動画を再設定しています。',0);updateAnalyze();window.__veblUpdateMeasureStatus?.();return true;}
-window.__veblResetMeasurementInputs=resetMeasurementInputs;
+
 function toCsv(rows){return window.VEBL?.exportPayloadCore?.csv(rows,{bom:true,lineEnding:'\r\n',quoteAll:true})??('\uFEFF'+rows.map(r=>r.map(v=>`"${String(v??'').replaceAll('"','""')}"`).join(',')).join('\r\n'));}
 
 function v61SafeFilePart(value){return String(value||'未指定').replace(/[^\p{L}\p{N}_-]+/gu,'_').replace(/^_+|_+$/g,'').slice(0,64)||'result';}
@@ -10688,7 +10687,20 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
   contract:'vebl.media-input-bridge',version:'2.0.0',
   loadReference(file,options={}){const loader=root.standaloneReferenceMediaInput;if(!loader?.loadReference)throw new Error('新しい基準動画入力モジュールを読み込めませんでした。');return loader.loadReference(file,options);},
   loadExport(file,options={}){const loader=root.standaloneMediaInput;if(!loader?.loadExport)throw new Error('新しい書き出し動画入力モジュールを読み込めませんでした。');return loader.loadExport(file,options);},
-  reset(){const fn=window.__veblResetMeasurementInputs;if(typeof fn!=='function')throw new Error('入力リセット機能を読み込めませんでした。');return fn()===true;},
+  reset(){
+   const runner=root.standaloneMeasurementUI,execution=root.executionModel,engine=root.engine;
+   if(runner?.isRunning?.()||execution?.snapshot?.()?.busy||engine?.status?.()?.busy)return false;
+   if(typeof root.standaloneReferenceMediaInput?.reset!=='function'||typeof root.standaloneMediaInput?.reset!=='function')throw new Error('新しい動画入力コントローラーを読み込めませんでした。');
+   const reason='入力をリセットしました。万能マスターを再設定しています。';
+   if(typeof window.__veblInvalidateMeasurementResult==='function')window.__veblInvalidateMeasurementResult(reason);
+   else engine?.results?.clear?.(reason);
+   if(typeof execution?.reset!=='function')throw new Error('測定実行状態をリセットできません。');
+   execution.reset('万能チェック動画を再設定しています。');
+   window.dispatchEvent(new CustomEvent('vebl:inputs-reset',{detail:{reason}}));
+   engine?.readiness?.refresh?.();
+   window.__veblUpdateMeasureStatus?.();
+   return true;
+  },
   notify(role,detail={}){return root.mediaInputDiagnostics?.notify?.(role,detail)||null;},
   record(entry={}){return root.mediaInputDiagnostics?.record?.(entry)||null;},
   get loadGate(){return root.mediaInputDiagnostics?.loadGate||null;}
