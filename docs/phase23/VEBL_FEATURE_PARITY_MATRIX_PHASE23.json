@@ -1,6 +1,6 @@
 {
   "schema": "VEBL-FeatureParityMatrix-Phase23-1.0",
-  "generatedAt": "2026-12-20T06:42:31.170Z",
+  "generatedAt": "2026-12-20T06:50:53.337Z",
   "baseline": "V94 reference implementation included in runtime/01_legacy_measurement_engine.js and legacy workspace compatibility modules",
   "currentBuild": {
     "phase": "phase23-v64-runner-integration",
@@ -22,11 +22,12 @@
       "Workspace, master-loader, reproducibility and spatial/color diagnostic views route active inputs/results/readiness through the shared engine facade.",
       "V65/V66 scene context is passed explicitly; no shared window-global scene index is used.",
       "Reference and export video loading use standalone media input controllers and the shared HTML video adapter. The retired loadVideo implementation, reference/export loader globals, and v68 pending-load generation state are removed from the active HTML runtime.",
-      "The old V82 duplicate readiness gate, temporary loaded-file synchronization shim, legacy readiness aliases, and legacy progress/diagnostic wrapper globals were removed. The active UI and measurement start path use VEBL.engine.readiness directly, backed by shared media, settings and workflow models.",
+      "The old V82 duplicate readiness gate, temporary loaded-file synchronization shim, legacy readiness aliases, legacy progress/diagnostic wrapper globals and legacy input-reset function are removed. The active UI and measurement start path use VEBL.engine.readiness directly.",
+      "Input reset is coordinated by the media-input bridge through the shared execution model and the reference/export standalone controller reset listeners. Busy measurements are not reset; idle reset clears both media inputs and closes their handles.",
       "The reference controller preserves Object URL and Apple mobile WebKit Blob srcObject paths; a same-origin HTTPS fallback is allowed only after the universal-master size and SHA-256 verification succeeds. The export controller preserves MP4 MIME normalization and iOS visible-preview/user-gesture recovery.",
-      "The media adapter verifies that the first decoded frame is readable via Canvas. A small legacy input-reset routine remains behind the media-input bridge for result invalidation, media cleanup and universal-master restoration.",
+      "The media adapter verifies that the first decoded frame is readable via Canvas.",
       "Legacy V65–V73 diagnostic compatibility and workspace/project database migration remain bundled.",
-      "Final cleanup regression: GitHub Actions run 50592212617, commit b3f7264cee3faf2b8697dc0e71ce9c2595ece9f3, 108/108 PASS; keyboard picker passed in Chromium, Firefox and WebKit."
+      "Latest media/reset regression: GitHub Actions run 50592943899, commit f93a29b7fae8ea4246d14c58c49781bb74bc724e, 110/110 PASS; reference and export reset-event tests passed."
     ],
     "standaloneUiBridgeVersion": "1.2.0",
     "standaloneResultAndHistoryIsolation": "verified",
@@ -44,7 +45,7 @@
     "legacyWorkflowModeFacadeAvailable": false,
     "legacyReadinessGateConsumedByActiveRunner": false,
     "legacyMediaLoadingStillRequired": false,
-    "legacyInputResetStillRequired": true,
+    "legacyInputResetStillRequired": false,
     "standaloneEngineApiVersion": "1.9.0",
     "legacyWorkspaceReportInputGateReads": "routed_through_engine_facade",
     "legacyMasterLoaderInputGateReads": "routed_through_engine_facade",
@@ -70,11 +71,9 @@
       "conclusion": "success"
     },
     "mediaInputCompatibilityBridge": "vebl.media-input-bridge@2.0.0",
-    "remainingLegacyMediaIoReferences": "legacy_input_reset_only_via_runtime/01n_media_input_compatibility_bridge.js",
-    "legacyMediaIoFacadeDirectConsumers": [
-      "runtime/01n_media_input_compatibility_bridge.js"
-    ],
-    "legacyMediaIoReferences": "legacy_input_reset_only_via_runtime/01n_media_input_compatibility_bridge.js",
+    "remainingLegacyMediaIoReferences": "none_for_loading_or_reset; bridge retains result/status UI hooks only",
+    "legacyMediaIoFacadeDirectConsumers": [],
+    "legacyMediaIoReferences": "standalone_reference_export_controllers_and_input_reset_event",
     "mediaIoBridgeRegression": {
       "runId": 50566537967,
       "sourceCommit": "4742071cbdf90c3163c2d2cce0c08c7f69a54f1d",
@@ -96,10 +95,10 @@
     "legacyExportLoaderPresent": false,
     "legacyMediaLoadingFallbackAvailable": false,
     "standaloneMediaLoadingRegression": {
-      "runId": 50592212617,
-      "sourceCommit": "b3f7264cee3faf2b8697dc0e71ce9c2595ece9f3",
-      "totalTests": 108,
-      "passed": 108,
+      "runId": 50592943899,
+      "sourceCommit": "f93a29b7fae8ea4246d14c58c49781bb74bc724e",
+      "totalTests": 110,
+      "passed": 110,
       "failed": 0,
       "browserEngines": [
         "Chromium",
@@ -133,12 +132,34 @@
       "cleanupRunId": 50592201285,
       "cleanupFailures": 2,
       "cleanupFailuresCause": "stale assertions still expected removed readiness compatibility aliases",
-      "finalRunId": 50592212617,
-      "finalTestsPassed": 108,
+      "resetOrchestrationInitialRunId": 50592596479,
+      "resetOrchestrationInitialFailure": 1,
+      "resetOrchestrationTestCause": "test counted vebl:media-input-bridge-ready initialization notification as the first media routing call",
+      "resetOrchestrationTestFix": "filter initialization event and assert routing by call type rather than array position",
+      "finalRunId": 50592943899,
+      "finalTestsPassed": 110,
       "finalTestsFailed": 0,
-      "classification": "two rounds of stale test assertions plus one non-reproducible Chromium filechooser event timeout; latest suite passes"
+      "classification": "stale source assertions and two test-harness event-order assumptions; one non-reproducible Chromium filechooser timeout; latest suite passes"
     },
-    "legacyReadinessGlobalAliasesPresent": false
+    "legacyReadinessGlobalAliasesPresent": false,
+    "legacyInputResetRoutinePresent": false,
+    "standaloneInputResetOrchestration": {
+      "version": "2.0.0",
+      "sourceCommit": "f93a29b7fae8ea4246d14c58c49781bb74bc724e",
+      "runId": 50592943899,
+      "totalTests": 110,
+      "passed": 110,
+      "failed": 0,
+      "guardsWhileBusy": [
+        "standaloneMeasurementUI.isRunning",
+        "executionModel.snapshot.busy",
+        "engine.status.busy"
+      ],
+      "resetEvent": "vebl:inputs-reset",
+      "referenceControllerResetTest": "passed; selected File cleared and media handle closed",
+      "exportControllerResetTest": "passed; selected File/URL cleared and media handle closed",
+      "conclusion": "success"
+    }
   },
   "statusDefinitions": {
     "integrated_verified": "Connected to the standalone runner and exercised in browser or regression tests; this does not imply complete V94 master parity unless explicitly stated.",
