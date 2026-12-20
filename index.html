@@ -4933,7 +4933,7 @@ function updateAnalyze(){
  if(!settingsValidation.ok){allowed=false;reason=settingsValidation.issues?.[0]?.message||'解析設定を確認してください。';}
  if(mode.scope==='custom'&&!cfg.customTests?.pixel){allowed=false;reason='カスタム検査で画素・構造忠実度が選択されていません。外部・詳細検査は専用パネルから実行してください。';}
  if(!bothLoadsReady){allowed=false;reason=videoReadiness.reason||'基準動画と書き出し動画の読み込み完了を待っています。';}
- const gate={hasFiles,allowed,reason,bothLoadsReady,loadGate:loadGate?{...loadGate}:null,mediaReadiness:videoReadiness.media};window.__veblGetMeasureGateState=()=>({...gate,loadGate:gate.loadGate?{...gate.loadGate}:null});window.__veblSetMeasurementReadiness?.(gate);
+ const gate={hasFiles,allowed,reason,bothLoadsReady,loadGate:loadGate?{...loadGate}:null,mediaReadiness:videoReadiness.media};window.__veblGetMeasureGateState=()=>({...gate,loadGate:gate.loadGate?{...gate.loadGate}:null});window.VEBL?.engine?.readiness?.refresh?.();
  const reportCurrent=!!(state.lastReport&&state.lastRunSourceFile===state.sourceFile&&state.lastRunExportFile===state.exportFile);
  if(!state.busy&&reason)setAnalysis(reason,0);else if(!state.busy&&reportCurrent)setAnalysis('分析完了。結果一式の出力ができます。分析履歴には自動記録されます。',100);else if(!state.busy&&allowed)setAnalysis('条件を確認しました。分析を開始できます。',0);else if(!state.busy&&!hasFiles)setAnalysis('内蔵の万能チェック動画を基準に使用します。書き出し動画を選択してください。',0);
 }window.__veblUpdateAnalyze=updateAnalyze;
@@ -9334,10 +9334,50 @@ Object.defineProperty(window, 'v12Queue', {configurable:true, get:()=>v12Queue, 
   getMode:()=>workflowModel.snapshot(),
   setMode:(mode,scope='overall')=>workflowModel.setMode(mode,scope)
  });
+ let currentReadiness=null;
+ const calculateReadiness=()=>{
+  const mediaSnapshot=root.media?.snapshot?.()||{},files=root.media?.files?.()||{};
+  const reference=mediaSnapshot.reference||{},output=mediaSnapshot.export||{};
+  const hasFiles=!!(files.reference&&files.export);
+  const loaded=slot=>!!slot?.file&&slot.loaded===true&&Number(slot.width)>0&&Number(slot.height)>0&&Number(slot.duration)>0&&Number(slot.readyState)>=2;
+  const bothLoadsReady=loaded(reference)&&loaded(output);
+  const mode=workflowModel.snapshot(),settingsModel=window.__VEBL_MEASUREMENT_SETTINGS_MODEL_V1;
+  const cfg=settingsModel?.snapshot?.()||{};
+  const validation=settingsModel?.validate?.(cfg)||{ok:!!settingsModel,issues:settingsModel?[]:[{message:'測定設定モデルを読み込めませんでした。'}]};
+  let reason='';
+  if(!hasFiles)reason='基準動画と書き出し動画を選択してください。';
+  else if(!bothLoadsReady)reason='基準動画と書き出し動画の読み込み・デコード完了を待っています。';
+  else if(!validation.ok)reason=validation.issues?.[0]?.message||'解析設定を確認してください。';
+  else if(mode.scope==='custom'&&!cfg.customTests?.pixel)reason='カスタム検査で画素・構造忠実度が選択されていません。';
+  const easyOverall=mode.mode==='easy'&&mode.scope==='overall';
+  const standard=easyOverall||cfg.analysisMode==='standard';
+  if(!reason&&standard){
+   if(Math.abs(Number(reference.duration)-110)>=.55||Math.abs(Number(output.duration)-110)>=.55)reason='標準16シーン測定には、両方とも約110秒のVEBL万能マスターが必要です。';
+   else if((cfg.startTime!==null&&Number(cfg.startTime)>.12)||(cfg.endTime!==null&&Math.abs(Number(cfg.endTime)-110)>=.55))reason='総合測定では開始0秒から終了110秒まで、全シーンを測定してください。';
+   else if(easyOverall&&typeof root.media?.video?.('reference')?.requestVideoFrameCallback!=='function')reason='厳密なフレーム照合に必要なAPIに対応していません。requestVideoFrameCallback対応ブラウザーで再実行してください。';
+   else if(easyOverall&&typeof root.media?.video?.('export')?.requestVideoFrameCallback!=='function')reason='厳密なフレーム照合に必要なAPIに対応していません。requestVideoFrameCallback対応ブラウザーで再実行してください。';
+   else if(easyOverall&&(Number(reference.width)!==Number(output.width)||Number(reference.height)!==Number(output.height)))reason='イージー×総合では、書き出し解像度を基準動画と揃えてください。';
+   else if(easyOverall&&Math.abs(Number(cfg.offsetMs)||0)>.001)reason='イージー×総合では時間オフセットを0 msにしてください。';
+   else if(easyOverall&&cfg.analysisMode!=='standard')reason='イージー×総合では標準16シーン解析を使用してください。';
+  }
+  const loadGate=window.__veblVideoLoadGate;
+  return Object.freeze({hasFiles,allowed:hasFiles&&bothLoadsReady&&!reason,reason,bothLoadsReady,loadGate:loadGate?{...loadGate}:null,mediaReadiness:{reference:{loaded:reference.loaded===true,readyState:reference.readyState,width:reference.width,height:reference.height,duration:reference.duration},export:{loaded:output.loaded===true,readyState:output.readyState,width:output.width,height:output.height,duration:output.duration}}});
+ };
+ const refreshReadiness=()=>{
+  currentReadiness=calculateReadiness();
+  window.__veblSetMeasurementReadiness?.(currentReadiness);
+  return currentReadiness;
+ };
  const readiness=Object.freeze({
-  get:()=>optional('__veblGetMeasureGateState')||execution.snapshot()?.readiness||null,
-  refresh:()=>optional('__veblUpdateAnalyze'),
+  get:()=>currentReadiness||refreshReadiness(),
+  refresh:refreshReadiness
  });
+ root.media?.onChange?.(()=>refreshReadiness());
+ workflowModel.subscribe(()=>refreshReadiness());
+ window.addEventListener('vebl:settings-model-ready',refreshReadiness);
+ window.addEventListener('vebl:settings-updated',refreshReadiness);
+ window.addEventListener('vebl:inputs-reset',refreshReadiness);
+ refreshReadiness();
  const master=Object.freeze({
   get info(){return window.__VEBL_UNIVERSAL_MASTER_INFO||null;},
   get diagnostics(){return window.__VEBL_V82_LOAD_DIAGNOSTICS||null;},
@@ -9346,8 +9386,7 @@ Object.defineProperty(window, 'v12Queue', {configurable:true, get:()=>v12Queue, 
  // The standalone runner is the sole measurement path; legacy calculation entry points are not fallbacks.
  const actions=Object.freeze({
   startMeasurement:()=>{
-   optional('__veblUpdateAnalyze');
-   const gate=optional('__veblGetMeasureGateState');
+   const gate=readiness.refresh();
    if(!gate||gate.allowed!==true||gate.bothLoadsReady!==true)throw new Error(gate?.reason||'両方の動画の読み込み・デコードが完了していません。');
    const standalone=window.VEBL?.standaloneMeasurementUI;
    if(!standalone||typeof standalone.start!=='function')throw new Error('新測定エンジンを読み込めませんでした。ページを再読み込みしてください。');
