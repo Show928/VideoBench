@@ -70,7 +70,25 @@ function createHarness() {
     },
     revokeObjectURL(value) { revokedUrls.push(value); }
   };
-  const document = { baseURI: 'https://bench.test/index.html', createElement: () => new FakeVideo() };
+  const document = {
+    baseURI: 'https://bench.test/index.html',
+    createElement(tag) {
+      if (tag === 'canvas') {
+        return {
+          width: 0, height: 0,
+          getContext() {
+            return {
+              fillStyle: '',
+              fillRect() {},
+              drawImage() {},
+              getImageData() { return { data: new Uint8ClampedArray(4) }; }
+            };
+          }
+        };
+      }
+      return new FakeVideo();
+    }
+  };
   const window = { VEBL: Object.create(null), location: { href: 'https://bench.test/index.html' } };
   vm.runInNewContext(moduleSource, {
     window,
@@ -214,8 +232,20 @@ function createReferenceHarness({ userAgent = 'Desktop Chromium', openInPlace } 
     baseURI: 'https://bench.test/index.html',
     getElementById(id) { return nodes.get(id) || null; },
     createElement(tag) {
-      const node = makeNode(tag);
-      return node;
+      if (tag === 'canvas') {
+        return {
+          width: 0, height: 0,
+          getContext() {
+            return {
+              fillStyle: '',
+              fillRect() {},
+              drawImage() {},
+              getImageData() { return { data: new Uint8ClampedArray(4) }; }
+            };
+          }
+        };
+      }
+      return makeNode(tag);
     }
   };
   const calls = [];
