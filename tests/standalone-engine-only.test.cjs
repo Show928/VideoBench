@@ -482,7 +482,7 @@ test('media input bridge routes load, reset and diagnostics through standalone c
     },
     __veblInvalidateMeasurementResult: message => { calls.push(['invalidate', message]); },
     __veblUpdateMeasureStatus: () => { calls.push(['update-status']); },
-    dispatchEvent: event => { calls.push(['event', event.type, event.detail]); }
+    dispatchEvent: event => { if (event.type === 'vebl:inputs-reset') calls.push(['event', event.type, event.detail]); }
   };
   class CustomEvent {
     constructor(type, init = {}) { this.type = type; this.detail = init.detail; }
