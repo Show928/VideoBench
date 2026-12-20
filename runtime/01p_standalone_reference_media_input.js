@@ -135,7 +135,7 @@
      try{
       const handle=await adapter.openInPlace(video,file,{
        role:'reference',signal:controller.signal,sourceMode,verifiedSourceUrl:sourceMode==='verified-http-url'?verifiedUrl:null,
-       selectionTimeoutMs:8000,firstFrameTimeoutMs:20000,loadDelayMs:sourceMode==='srcObject-blob'?300:0,
+       selectionTimeoutMs:appleWebKit()?25000:8000,firstFrameTimeoutMs:20000,loadDelayMs:sourceMode==='srcObject-blob'?300:0,
        onProgress:percent=>{
         if(active!==state||controller.signal.aborted)return;
         const value=Number(percent)||0;
@@ -167,7 +167,6 @@
     if(!stale){
      active=null;
      try{media.clear('reference');}catch(_){}
-  window.__veblSetLegacyMediaLoadedFile?.('source',null);
      window.__veblSetLegacyMediaLoadedFile?.('source',null);
      const cancelled=error?.name==='AbortError';
      notify('source',{phase:cancelled?'idle':'error',step:cancelled?'cancelled':'error',progress:100,fileName:file.name||'基準動画',error:error?.message||String(error),message:cancelled?'読み込みを中止しました。':'基準動画を読み込めませんでした。'});
@@ -186,6 +185,7 @@
   const previous=active;active=null;
   if(previous){previous.loading=false;previous.controller.abort('Measurement inputs were reset.');if(previous.handle)void adapter.close(previous.handle).catch(()=>{});pendingTask=previous.task?.catch(()=>{})||Promise.resolve();}
   try{media.clear('reference');}catch(_){}
+  window.__veblSetLegacyMediaLoadedFile?.('source',null);
   notify('source',{phase:'idle',step:'idle',progress:0,message:'未選択'});
   return true;
  }
