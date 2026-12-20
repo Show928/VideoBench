@@ -317,6 +317,7 @@ function createReferenceHarness({ userAgent = 'Desktop Chromium', openInPlace } 
   };
   const invalidations = [];
   const events = [];
+  const windowListeners = new Map();
   const window = {
     VEBL: {
       media,
@@ -331,8 +332,15 @@ function createReferenceHarness({ userAgent = 'Desktop Chromium', openInPlace } 
     },
     navigator: { userAgent, platform: 'TestPlatform', maxTouchPoints: 0 },
     location: { href: 'https://bench.test/index.html' },
-    dispatchEvent(event) { events.push(event); },
-    addEventListener() {},
+    dispatchEvent(event) {
+      events.push(event);
+      for (const listener of [...(windowListeners.get(event.type) || [])]) listener(event);
+    },
+    addEventListener(type, listener) {
+      const rows = windowListeners.get(type) || [];
+      rows.push(listener);
+      windowListeners.set(type, rows);
+    },
     __veblInvalidateMeasurementResult(message) { invalidations.push(message); }
   };
   class CustomEvent {
@@ -368,6 +376,23 @@ test('standalone reference input loads through the shared adapter and returns th
   assert.equal(harness.media.snapshot().reference.loaded, true);
   assert.equal(harness.invalidations.length, 1);
   assert.ok(harness.events.some(event => event.type === 'vebl:video-load-progress' && event.detail.phase === 'ready'));
+});
+
+test('reference input reset event clears the selected File and closes its media handle', async () => {
+  const harness = createReferenceHarness();
+  const file = fakeFile('reference-reset.mp4');
+  await harness.window.VEBL.standaloneReferenceMediaInput.loadReference(file);
+
+  assert.equal(harness.media.files().reference, file);
+  assert.equal(harness.adapter.getOpenHandleCount(), 1);
+
+  harness.window.dispatchEvent({ type: 'vebl:inputs-reset', detail: { reason: 'test reset' } });
+  await yieldToMediaContinuation();
+
+  assert.equal(harness.media.files().reference, null);
+  assert.equal(harness.media.snapshot().reference.loaded, false);
+  assert.equal(harness.adapter.getOpenHandleCount(), 0);
+  assert.ok(harness.events.some(event => event.type === 'vebl:video-load-progress' && event.detail?.phase === 'idle'));
 });
 
 test('iOS reference input tries object URL, Blob srcObject, then only a hash-verified same-origin URL', async () => {
