@@ -150,7 +150,7 @@
       record({role:'reference',event:'load-ready',attempt,sourceMode,...result,readyState:video.readyState,networkState:video.networkState,firstFrameVerified:true});
       notify('source',{phase:'ready',step:'complete',progress:100,fileName:result.fileName,message:'読み込み完了'});
       if(mobileButton){mobileButton.textContent='読み込み済み';mobileButton.style.display='none';mobileButton.disabled=true;}
-      return media.snapshot();
+      return root.engine?.inputs?.snapshot?.()||{source:media.snapshot()?.reference||null,export:media.snapshot()?.export||null};
      }catch(error){
       lastError=error;
       record({role:'reference',event:'load-failed',attempt,sourceMode,code:error?.code||'UNKNOWN',stage:error?.stage||'unknown',errorName:error?.name||'Error',message:error?.message||String(error),diagnostics:{readyState:video.readyState,networkState:video.networkState,mediaErrorCode:video.error?.code??null,width:video.videoWidth||null,height:video.videoHeight||null,duration:Number.isFinite(video.duration)?video.duration:null,hasSrc:!!video.getAttribute?.('src'),hasCurrentSrc:!!video.currentSrc,hasSrcObject:!!video.srcObject}});
