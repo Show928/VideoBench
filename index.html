@@ -10094,6 +10094,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
   const onAbort=()=>finish(abortError(signal?.reason));
   successEvents.forEach(n=>target.addEventListener(n,onSuccess,{once:true}));errorEvents.forEach(n=>target.addEventListener(n,onError,{once:true}));
   signal?.addEventListener?.('abort',onAbort,{once:true});
+  if(signal?.aborted){onAbort();return;}
   timer=setTimeout(()=>finish(new Error(`${label}: timed out after ${timeoutMs}ms`)),timeoutMs);
  });
  const validatePresented=(targetTime,meta,fps=30,toleranceFrames=.15)=>{
