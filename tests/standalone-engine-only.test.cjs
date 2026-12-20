@@ -450,17 +450,29 @@ test('spatial and color diagnostics receive sample scene context explicitly', ()
   assert.match(color, /window\.measure=function\(ref,out,w,h,sceneIndex=-1\)/);
 });
 
-test('media input bridge routes reference/export loading through standalone controllers and diagnostics', () => {
+test('media input bridge routes load, reset and diagnostics through standalone controllers', () => {
   const bridge = moduleSource('runtime/01n_media_input_compatibility_bridge.js');
   const calls = [];
   const gate = { source: 'ready', export: 'loading', revision: 7 };
+  let busy = false;
   const window = {
     VEBL: {
+      standaloneMeasurementUI: { isRunning: () => busy },
+      executionModel: {
+        snapshot: () => ({ busy }),
+        reset: message => { calls.push(['execution-reset', message]); }
+      },
+      engine: {
+        status: () => ({ busy }),
+        readiness: { refresh: () => { calls.push(['readiness-refresh']); } }
+      },
       standaloneReferenceMediaInput: {
-        loadReference: (...args) => { calls.push(['reference', ...args]); return 'standalone-reference-loaded'; }
+        loadReference: (...args) => { calls.push(['reference', ...args]); return 'standalone-reference-loaded'; },
+        reset: () => { calls.push(['reference-reset']); return true; }
       },
       standaloneMediaInput: {
-        loadExport: (...args) => { calls.push(['export', ...args]); return 'standalone-export-loaded'; }
+        loadExport: (...args) => { calls.push(['export', ...args]); return 'standalone-export-loaded'; },
+        reset: () => { calls.push(['export-reset']); return true; }
       },
       mediaInputDiagnostics: {
         notify: (...args) => { calls.push(['notify', ...args]); return 'notified'; },
@@ -468,8 +480,9 @@ test('media input bridge routes reference/export loading through standalone cont
         get loadGate() { return gate; }
       }
     },
-    __veblResetMeasurementInputs: () => { calls.push(['reset']); return true; },
-    dispatchEvent() {}
+    __veblInvalidateMeasurementResult: message => { calls.push(['invalidate', message]); },
+    __veblUpdateMeasureStatus: () => { calls.push(['update-status']); },
+    dispatchEvent: event => { calls.push(['event', event.type, event.detail]); }
   };
   class CustomEvent {
     constructor(type, init = {}) { this.type = type; this.detail = init.detail; }
@@ -491,10 +504,20 @@ test('media input bridge routes reference/export loading through standalone cont
   assert.equal(calls[0][1], file);
   assert.equal(calls[0][2], options);
   assert.equal(calls[1][0], 'export');
-  assert.equal(calls[2][0], 'reset');
-  assert.equal(calls[3][0], 'notify');
-  assert.equal(calls[4][0], 'record');
+  assert.ok(calls.some(row => row[0] === 'invalidate'));
+  assert.ok(calls.some(row => row[0] === 'execution-reset'));
+  assert.ok(calls.some(row => row[0] === 'event' && row[1] === 'vebl:inputs-reset'));
+  assert.ok(calls.some(row => row[0] === 'readiness-refresh'));
+  assert.ok(calls.some(row => row[0] === 'update-status'));
+  assert.equal(calls.find(row => row[0] === 'notify')[0], 'notify');
+  assert.equal(calls.find(row => row[0] === 'record')[0], 'record');
+
+  busy = true;
+  const before = calls.length;
+  assert.equal(api.reset(), false);
+  assert.equal(calls.length, before, 'busy reset must not clear results or inputs');
 });
+
 
 test('engine, master loader and media UI route through standalone media controllers', () => {
   const api = moduleSource('runtime/01a_engine_api_contract.js');
