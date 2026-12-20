@@ -9273,6 +9273,21 @@ Object.defineProperty(window, 'v12Queue', {configurable:true, get:()=>v12Queue, 
   snapshot:()=>window.VEBL?.media?.snapshot?.()||null,
   onChange:listener=>window.VEBL?.media?.onChange?.(listener)||(()=>{})
  });
+ const sourceHashCache=new WeakMap();
+ const sourceSha256=async()=>{
+  const file=window.VEBL?.media?.files?.()?.reference;
+  if(!file)return null;
+  const cached=sourceHashCache.get(file);
+  if(typeof cached==='string')return cached;
+  if(!cached){
+   const fingerprint=window.VEBL?.fileFingerprint;
+   if(typeof fingerprint?.sha256!=='function')throw new Error('ファイル指紋モジュールを読み込めませんでした。');
+   const pending=fingerprint.sha256(file);sourceHashCache.set(file,pending);
+   try{const hash=await pending;sourceHashCache.set(file,hash);return hash;}
+   catch(error){sourceHashCache.delete(file);throw error;}
+  }
+  return cached;
+ };
  const inputs=Object.freeze({
   snapshot:()=>{
    const media=window.VEBL?.media?.snapshot?.()||{};
@@ -9283,7 +9298,7 @@ Object.defineProperty(window, 'v12Queue', {configurable:true, get:()=>v12Queue, 
   areCurrent:()=>window.VEBL?.standaloneMeasurementUI?.getLastRun?.()?.isCurrent===true,
   loadReference:(file,options)=>call('__veblLoadReferenceFile',file,options),
   loadExport:file=>call('__veblLoadExportFile',file),
-  sourceSha256:()=>optional('__veblGetSourceSha256')
+  sourceSha256
  });
  const settings=Object.freeze({
   snapshot:()=>window.__VEBL_MEASUREMENT_SETTINGS_MODEL_V1?.snapshot?.()||null,
