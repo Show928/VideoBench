@@ -546,6 +546,14 @@ test('engine, master loader and media UI route through standalone media controll
   assert.match(moduleSource('runtime/01o_standalone_export_media_input.js'), /adapter\.openInPlace\(video,mediaFile/);
 });
 
+test('legacy status updates preserve the shared standalone execution busy and cancel state', () => {
+  const legacy = moduleSource('runtime/01_legacy_measurement_engine.js');
+  const setAnalysis = legacy.match(/function setAnalysis\(s,p\)\{[\s\S]*?\}/)?.[0] || '';
+  assert.match(setAnalysis, /const current=model\.snapshot\(\)/);
+  assert.match(setAnalysis, /busy:!!current\.busy,cancelRequested:!!current\.cancelRequested/);
+  assert.doesNotMatch(setAnalysis, /state\.busy|state\.cancel/);
+});
+
 test('legacy measurement execution implementation is removed and only standalone start remains', () => {
   const legacy = moduleSource('runtime/01_legacy_measurement_engine.js');
   const engineApi = moduleSource('runtime/01a_engine_api_contract.js');
