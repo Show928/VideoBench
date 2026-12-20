@@ -10148,11 +10148,18 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
     else await close(previous);
    }
    assertActive(signal);
-   const url=Url.createObjectURL(file),handle={role:String(role),file,url,video,canvas:null,context:null,closed:false,metadata:null,ownedVideo:false,managedSource:true,restoreCurrentTime:0};
+   const operationController=new AbortController();
+   const relayAbort=()=>{try{operationController.abort(signal?.reason);}catch(_){operationController.abort();}};
+   if(signal?.aborted)relayAbort();else signal?.addEventListener?.('abort',relayAbort,{once:true});
+   const operationSignal=operationController.signal;
+   const detachParentAbort=()=>signal?.removeEventListener?.('abort',relayAbort);
+   try{assertActive(operationSignal);}catch(error){detachParentAbort();throw error;}
+   const url=Url.createObjectURL(file),handle={role:String(role),file,url,video,canvas:null,context:null,closed:false,metadata:null,ownedVideo:false,managedSource:true,restoreCurrentTime:0,operationController,detachParentAbort};
    handles.add(handle);
    const cleanup=()=>{
     if(handle.closed)return;
-    handle.closed=true;handles.delete(handle);
+    handle.closed=true;handles.delete(handle);handle.detachParentAbort?.();
+    try{handle.operationController?.abort();}catch(_){}
     if(inPlaceOwners.get(video)===handle){
      inPlaceOwners.delete(video);
      try{video.pause();if('srcObject' in video)video.srcObject=null;video.removeAttribute('src');video.load();}catch(_){}
@@ -10163,14 +10170,16 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
     try{video.pause();if('srcObject' in video)video.srcObject=null;video.removeAttribute('src');video.load();}catch(_){}
     video.preload='auto';
     onProgress?.(8);
-    const metadataReady=eventPromise(video,['loadedmetadata'],['error','abort'],timeoutMs,signal,String(role)+' metadata');
+    const metadataReady=eventPromise(video,['loadedmetadata'],['error','abort'],timeoutMs,operationSignal,String(role)+' metadata');
     inPlaceOwners.set(video,handle);video.src=url;video.load();
     await metadataReady;
-    assertActive(signal);
+    assertActive(operationSignal);
+    if(inPlaceOwners.get(video)!==handle)throw abortError('Media source was superseded.');
     if(!(video.videoWidth>0&&video.videoHeight>0&&Number.isFinite(video.duration)&&video.duration>0))throw new Error(String(role)+': invalid video metadata (width/height/duration).');
     onProgress?.(48);
-    if(video.readyState<2)await eventPromise(video,['loadeddata','canplay'],['error','abort'],timeoutMs,signal,String(role)+' first frame');
-    assertActive(signal);
+    if(video.readyState<2)await eventPromise(video,['loadeddata','canplay'],['error','abort'],timeoutMs,operationSignal,String(role)+' first frame');
+    assertActive(operationSignal);
+    if(inPlaceOwners.get(video)!==handle)throw abortError('Media source was superseded.');
     video.pause();
     const rVfc=typeof video.requestVideoFrameCallback==='function';
     handle.metadata=Object.freeze({width:video.videoWidth,height:video.videoHeight,duration:video.duration,fps:null,codec:null,pixelFormat:null,bitDepth:null,colorSpace:null,transfer:null,range:null,rotation:0,decoder:'HTMLVideoElement',capabilities:{requestVideoFrameCallback:rVfc,frameTimestampVerified:rVfc,canvas2d:true,seekable:!!video.seekable?.length}});
@@ -10456,7 +10465,8 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
    return{schema:'VEBL-V82-ContinuousTemporal-1.0',version:'82.0',status:completeScenes===motionScenes.length?'complete':matchedFrames>0?'partial':'failed',captureMode,nominalFps:fps,captureResolution:{width:core.DEFAULTS.width,height:core.DEFAULTS.height},sceneCount:motionScenes.length,matchedFrames,expectedFrames,coverageRate:expectedFrames?Math.min(100,matchedFrames/expectedFrames*100):0,temporalPairs:temporal.length,temporalMAE:mean('temporalMAE'),temporalRMSE:temporal.length?Math.sqrt(temporal.reduce((sum,x)=>sum+x.temporalRMSE*x.temporalRMSE,0)/temporal.length):null,motionEnergyRatio:validMotion.length&&refMotion>0?outMotion/refMotion:null,motionEnergyRatioValidPairs:validMotion.length,motionDirectionSimilarity:mean('motionDirectionSimilarity'),motionRatioMinReferenceMae:core.DEFAULTS.minReferenceMotionMae,freezeCandidates:temporal.filter(x=>x.freezeCandidate).length,duplicateCandidates:temporal.filter(x=>x.duplicateCandidate).length,unmatchedReferenceFrames:sceneResults.reduce((sum,x)=>sum+(x.unmatchedReferenceFrames||0),0),unmatchedExportFrames:sceneResults.reduce((sum,x)=>sum+(x.unmatchedExportFrames||0),0),presentedFrameSkips:sceneResults.reduce((sum,x)=>sum+(x.referencePresentedSkips||0)+(x.exportPresentedSkips||0),0),continuityGaps:sceneResults.reduce((sum,x)=>sum+(x.continuityGaps||0),0),missingFrameEstimate:sceneResults.reduce((sum,x)=>sum+(x.missingFrameEstimate||0),0),pageWasHidden:sceneResults.some(x=>x.pageWasHidden),frameLumaMaeMean:frameMean,frameLumaMaeP95:core.quantile(frameMae,.95),frameLumaMaeStdDev:frameSd,analysisDurationMs:elapsed(),scenes:sceneResults,frames:allFrames,errors,limitations:['rVFCでブラウザーが提示したデコード済みフレームを測定しています。元ファイルの符号化PTSストリーム全体を直接解析した結果ではありません。','連続解析は160×90の縮小輝度フレームによる補助診断です。空間画質の正式スコアには加算しません。','presentedFramesは各動画要素内のスキップ診断にのみ使用し、異なる動画要素同士の絶対値を直接比較しません。','フリーズ・重複は閾値に基づく候補であり、確定判定ではありません。']};
   };
   const close=async handle=>{
-   if(!handle||handle.closed)return;handle.closed=true;handles.delete(handle);
+   if(!handle||handle.closed)return;handle.closed=true;handles.delete(handle);handle.detachParentAbort?.();
+   try{handle.operationController?.abort();}catch(_){}
    if(handle.ownedVideo===false&&handle.managedSource===true){
     if(inPlaceOwners.get(handle.video)===handle){
      inPlaceOwners.delete(handle.video);
