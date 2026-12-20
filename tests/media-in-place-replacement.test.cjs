@@ -372,7 +372,13 @@ test('iOS reference input tries object URL, Blob srcObject, then only a hash-ver
 test('unverified or cross-origin URLs are never selected as a reference media fallback', async () => {
   const harness = createReferenceHarness({
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15',
-    openInPlace: async (video, file, options, _index, handles) => {
+    openInPlace: async (video, file, options, index, handles) => {
+      if (index === 1) {
+        const error = new Error('source was not selected');
+        error.code = 'RESOURCE_NOT_SELECTED';
+        error.stage = 'source-selection';
+        throw error;
+      }
       const handle = {
         file, url: null, sourceMode: options.sourceMode, video,
         metadata: { width: 1920, height: 1080, duration: 110, decoder: 'HTMLVideoElement' },
