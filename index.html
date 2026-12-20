@@ -9238,6 +9238,22 @@ Object.defineProperty(window, 'v12Queue', {configurable:true, get:()=>v12Queue, 
 
 (()=>{
  'use strict';
+ const root=window.VEBL||(window.VEBL=Object.create(null));
+ const workflowModel=(()=>{
+  let current={mode:'easy',scope:'overall'},revision=0;
+  const listeners=new Set();
+  const snapshot=()=>Object.freeze({...current,revision});
+  function setMode(mode,scope=current.scope){
+   const next={mode:mode==='manual'?'manual':'easy',scope:scope==='custom'?'custom':'overall'};
+   if(next.mode===current.mode&&next.scope===current.scope)return snapshot();
+   current=next;revision++;const value=snapshot();
+   for(const listener of [...listeners]){try{listener(value);}catch(error){console.error('VEBL workflow listener failed',error);}}
+   window.dispatchEvent?.(new CustomEvent('vebl:workflow-updated',{detail:value}));
+   return value;
+  }
+  return Object.freeze({contract:'vebl.measurement-workflow',version:'1.0.0',snapshot,setMode,subscribe(listener){if(typeof listener!=='function')throw new TypeError('listener must be a function');listeners.add(listener);return()=>listeners.delete(listener);}});
+ })();
+ Object.defineProperty(root,'measurementWorkflow',{configurable:false,enumerable:true,writable:false,value:workflowModel});
  const call=(name,...args)=>{
   const fn=window[name];
   if(typeof fn!=='function')throw new Error(`VEBL engine capability is unavailable: ${name}`);
@@ -9315,8 +9331,8 @@ Object.defineProperty(window, 'v12Queue', {configurable:true, get:()=>v12Queue, 
   resultBundle:()=>{const ui=window.VEBL?.standaloneMeasurementUI;if(!ui?.hasResult?.())throw new Error('新測定エンジンの結果がありません。');return ui.exports.resultBundle();}
  });
  const workflow=Object.freeze({
-  getMode:()=>optional('__veblGetModeSnapshot')||{mode:'easy',scope:'overall'},
-  setMode:(mode,scope='overall')=>call('__veblSetMeasurementMode',mode,scope)
+  getMode:()=>workflowModel.snapshot(),
+  setMode:(mode,scope='overall')=>workflowModel.setMode(mode,scope)
  });
  const readiness=Object.freeze({
   get:()=>optional('__veblGetMeasureGateState')||execution.snapshot()?.readiness||null,
@@ -9363,7 +9379,6 @@ Object.defineProperty(window, 'v12Queue', {configurable:true, get:()=>v12Queue, 
    onReadinessUpdated:listener=>execution.onReadinessChange(listener)
   })
  });
- const root=window.VEBL||(window.VEBL=Object.create(null));
  Object.defineProperty(root,'engine',{configurable:false,enumerable:true,writable:false,value:engine});
  window.__VEBL_ENGINE_API_V1=engine;
  window.dispatchEvent(new CustomEvent('vebl:engine-api-ready',{detail:{version:engine.version}}));
@@ -11301,7 +11316,7 @@ const $=id=>document.getElementById(id);
 const DB_NAME='vebl_workspace_v1',DB_VERSION=1,DEFAULT_PROJECT='prj_legacy_archive';
 let db=null,projects=[],experiments=[],assets=[],reports=[],activeProjectId=(()=>{try{return localStorage.getItem('vebl_active_project_v1')||DEFAULT_PROJECT}catch{return DEFAULT_PROJECT}})();
 let mainScreen='measure',measureSub='compare',analysisSub='overview',measurementMode='easy',measurementScope='overall';
-window.__veblGetModeSnapshot=()=>({mode:measurementMode,scope:measurementScope});window.__veblGetWorkspaceSnapshot=()=>({projects:projects.map(p=>({id:p.id,name:p.name,status:p.status})),experiments:experiments.length,assets:assets.length,reports:reports.length,activeProjectId});
+window.__veblGetModeSnapshot=()=>window.VEBL?.measurementWorkflow?.snapshot?.()||({mode:measurementMode,scope:measurementScope});window.__veblGetWorkspaceSnapshot=()=>({projects:projects.map(p=>({id:p.id,name:p.name,status:p.status})),experiments:experiments.length,assets:assets.length,reports:reports.length,activeProjectId});
 window.__veblUpdateMeasureStatus=()=>{const snap=window.__veblGetInputSnapshot?.()||{},src=snap.source,exp=snap.export;const put=(id,ok,label)=>{const el=$(id);if(!el)return;el.textContent=ok?label:'未選択';el.closest('.vebl-step')?.classList.toggle('ready',!!ok);};put('veblSourceReady',!!src,src?.name?.startsWith('VEBL_Universal_Test_Master')?'内蔵済み':(src?.name||'読込済み'));put('veblExportReady',!!exp,exp?.name||'読込済み');const r=window.__veblGetLastReport?.();const saved=r&&experiments.some(x=>x.sourceKey===`comparison:${r.createdAt||''}:${r.software||''}:${r.profile||''}`);const gate=window.__veblGetMeasureGateState?.();put('veblRunReady',!!r,saved?'保存済み':r?'測定完了':gate?.allowed?'測定準備完了':src&&exp?'条件確認':'待機中');};
 const now=()=>new Date().toISOString();
 const uid=p=>`${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,8)}`;
@@ -11630,7 +11645,9 @@ function v84UpdateManualSampleOptions(){
  if(help)help.textContent=manual?'マニュアル専用：512点（32/scene）または1,024点（64/scene）。1,024点は負荷が高く時間がかかります。内蔵マスターではPTS照合します。':'イージー×総合は256点に自動固定（16シーン×各16点・8組の隣接ペア）。';
 }
 function updateMeasurementModeUI(){const isEasy=measurementMode==='easy',isCustom=measurementScope==='custom';$('tab-compare')?.classList.toggle('vebl-easy',isEasy);$('veblEasyGuide')?.classList.toggle('hidden',!isEasy||isCustom);$('veblCustomPanel')?.classList.toggle('hidden',!isCustom);$('manualSyncModeField')?.classList.toggle('hidden',isEasy);document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('active',x.dataset.mode===measurementMode));document.querySelectorAll('[data-scope]').forEach(x=>x.classList.toggle('active',x.dataset.scope===measurementScope));if(isCustom){$('veblMeasureModeNote').textContent=isEasy?'イージー × カスタム：選択した検査と時間区間を対象にします。':'マニュアル × カスタム：内蔵マスターから対象シーンを選び、シーンごとのサンプル数を指定します。静止シーンは均等抽出、動きシーンは隣接フレームペアで検査します。PTS検証と同期校正を記録します。';$('analysisMode').value='generic';}else{$('veblMeasureModeNote').textContent=isEasy?'イージー × 総合：内蔵の万能チェック動画を基準に、書き出し動画だけを選ぶと16シーンを均等サンプリングして一括測定します。':'マニュアル × 総合：32〜1,024サンプル・解析解像度・時間範囲を調整できます。複数アンカーで同期を校正し、一定オフセットで説明できない時間ドリフトは自動補正しません。';if($('analysisMode').value!=='standard')$('analysisMode').value='standard';}v84UpdateManualSampleOptions();v86UpdateCustomUI();window.__veblUpdateAnalyze?.();window.__veblUpdateMeasureStatus?.();}
-window.__veblSetMeasurementMode=(mode,scope='overall')=>{measurementMode=mode==='manual'?'manual':'easy';measurementScope=scope==='custom'?'custom':'overall';updateMeasurementModeUI();};
+const initialWorkflow=window.VEBL?.measurementWorkflow?.snapshot?.()||{mode:measurementMode,scope:measurementScope};measurementMode=initialWorkflow.mode;measurementScope=initialWorkflow.scope;
+window.VEBL?.measurementWorkflow?.subscribe?.(snapshot=>{const changed=measurementMode!==snapshot.mode||measurementScope!==snapshot.scope;measurementMode=snapshot.mode;measurementScope=snapshot.scope;if(changed)updateMeasurementModeUI();});
+window.__veblSetMeasurementMode=(mode,scope='overall')=>window.VEBL.measurementWorkflow.setMode(mode,scope);
 function v85UpdateSyncModeHelp(){const auto=$('manualSyncMode')?.value!=='manual';const label=$('offset')?.closest('.field')?.querySelector('label');const help=$('manualSyncModeHelp');if(label)label.textContent=auto?'手動微調整（ms）':'時間オフセット（ms）';if(help)help.textContent=auto?'自動推定値に上の値を微調整値として加算します。時間ドリフト検出時は自動補正しません。':'自動校正を行わず、上の値をそのまま時間オフセットとして使います。';}
 $('manualSyncMode')?.addEventListener('change',v85UpdateSyncModeHelp);v85UpdateSyncModeHelp();
 function openCustomSelectedTests(){const selected=customTestSelection(),routes=[];if(selected.includes('perceptual'))routes.push(['perceptual','知覚品質']);if(selected.includes('signal'))routes.push(['precision','信号・色・ビット深度']);if(selected.includes('defect'))routes.push(['detectors','空間劣化']);if(selected.includes('temporal'))routes.push(['temporal','時間劣化']);if(!selected.includes('pixel')&&!routes.length){$('veblCustomStatus').textContent='検査項目を1つ以上選択してください。';return;}if(!routes.length){$('veblCustomStatus').textContent='画素・構造忠実度を選択中です。「測定を開始」で実行できます。';return;}const details=document.querySelector('.vebl-details');if(details)details.open=true;switchMain('analysis');openLegacyTab(routes[0][0]);$('veblCustomStatus').textContent=`選択した詳細検査：${routes.map(x=>x[1]).join('、')}。専用パネルを開きました。各パネルの測定ボタンを実行してください。`;$('veblAdvancedNavSlot')?.scrollIntoView({behavior:'smooth',block:'start'});}
@@ -11684,8 +11701,8 @@ function attachEvents(){
  $('veblProjectSelect').addEventListener('change',e=>selectProject(e.target.value));
  $('veblCohortFilter').addEventListener('change',renderDashboard);$('veblSoftwareFilter').addEventListener('input',()=>{const keep=$('veblCohortFilter').value;renderDashboard();if([...$('veblCohortFilter').options].some(o=>o.value===keep))$('veblCohortFilter').value=keep;});$('veblClearAnalysisFilter').addEventListener('click',()=>{$('veblSoftwareFilter').value='';$('veblCohortFilter').value='all';renderDashboard();});$('veblRunProjectCompare').addEventListener('click',renderProjectComparison);$('veblHistorySearch').addEventListener('input',renderHistory);$('veblHistorySort').addEventListener('change',renderHistory);
  document.querySelectorAll('[data-measure-sub]').forEach(b=>b.addEventListener('click',()=>{measureSub=b.dataset.measureSub;document.querySelectorAll('[data-measure-sub]').forEach(x=>x.classList.toggle('active',x===b));$('veblMeasureCore').classList.toggle('hidden',measureSub!=='compare');$('veblMeasureAssets').classList.toggle('hidden',measureSub!=='library');openLegacyTab(measureSub);}));
- document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{measurementMode=b.dataset.mode;updateMeasurementModeUI();}));
- document.querySelectorAll('[data-scope]').forEach(b=>b.addEventListener('click',()=>{measurementScope=b.dataset.scope;updateMeasurementModeUI();}));
+ document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>window.VEBL.measurementWorkflow.setMode(b.dataset.mode,measurementScope)));
+ document.querySelectorAll('[data-scope]').forEach(b=>b.addEventListener('click',()=>window.VEBL.measurementWorkflow.setMode(measurementMode,b.dataset.scope)));
  $('veblCustomStart').addEventListener('change',()=>{$('startTime').value=$('veblCustomStart').value;window.__veblUpdateAnalyze?.();});$('veblCustomEnd').addEventListener('change',()=>{$('endTime').value=$('veblCustomEnd').value;window.__veblUpdateAnalyze?.();});
  $('veblCustomSamples').addEventListener('change',()=>{$('sampleCount').value=$('veblCustomSamples').value;});$('veblCustomScale').addEventListener('change',()=>{$('scaleLimit').value=$('veblCustomScale').value;});
  $('veblApplyCustom').addEventListener('click',()=>{if(measurementScope!=='custom')return;const manualCustom=measurementMode==='manual';if(manualCustom&&!v86SelectedCustomScenes().length){$('veblCustomStatus').textContent='対象シーンを1つ以上選択してください。';return;}$('startTime').value=$('veblCustomStart').value;$('endTime').value=$('veblCustomEnd').value;if(!manualCustom)$('sampleCount').value=$('veblCustomSamples').value;$('scaleLimit').value=$('veblCustomScale').value;window.__veblUpdateAnalyze?.();$('veblCustomStatus').textContent=manualCustom?`シーン別条件を反映しました：${v86SelectedCustomScenes().length}シーン × ${v86CustomSamplesPerScene()}点 = ${v86GetCustomSamplingSnapshot().totalSamples}点。選択範囲と基準マスターを確認してから「分析を開始」を押してください。`:'カスタム条件を測定コントロールへ反映しました。動画の長さ・共通範囲を確認してから「分析を開始」を押してください。';});
