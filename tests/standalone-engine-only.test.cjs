@@ -581,6 +581,30 @@ test('legacy V64/V82 temporal analyzer is removed while standalone temporal anal
   assert.match(uiBridge, /continuousTemporalCsv/);
 });
 
+test('orphaned legacy helpers are removed while standalone services remain available', () => {
+  const legacy = moduleSource('runtime/01_legacy_measurement_engine.js');
+  const samplePlan = moduleSource('runtime/01g_sample_plan_core.js');
+
+  for (const obsolete of [
+    'function addDownload(',
+    'function buildUniformSamplePlan(',
+    'function le16(',
+    'function setMeta(',
+    'function resetVideoMeta(',
+    'function v18WorkerRuntime(',
+    'function v8EnvironmentFingerprint(',
+    'function v9MeanAbs(',
+    'function v9Median(',
+    'previousCancel'
+  ]) assert.equal(legacy.includes(obsolete), false, 'orphaned legacy helper remains: ' + obsolete);
+
+  assert.match(legacy, /function v18EnsureWorker\(\)/);
+  assert.match(legacy, /v19WorkerRuntime\.toString\(\)/);
+  assert.match(legacy, /async function zipStore\(/);
+  assert.match(samplePlan, /function buildUniformSamplePlan\(/);
+  assert.match(samplePlan, /createPlan\(request, metadata, options=\{\}\)/);
+});
+
 test('legacy sync and PTS helpers are removed in favor of the standalone visual anchor module', () => {
   const legacy = moduleSource('runtime/01_legacy_measurement_engine.js');
   const sync = moduleSource('runtime/01k_visual_anchor_sync.js');
