@@ -18,14 +18,38 @@ function moduleSource(name) {
   return html.slice(bodyStart, end);
 }
 
-function createEngineApi({ standalone, gate = { allowed: true, bothLoadsReady: true } } = {}) {
+function createEngineApi({ standalone, gate = { allowed: false, bothLoadsReady: false }, settings = null, media = null } = {}) {
   const calls = [];
+  const reference = { name: 'reference.mp4', size: 1234, type: 'video/mp4' };
+  const output = { name: 'output.mp4', size: 5678, type: 'video/mp4' };
+  const mediaSnapshot = media || {
+    reference: { file: reference, loaded: true, width: 1920, height: 1080, duration: 110, readyState: 2 },
+    export: { file: output, loaded: true, width: 1920, height: 1080, duration: 110, readyState: 2 }
+  };
+  const normalizedSettings = settings || {
+    analysisMode: 'standard', sampleCount: 256, scaleLimit: 0,
+    startTime: null, endTime: null, offsetMs: 0, customTests: { pixel: true }
+  };
   const window = {
-    VEBL: standalone ? { standaloneMeasurementUI: standalone } : {},
+    VEBL: {
+      ...(standalone ? { standaloneMeasurementUI: standalone } : {}),
+      media: {
+        snapshot: () => mediaSnapshot,
+        files: () => ({ reference, export: output }),
+        video: () => ({ requestVideoFrameCallback() {} }),
+        onChange() { return () => {}; }
+      }
+    },
+    __VEBL_MEASUREMENT_SETTINGS_MODEL_V1: {
+      snapshot: () => normalizedSettings,
+      validate: () => ({ ok: true, issues: [] }),
+      subscribe() { return () => {}; }
+    },
     addEventListener() {},
     dispatchEvent() {},
-    __veblUpdateAnalyze() { calls.push('readiness-refresh'); },
-    __veblGetMeasureGateState() { calls.push('readiness-check'); return gate; },
+    __veblSetMeasurementReadiness(value) { calls.push(['readiness-model', value]); },
+    __veblUpdateAnalyze() { calls.push('legacy-readiness-refresh'); },
+    __veblGetMeasureGateState() { calls.push('legacy-readiness-check'); return gate; },
     __veblStartMeasurement() { calls.push('legacy-start'); return 'legacy-result'; },
     __veblCancelMeasurement() { calls.push('legacy-cancel'); return true; },
     __veblResetMeasurementInputs() { return true; }
@@ -60,8 +84,9 @@ test('new measurements always use the standalone runner even when its old toggle
   assert.ok(calls.includes('standalone-cancel'));
   assert.ok(!hostCalls.includes('legacy-start'));
   assert.ok(!hostCalls.includes('legacy-cancel'));
-  assert.ok(hostCalls.includes('readiness-refresh'));
-  assert.ok(hostCalls.includes('readiness-check'));
+  assert.ok(hostCalls.some(x => Array.isArray(x) && x[0] === 'readiness-model'));
+  assert.ok(!hostCalls.includes('legacy-readiness-refresh'));
+  assert.ok(!hostCalls.includes('legacy-readiness-check'));
 });
 
 test('measurement fails closed instead of falling back to the legacy engine', () => {
@@ -310,4 +335,29 @@ test('legacy workspace mode controls subscribe to and update the standalone work
   assert.match(workspace, /window\.VEBL\.measurementWorkflow\.setMode\(mode,scope\)/);
   assert.match(workspace, /setMode\(b\.dataset\.mode,measurementScope\)/);
   assert.match(workspace, /setMode\(measurementMode,b\.dataset\.scope\)/);
+});
+
+test('readiness model ignores the legacy gate and derives state from shared media/settings', () => {
+  const { window, calls } = createEngineApi({ gate: { allowed: false, bothLoadsReady: false } });
+  const gate = window.VEBL.engine.readiness.refresh();
+  assert.equal(gate.allowed, true);
+  assert.equal(gate.bothLoadsReady, true);
+  assert.equal(gate.hasFiles, true);
+  assert.ok(!calls.includes('legacy-readiness-check'));
+  assert.ok(!calls.includes('legacy-readiness-refresh'));
+});
+
+test('readiness model blocks missing media before starting the standalone runner', () => {
+  const media = {
+    reference: { file: { name: 'reference.mp4', size: 100 }, loaded: true, width: 1920, height: 1080, duration: 110, readyState: 2 },
+    export: { file: { name: 'output.mp4', size: 100 }, loaded: false, width: 1920, height: 1080, duration: 110, readyState: 1 }
+  };
+  const starts = [];
+  const standalone = { isEnabled: () => true, start: () => { starts.push(true); }, isRunning: () => false, cancel: () => false };
+  const { window } = createEngineApi({ standalone, media });
+  const gate = window.VEBL.engine.readiness.get();
+  assert.equal(gate.allowed, false);
+  assert.equal(gate.bothLoadsReady, false);
+  assert.throws(() => window.VEBL.engine.actions.startMeasurement(), /読み込み・デコード完了を待っています/);
+  assert.deepEqual(starts, []);
 });
