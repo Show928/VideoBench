@@ -9296,8 +9296,8 @@ Object.defineProperty(window, 'v12Queue', {configurable:true, get:()=>v12Queue, 
   },
   files:()=>window.VEBL?.media?.files?.()||{reference:null,export:null},
   areCurrent:()=>window.VEBL?.standaloneMeasurementUI?.getLastRun?.()?.isCurrent===true,
-  loadReference:(file,options)=>call('__veblLoadReferenceFile',file,options),
-  loadExport:file=>call('__veblLoadExportFile',file),
+  loadReference:(file,options)=>root.mediaInputBridge.loadReference(file,options),
+  loadExport:(file,options)=>root.mediaInputBridge.loadExport(file,options),
   sourceSha256
  });
  const settings=Object.freeze({
@@ -9396,7 +9396,7 @@ Object.defineProperty(window, 'v12Queue', {configurable:true, get:()=>v12Queue, 
  const master=Object.freeze({
   get info(){return window.__VEBL_UNIVERSAL_MASTER_INFO||null;},
   get diagnostics(){return window.__VEBL_V82_LOAD_DIAGNOSTICS||null;},
-  get loadGate(){return window.__veblVideoLoadGate?{...window.__veblVideoLoadGate}:null;}
+  get loadGate(){return root.mediaInputBridge?.loadGate||null;}
  });
  // The standalone runner is the sole measurement path; legacy calculation entry points are not fallbacks.
  const actions=Object.freeze({
@@ -9412,7 +9412,7 @@ Object.defineProperty(window, 'v12Queue', {configurable:true, get:()=>v12Queue, 
    if(!standalone?.isRunning?.()||typeof standalone.cancel!=='function')return false;
    return standalone.cancel()===true;
   },
-   resetInputs:()=>!!call('__veblResetMeasurementInputs')
+   resetInputs:()=>root.mediaInputBridge.reset()
  });
  const engine=Object.freeze({
   contract:'vebl.engine',version:'1.7.0',
@@ -10432,6 +10432,33 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
  window.__VEBL_HTML_VIDEO_MEDIA_ADAPTER_V1=api;
 })();
 
+
+</script>
+<script data-runtime-module="runtime/01n_media_input_compatibility_bridge.js">
+/* Transitional edge adapter for the retained legacy video-load implementation.
+ * UI and standalone engine modules depend only on this contract; the implementation
+ * can be replaced with the new media adapter without changing callers.
+ */
+(()=>{'use strict';
+ const root=window.VEBL||(window.VEBL=Object.create(null));
+ const call=(name,...args)=>{
+  const fn=window[name];
+  if(typeof fn!=='function')throw new Error(`Media input compatibility capability is unavailable: ${name}`);
+  return fn(...args);
+ };
+ const api=Object.freeze({
+  contract:'vebl.media-input-compatibility-bridge',
+  version:'1.0.0',
+  loadReference(file,options={}){return call('__veblLoadReferenceFile',file,options);},
+  loadExport(file,options={}){return call('__veblLoadExportFile',file,options);},
+  reset(){return call('__veblResetMeasurementInputs')===true;},
+  notify(role,detail={}){const fn=window.__veblNotifyVideoLoad;if(typeof fn==='function')return fn(role,detail);return null;},
+  record(entry={}){const fn=window.__veblRecordVideoLoadEvent;if(typeof fn==='function')return fn(entry);return null;},
+  get loadGate(){const gate=window.__veblVideoLoadGate;return gate&&typeof gate==='object'?{...gate}:null;}
+ });
+ Object.defineProperty(root,'mediaInputBridge',{configurable:false,enumerable:true,writable:false,value:api});
+ window.dispatchEvent?.(new CustomEvent('vebl:media-input-bridge-ready',{detail:{version:api.version}}));
+})();
 
 </script>
 <script data-runtime-module="runtime/01j_file_fingerprint.js">
@@ -11905,8 +11932,8 @@ boot();
    note:'このファイルは診断目的で端末内に生成されます。自動送信は行いません。',
    environment:browserEnvironment(),
    expectedMaster:{fileName:INFO.fileName,fileSize:INFO.fileSize,sha256:INFO.sha256,width:INFO.width,height:INFO.height,duration:INFO.duration,fps:INFO.fps},
-   masterState:{verified:masterVerified,loadedBytes:masterBlob?.size??null,loadGate:window.VEBL?.engine?.master?.loadGate||window.__veblVideoLoadGate||null,statusText:$('veblMasterStatus')?.textContent||null},
-   exportState:{selected:!!exportFile,file:exportFile?{fileName:exportFileName,fileSize:exportFile.size??null,fileType:String(exportFile.type||''),fileExtension:exportExtension,lastModified:Number.isFinite(exportFile.lastModified)?exportFile.lastModified:null}:null,loaded:!!exportMedia?.loaded,width:exportMedia?.width??null,height:exportMedia?.height??null,duration:exportMedia?.duration??null,readyState:exportMedia?.readyState??0,networkState:exportMedia?.networkState??0,currentSrc:!!exportMedia?.currentSrc,loadGate:window.__veblVideoLoadGate?.export||'idle',statusText:$('veblExportLoadStatus')?.textContent||null,lastEvent:log.lastByRole?.export||null},
+   masterState:{verified:masterVerified,loadedBytes:masterBlob?.size??null,loadGate:window.VEBL?.engine?.master?.loadGate||window.VEBL?.mediaInputBridge?.loadGate||null,statusText:$('veblMasterStatus')?.textContent||null},
+   exportState:{selected:!!exportFile,file:exportFile?{fileName:exportFileName,fileSize:exportFile.size??null,fileType:String(exportFile.type||''),fileExtension:exportExtension,lastModified:Number.isFinite(exportFile.lastModified)?exportFile.lastModified:null}:null,loaded:!!exportMedia?.loaded,width:exportMedia?.width??null,height:exportMedia?.height??null,duration:exportMedia?.duration??null,readyState:exportMedia?.readyState??0,networkState:exportMedia?.networkState??0,currentSrc:!!exportMedia?.currentSrc,loadGate:window.VEBL?.mediaInputBridge?.loadGate?.export||'idle',statusText:$('veblExportLoadStatus')?.textContent||null,lastEvent:log.lastByRole?.export||null},
    mediaSnapshot,measurementReadiness,mediaElements,events,lastByRole,resourceTiming:masterResourceTiming()
   };
  }
@@ -11923,7 +11950,7 @@ boot();
   return output;
  }
  function exportComparisonLoadDiagnostics(){
-  window.__veblRecordVideoLoadEvent?.({role:'export',event:'comparison-diagnostics-exported'});
+  window.VEBL?.mediaInputBridge?.record?.({role:'export',event:'comparison-diagnostics-exported'});
   const log=window.__VEBL_EXPORT_VIDEO_DIAGNOSTICS||{events:[],lastEvent:null};
   const files=window.VEBL?.engine?.inputs?.files?.()||{};
   const file=files.export||null;
@@ -11939,7 +11966,7 @@ boot();
    note:'比較動画の選択・読み込み専用ログです。端末内で生成し、自動送信しません。メディアURLは含めません。',
    environment:browserEnvironment(),
    selection:{selected:!!file,file:file?{fileName,fileSize:Number(file.size)||0,fileType:String(file.type||''),fileExtension,lastModified:Number.isFinite(file.lastModified)?file.lastModified:null}:null},
-   loadState:{loadGate:window.__veblVideoLoadGate?.export||'idle',loaded:!!media?.loaded,width:media?.width??null,height:media?.height??null,duration:media?.duration??null,readyState:media?.readyState??0,networkState:media?.networkState??0,hasCurrentSrc:!!media?.currentSrc,statusText:$('veblExportLoadStatus')?.textContent||null,lastEvent:redactExportDiagnosticUrls(log.lastEvent||null),latestReady,latestFailure},
+   loadState:{loadGate:window.VEBL?.mediaInputBridge?.loadGate?.export||'idle',loaded:!!media?.loaded,width:media?.width??null,height:media?.height??null,duration:media?.duration??null,readyState:media?.readyState??0,networkState:media?.networkState??0,hasCurrentSrc:!!media?.currentSrc,statusText:$('veblExportLoadStatus')?.textContent||null,lastEvent:redactExportDiagnosticUrls(log.lastEvent||null),latestReady,latestFailure},
    mediaElement:mediaElementDiagnostics(document.getElementById('exportVideo')),
    measurementReadiness:gate?{bothLoadsReady:gate.bothLoadsReady===true,allowed:gate.allowed===true,reason:String(gate.reason||''),export:gate.mediaReadiness?.export||null}:null,
    events
@@ -11971,14 +11998,14 @@ boot();
   return Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');
  }
  async function verifyAndLoad(blob,originLabel='同じフォルダーのMP4',operation=masterOperation,verifiedSourceUrl=null){
-  const verifyStarted=performance.now();window.__veblNotifyVideoLoad?.('source',{phase:'loading',step:'verification',progress:12,message:'基準動画を検証中',fileName:blob?.name||INFO.fileName});recordMasterLoad({event:'verify-start',origin:originLabel,blobBytes:blob?.size??null,expectedBytes:INFO.fileSize});
+  const verifyStarted=performance.now();window.VEBL?.mediaInputBridge?.notify?.('source',{phase:'loading',step:'verification',progress:12,message:'基準動画を検証中',fileName:blob?.name||INFO.fileName});recordMasterLoad({event:'verify-start',origin:originLabel,blobBytes:blob?.size??null,expectedBytes:INFO.fileSize});
   try{
   if(!blob||!blob.size){const error=new Error('選択したMP4が空です。');error.code='EMPTY_FILE';error.stage='size-check';throw error;}
   if(blob.size!==INFO.fileSize){const error=new Error(`ファイルサイズがマスター仕様と異なります（${blob.size.toLocaleString()} bytes）。正しい v2 MP4 を選択してください。`);error.code='MASTER_SIZE_MISMATCH';error.stage='size-check';throw error;}
   const actual=await hashBlob(blob);
   if(operation!==masterOperation)return false;
   if(actual&&actual!==INFO.sha256){const error=new Error('MP4のSHA-256が一致しません。別の動画または破損したファイルです。');error.code='MASTER_HASH_MISMATCH';error.stage='sha256';throw error;}
-  recordMasterLoad({event:'verify-hash-passed',origin:originLabel,sha256:actual,hashDurationMs:performance.now()-verifyStarted});window.__veblNotifyVideoLoad?.('source',{phase:'loading',step:'metadata',progress:30,message:'基準動画の検証完了・動画を準備中'});
+  recordMasterLoad({event:'verify-hash-passed',origin:originLabel,sha256:actual,hashDurationMs:performance.now()-verifyStarted});window.VEBL?.mediaInputBridge?.notify?.('source',{phase:'loading',step:'metadata',progress:30,message:'基準動画の検証完了・動画を準備中'});
   const verifiedBlob=new Blob([blob],{type:INFO.mimeType});
   const candidateFile=new File([verifiedBlob],INFO.fileName,{type:INFO.mimeType,lastModified:Date.UTC(2026,10,25)});
   if(typeof window.VEBL.engine.inputs.loadReference!=='function'){const error=new Error('測定エンジンの基準動画読み込み口が見つかりません。');error.code='ENGINE_ENTRY_MISSING';error.stage='engine-load';throw error;}
@@ -11991,13 +12018,13 @@ boot();
   if(operation!==masterOperation)return false;
   if(sourceHash!==INFO.sha256){const error=new Error('測定エンジン側のSHA-256検証に失敗しました。');error.code='ENGINE_HASH_MISMATCH';error.stage='engine-sha256';throw error;}
   recordMasterLoad({event:'engine-first-frame-ready',origin:originLabel,totalVerifyAndLoadMs:performance.now()-verifyStarted,sourceHashVerified:sourceHash===INFO.sha256});
-  masterBlob=verifiedBlob;masterFile=candidateFile;masterUrl=actual===INFO.sha256?verifiedSourceUrl:null;masterVerified=true;window.__veblNotifyVideoLoad?.('source',{phase:'ready',step:'complete',progress:100,message:'読み込み完了',fileName:INFO.fileName});
+  masterBlob=verifiedBlob;masterFile=candidateFile;masterUrl=actual===INFO.sha256?verifiedSourceUrl:null;masterVerified=true;window.VEBL?.mediaInputBridge?.notify?.('source',{phase:'ready',step:'complete',progress:100,message:'読み込み完了',fileName:INFO.fileName});
   const downloadButton=$('veblDownloadUniversalMaster');if(downloadButton)downloadButton.disabled=false;
   const selectButton=$('veblSelectUniversalMaster');if(selectButton)selectButton.textContent='別のマスターを選択';
   setStatus(`準備完了 · ${INFO.width}×${INFO.height} · ${INFO.duration}秒 · 16シーン · SHA-256確認済み（${originLabel}）`,true);
   window.dispatchEvent(new CustomEvent('vebl:master-ready',{detail:INFO}));
   return true;
-  }catch(error){window.__veblNotifyVideoLoad?.('source',{phase:'error',step:'failed',progress:100,message:'読み込み失敗',error:error?.message||String(error)});recordMasterLoad({event:'verify-or-decode-failed',origin:originLabel,code:error?.code||'VERIFY_OR_DECODE',stage:error?.stage||'master-verification',name:error?.name||null,message:error?.message||String(error),durationMs:performance.now()-verifyStarted,engineSourceDiagnostic:window.__VEBL_V82_LOAD_DIAGNOSTICS?.lastByRole?.reference||window.__VEBL_V82_LOAD_DIAGNOSTICS?.lastByRole?.source||null,mediaSnapshot:window.__veblGetMediaSnapshot?.()?.reference||null});throw error;}
+  }catch(error){window.VEBL?.mediaInputBridge?.notify?.('source',{phase:'error',step:'failed',progress:100,message:'読み込み失敗',error:error?.message||String(error)});recordMasterLoad({event:'verify-or-decode-failed',origin:originLabel,code:error?.code||'VERIFY_OR_DECODE',stage:error?.stage||'master-verification',name:error?.name||null,message:error?.message||String(error),durationMs:performance.now()-verifyStarted,engineSourceDiagnostic:window.__VEBL_V82_LOAD_DIAGNOSTICS?.lastByRole?.reference||window.__VEBL_V82_LOAD_DIAGNOSTICS?.lastByRole?.source||null,mediaSnapshot:window.__veblGetMediaSnapshot?.()?.reference||null});throw error;}
  }
   async function initialize(){
    if(initializing)return initializing;
@@ -12013,7 +12040,7 @@ boot();
      const controller=new AbortController();masterFetchController=controller;
      const fetchStarted=performance.now();let fetchComplete=false;
      let timedOut=false;const timeout=setTimeout(()=>{timedOut=true;controller.abort();},60000);
-     setStatus(`万能チェック動画を取得中…（${attempt}/2）`);window.__veblNotifyVideoLoad?.('source',{phase:'loading',step:'fetch',progress:6,message:`基準動画を取得中（${attempt}/2）`,fileName:INFO.fileName});
+     setStatus(`万能チェック動画を取得中…（${attempt}/2）`);window.VEBL?.mediaInputBridge?.notify?.('source',{phase:'loading',step:'fetch',progress:6,message:`基準動画を取得中（${attempt}/2）`,fileName:INFO.fileName});
      recordMasterLoad({event:'fetch-start',attempt,url:assetUrl.href,timeoutMs:60000,cacheMode:attempt===1?'default':'reload',environment:browserEnvironment()});
      try{
       const response=await fetch(assetUrl.href,{cache:attempt===1?'default':'reload',signal:controller.signal});
@@ -15484,7 +15511,7 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
   installed=true;
   const exportDiagnosticsButton=$('veblDownloadExportLoadDiagnostics');
   if(exportDiagnosticsButton)exportDiagnosticsButton.addEventListener('click',()=>{try{window.__VEBL_EXPORT_COMPARISON_LOAD_DIAGNOSTICS?.();}catch(error){const status=$('veblExportDiagnosticsStatus');if(status)status.textContent=`診断ログの保存に失敗しました：${error?.message||String(error)}`;}});
-  const recordExportInputEvent=(eventName,detail={})=>window.__veblRecordVideoLoadEvent?.({role:'export',event:eventName,...detail});
+  const recordExportInputEvent=(eventName,detail={})=>window.VEBL?.mediaInputBridge?.record?.({role:'export',event:eventName,...detail});
   // The associated label activates the native picker; diagnostics stay on the input.
   input.addEventListener('click',event=>{
    input.value='';
