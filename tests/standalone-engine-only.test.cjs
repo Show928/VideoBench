@@ -494,7 +494,8 @@ test('engine, master loader and media UI use the single media-input compatibilit
   assert.match(api, /root\.mediaInputBridge\.loadReference/);
   assert.match(api, /root\.mediaInputBridge\.loadExport/);
   assert.match(api, /root\.mediaInputBridge\.reset/);
-  assert.doesNotMatch(api, /__veblLoadReferenceFile|__veblLoadExportFile|__veblResetMeasurementInputs/);
+  assert.doesNotMatch(api, /__veblLoadReferenceFile|__veblLoadExportFile|__veblResetMeasurementInputs|window\\.__veblVideoLoadGate/);
+  assert.match(api, /root\\.mediaInputBridge\\?\\.loadGate/);
   assert.doesNotMatch(master, /__veblNotifyVideoLoad|__veblRecordVideoLoadEvent|window\.__veblVideoLoadGate/);
   assert.doesNotMatch(mediaUi, /__veblRecordVideoLoadEvent/);
   for (const name of ['__veblLoadReferenceFile', '__veblLoadExportFile', '__veblResetMeasurementInputs', '__veblNotifyVideoLoad', '__veblRecordVideoLoadEvent', '__veblVideoLoadGate']) {
