@@ -4904,10 +4904,6 @@ function updateAnalyze(){
    if(changed)engine.settings?.update?.(defaults);
   }
   const gate=engine.readiness.refresh();
-  window.__veblGetMeasureGateState=()=>{
-   const currentGate=engine.readiness.refresh();
-   return currentGate?{...currentGate,loadGate:currentGate.loadGate?{...currentGate.loadGate}:null}:null;
-  };
   const analyzeButton=$('analyzeBtn');
   if(analyzeButton)analyzeButton.disabled=gate?.allowed!==true;
   const status=engine.status?.()||{};
@@ -4922,11 +4918,6 @@ function updateAnalyze(){
   return null;
  }
 }
-window.__veblUpdateAnalyze=updateAnalyze;
-window.__veblGetMeasureGateState=()=>{
- const engine=window.VEBL?.engine,gate=engine?.readiness?.refresh?.();
- return gate?{...gate,loadGate:gate.loadGate?{...gate.loadGate}:null}:null;
-};
 const {seek,sizeFor,capture}=window.VEBL.canvasFrames;
 /* V70: strict sample capture. The sample plan uses frame-centre seek times.
    Accept either the CFR frame-start PTS or that exact planned sample-centre time. */
@@ -5345,7 +5336,7 @@ window.__veblDownloadContinuousCsv=v64DownloadContinuousCsv;
 async function runMeasurement(){
  if(state.busy)return;
  updateAnalyze();
- const gateAtStart=window.__veblGetMeasureGateState?.();
+ const gateAtStart=window.VEBL?.engine?.readiness?.refresh?.();
  if(!gateAtStart||gateAtStart.allowed!==true||gateAtStart.bothLoadsReady!==true){
   setAnalysis(gateAtStart?.reason||'基準動画と書き出し動画の読み込み完了を確認できません。',0);
   return;
@@ -10332,7 +10323,6 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
  const emit=(phase,detail={})=>{
   const payload={role:'export',which:'export',phase,...detail};
   if(typeof root.mediaInputDiagnostics?.notify==='function')return root.mediaInputDiagnostics.notify('export',payload);
-  if(typeof window.__veblNotifyVideoLoad==='function')return window.__veblNotifyVideoLoad('export',payload);
   window.dispatchEvent(new CustomEvent('vebl:video-load-progress',{detail:payload}));
   return payload;
  };
@@ -10528,8 +10518,6 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
  root.mediaInputDiagnostics=diagnostics;
  window.__VEBL_V82_LOAD_DIAGNOSTICS=log;
  window.__VEBL_EXPORT_VIDEO_DIAGNOSTICS=exportLog;
- window.__veblNotifyVideoLoad=notify;
- window.__veblRecordVideoLoadEvent=record;
  let generation=0,active=null,pendingTask=Promise.resolve();
  const retryable=new Set(['NETWORK','RESOURCE_NOT_SELECTED','TIMEOUT_METADATA','TIMEOUT_FIRST_FRAME','TIMEOUT_TOTAL']);
  const appleWebKit=()=>{
