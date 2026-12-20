@@ -501,6 +501,9 @@ test('engine, master loader and media UI use the single media-input compatibilit
   assert.match(api, /root\.mediaInputBridge\?\.loadGate/);
   assert.doesNotMatch(master, /__veblNotifyVideoLoad|__veblRecordVideoLoadEvent|window\.__veblVideoLoadGate/);
   assert.doesNotMatch(mediaUi, /__veblRecordVideoLoadEvent/);
+  assert.doesNotMatch(bridge, /__veblLoadExportFile/);
+  assert.match(bridge, /root\.standaloneMediaInput/);
+  assert.match(moduleSource('runtime/01o_standalone_export_media_input.js'), /adapter\.openInPlace\(video,file/);
   for (const name of ['__veblLoadReferenceFile', '__veblResetMeasurementInputs', '__veblNotifyVideoLoad', '__veblRecordVideoLoadEvent', '__veblVideoLoadGate']) {
     assert.ok(bridge.includes(name), 'bridge must be the only legacy edge for ' + name);
   }
