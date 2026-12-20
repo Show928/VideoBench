@@ -9375,7 +9375,7 @@ Object.defineProperty(window, 'v12Queue', {configurable:true, get:()=>v12Queue, 
    else if(easyOverall&&Math.abs(Number(cfg.offsetMs)||0)>.001)reason='イージー×総合では時間オフセットを0 msにしてください。';
    else if(easyOverall&&cfg.analysisMode!=='standard')reason='イージー×総合では標準16シーン解析を使用してください。';
   }
-  const loadGate=window.__veblVideoLoadGate;
+  const loadGate=root.mediaInputBridge?.loadGate||null;
   return Object.freeze({hasFiles,allowed:hasFiles&&bothLoadsReady&&!reason,reason,bothLoadsReady,loadGate:loadGate?{...loadGate}:null,mediaReadiness:{reference:{loaded:reference.loaded===true,readyState:reference.readyState,width:reference.width,height:reference.height,duration:reference.duration},export:{loaded:output.loaded===true,readyState:output.readyState,width:output.width,height:output.height,duration:output.duration}}});
  };
  const refreshReadiness=()=>{
