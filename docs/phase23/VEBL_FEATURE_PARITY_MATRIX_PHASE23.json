@@ -1,6 +1,6 @@
 {
   "schema": "VEBL-FeatureParityMatrix-Phase23-1.0",
-  "generatedAt": "2026-12-20T06:40:52.537Z",
+  "generatedAt": "2026-12-20T06:42:31.170Z",
   "baseline": "V94 reference implementation included in runtime/01_legacy_measurement_engine.js and legacy workspace compatibility modules",
   "currentBuild": {
     "phase": "phase23-v64-runner-integration",
@@ -22,11 +22,11 @@
       "Workspace, master-loader, reproducibility and spatial/color diagnostic views route active inputs/results/readiness through the shared engine facade.",
       "V65/V66 scene context is passed explicitly; no shared window-global scene index is used.",
       "Reference and export video loading use standalone media input controllers and the shared HTML video adapter. The retired loadVideo implementation, reference/export loader globals, and v68 pending-load generation state are removed from the active HTML runtime.",
-      "The old V82 duplicate readiness gate and temporary legacy-loaded-file synchronization shim were removed. The active UI and measurement runner use VEBL.engine.readiness backed by the shared media, settings and workflow models.",
+      "The old V82 duplicate readiness gate, temporary loaded-file synchronization shim, legacy readiness aliases, and legacy progress/diagnostic wrapper globals were removed. The active UI and measurement start path use VEBL.engine.readiness directly, backed by shared media, settings and workflow models.",
       "The reference controller preserves Object URL and Apple mobile WebKit Blob srcObject paths; a same-origin HTTPS fallback is allowed only after the universal-master size and SHA-256 verification succeeds. The export controller preserves MP4 MIME normalization and iOS visible-preview/user-gesture recovery.",
       "The media adapter verifies that the first decoded frame is readable via Canvas. A small legacy input-reset routine remains behind the media-input bridge for result invalidation, media cleanup and universal-master restoration.",
       "Legacy V65–V73 diagnostic compatibility and workspace/project database migration remain bundled.",
-      "Final shared-readiness regression: GitHub Actions run 50591889977, commit 03f144dffef74f4244ccc752c0170507a9545e46, 108/108 PASS; Chromium, Firefox and WebKit keyboard picker tests passed."
+      "Final cleanup regression: GitHub Actions run 50592212617, commit b3f7264cee3faf2b8697dc0e71ce9c2595ece9f3, 108/108 PASS; keyboard picker passed in Chromium, Firefox and WebKit."
     ],
     "standaloneUiBridgeVersion": "1.2.0",
     "standaloneResultAndHistoryIsolation": "verified",
@@ -96,8 +96,8 @@
     "legacyExportLoaderPresent": false,
     "legacyMediaLoadingFallbackAvailable": false,
     "standaloneMediaLoadingRegression": {
-      "runId": 50591889977,
-      "sourceCommit": "03f144dffef74f4244ccc752c0170507a9545e46",
+      "runId": 50592212617,
+      "sourceCommit": "b3f7264cee3faf2b8697dc0e71ce9c2595ece9f3",
       "totalTests": 108,
       "passed": 108,
       "failed": 0,
@@ -123,17 +123,22 @@
     "legacyV82ReadinessStatePresent": false,
     "legacyReadinessSyncShimPresent": false,
     "latestCiFailureReview": {
-      "failedRunId": 50591573760,
-      "initialFailures": 3,
+      "firstFailedRunId": 50591573760,
+      "firstRunFailures": 3,
       "staleAssertions": 2,
       "transientBrowserEventTimeouts": 1,
+      "firstTimeoutTest": "Playwright Chromium filechooser event; 30000ms default timeout",
       "nextRunId": 50591677188,
       "keyboardPickerPassedOnNextRun": true,
-      "finalRunId": 50591889977,
+      "cleanupRunId": 50592201285,
+      "cleanupFailures": 2,
+      "cleanupFailuresCause": "stale assertions still expected removed readiness compatibility aliases",
+      "finalRunId": 50592212617,
       "finalTestsPassed": 108,
       "finalTestsFailed": 0,
-      "classification": "one-off Playwright Chromium filechooser event timeout; not reproduced"
-    }
+      "classification": "two rounds of stale test assertions plus one non-reproducible Chromium filechooser event timeout; latest suite passes"
+    },
+    "legacyReadinessGlobalAliasesPresent": false
   },
   "statusDefinitions": {
     "integrated_verified": "Connected to the standalone runner and exercised in browser or regression tests; this does not imply complete V94 master parity unless explicitly stated.",
