@@ -12241,6 +12241,7 @@ boot();
  }
  const baseMeasure=window.measure;
  if(typeof baseMeasure!=='function')throw new Error('V65: measure() not found; spatial diagnostics were not installed.');
+ /* Sample scene context is an explicit argument; no mutable window-global is needed. */
  window.measure=function(a,b,w,h,sceneIndex=-1){
   const m=baseMeasure(a,b,w,h);
   const v=computeSpatial(a,b,w,h,Number.isInteger(sceneIndex)?sceneIndex:-1);
@@ -12380,6 +12381,7 @@ boot();
  }
  const baseMeasure=window.measure;
  if(typeof baseMeasure!=='function')throw new Error('V66: measure() not found.');
+ /* Sample scene context is an explicit argument; no mutable window-global is needed. */
  window.measure=function(ref,out,w,h,sceneIndex=-1){const m=baseMeasure(ref,out,w,h),scene=Number.isInteger(sceneIndex)?sceneIndex:-1;m.colorV66=computeColorV66(ref,out,w,h,scene);m.bandingV66=computeBandingV66(ref,out,w,h,scene);return m;};
  const baseAggregate=window.aggregateMeasurements;
  if(typeof baseAggregate!=='function')throw new Error('V66: aggregateMeasurements() not found.');
