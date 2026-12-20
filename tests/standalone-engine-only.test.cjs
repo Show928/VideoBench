@@ -447,21 +447,25 @@ test('spatial and color diagnostics receive sample scene context explicitly', ()
   assert.match(color, /window\.measure=function\(ref,out,w,h,sceneIndex=-1\)/);
 });
 
-test('media input bridge isolates legacy loading, progress, reset and diagnostics APIs', () => {
+test('media input bridge routes reference/export loading through standalone controllers and diagnostics', () => {
   const bridge = moduleSource('runtime/01n_media_input_compatibility_bridge.js');
   const calls = [];
   const gate = { source: 'ready', export: 'loading', revision: 7 };
   const window = {
     VEBL: {
+      standaloneReferenceMediaInput: {
+        loadReference: (...args) => { calls.push(['reference', ...args]); return 'standalone-reference-loaded'; }
+      },
       standaloneMediaInput: {
         loadExport: (...args) => { calls.push(['export', ...args]); return 'standalone-export-loaded'; }
+      },
+      mediaInputDiagnostics: {
+        notify: (...args) => { calls.push(['notify', ...args]); return 'notified'; },
+        record: (...args) => { calls.push(['record', ...args]); return 'recorded'; },
+        get loadGate() { return gate; }
       }
     },
-    __veblLoadReferenceFile: (...args) => { calls.push(['reference', ...args]); return 'reference-loaded'; },
     __veblResetMeasurementInputs: () => { calls.push(['reset']); return true; },
-    __veblNotifyVideoLoad: (...args) => { calls.push(['notify', ...args]); },
-    __veblRecordVideoLoadEvent: (...args) => { calls.push(['record', ...args]); },
-    __veblVideoLoadGate: gate,
     dispatchEvent() {}
   };
   class CustomEvent {
@@ -474,11 +478,11 @@ test('media input bridge isolates legacy loading, progress, reset and diagnostic
   const api = window.VEBL.mediaInputBridge;
   const file = { name: 'sample.mp4' };
   const options = { userGestureLoad: true };
-  assert.equal(api.loadReference(file, options), 'reference-loaded');
+  assert.equal(api.loadReference(file, options), 'standalone-reference-loaded');
   assert.equal(api.loadExport(file, options), 'standalone-export-loaded');
   assert.equal(api.reset(), true);
-  api.notify('export', { phase: 'ready' });
-  api.record({ role: 'export', event: 'complete' });
+  assert.equal(api.notify('export', { phase: 'ready' }), 'notified');
+  assert.equal(api.record({ role: 'export', event: 'complete' }), 'recorded');
   assert.deepEqual({ ...api.loadGate }, gate);
   assert.equal(calls[0][0], 'reference');
   assert.equal(calls[0][1], file);
@@ -489,11 +493,12 @@ test('media input bridge isolates legacy loading, progress, reset and diagnostic
   assert.equal(calls[4][0], 'record');
 });
 
-test('engine, master loader and media UI use the single media-input compatibility bridge', () => {
+test('engine, master loader and media UI route through standalone media controllers', () => {
   const api = moduleSource('runtime/01a_engine_api_contract.js');
   const master = moduleSource('runtime/11_universal_master_loader.js');
   const mediaUi = moduleSource('runtime/39_media_input_ui.js');
   const bridge = moduleSource('runtime/01n_media_input_compatibility_bridge.js');
+  const referenceInput = moduleSource('runtime/01p_standalone_reference_media_input.js');
   assert.match(api, /root\.mediaInputBridge\.loadReference/);
   assert.match(api, /root\.mediaInputBridge\.loadExport/);
   assert.match(api, /root\.mediaInputBridge\.reset/);
@@ -501,14 +506,15 @@ test('engine, master loader and media UI use the single media-input compatibilit
   assert.match(api, /root\.mediaInputBridge\?\.loadGate/);
   assert.doesNotMatch(master, /__veblNotifyVideoLoad|__veblRecordVideoLoadEvent|window\.__veblVideoLoadGate/);
   assert.doesNotMatch(mediaUi, /__veblRecordVideoLoadEvent/);
-  assert.doesNotMatch(bridge, /__veblLoadExportFile/);
+  assert.doesNotMatch(bridge, /__veblLoadReferenceFile|__veblLoadExportFile|__veblNotifyVideoLoad|__veblRecordVideoLoadEvent|__veblVideoLoadGate/);
+  assert.match(bridge, /root\.standaloneReferenceMediaInput/);
   assert.match(bridge, /root\.standaloneMediaInput/);
+  assert.match(referenceInput, /adapter\.openInPlace\(video,file/);
+  assert.match(referenceInput, /'object-url','srcObject-blob'/);
+  assert.match(referenceInput, /'verified-http-url'/);
+  assert.doesNotMatch(referenceInput, /\.play\(/);
   assert.match(moduleSource('runtime/01o_standalone_export_media_input.js'), /adapter\.openInPlace\(video,file/);
-  for (const name of ['__veblLoadReferenceFile', '__veblResetMeasurementInputs', '__veblNotifyVideoLoad', '__veblRecordVideoLoadEvent', '__veblVideoLoadGate']) {
-    assert.ok(bridge.includes(name), 'bridge must be the only legacy edge for ' + name);
-  }
 });
-
 test('export video input is loaded through the standalone media adapter and shared media state', async () => {
   const source = moduleSource('runtime/01o_standalone_export_media_input.js');
   const video = { id: 'exportVideo' };
