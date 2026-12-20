@@ -546,6 +546,19 @@ test('engine, master loader and media UI route through standalone media controll
   assert.match(moduleSource('runtime/01o_standalone_export_media_input.js'), /adapter\.openInPlace\(video,mediaFile/);
 });
 
+test('legacy measurement execution implementation is removed and only standalone start remains', () => {
+  const legacy = moduleSource('runtime/01_legacy_measurement_engine.js');
+  const engineApi = moduleSource('runtime/01a_engine_api_contract.js');
+  const runner = moduleSource('runtime/01h_measurement_runner.js');
+
+  assert.doesNotMatch(legacy, /async function\s+runMeasurement\s*\(/);
+  assert.doesNotMatch(legacy, /__veblStartMeasurement|window\.__veblCancelMeasurement/);
+  assert.match(engineApi, /const standalone=window\.VEBL\?\.standaloneMeasurementUI/);
+  assert.match(engineApi, /return standalone\.start\(\)/);
+  assert.doesNotMatch(engineApi, /__veblStartMeasurement|__veblCancelMeasurement/);
+  assert.match(runner, /standaloneMeasurementUI/);
+});
+
 test('retired legacy video loader and readiness compatibility globals are removed', () => {
   const legacy = moduleSource('runtime/01_legacy_measurement_engine.js');
   const reference = moduleSource('runtime/01p_standalone_reference_media_input.js');
