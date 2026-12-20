@@ -156,3 +156,273 @@ test('aborting an in-place media load releases its listeners, source and object 
   assert.deepEqual(revokedUrls, [createdUrls[0].value]);
   assert.equal(adapter.getOpenHandleCount(), 0);
 });
+
+
+function createReferenceHarness({ userAgent = 'Desktop Chromium', openInPlace } = {}) {
+  const video = {
+    isConnected: true,
+    readyState: 0,
+    networkState: 0,
+    videoWidth: 0,
+    videoHeight: 0,
+    duration: NaN,
+    paused: true,
+    muted: false,
+    controls: false,
+    autoplay: false,
+    playsInline: false,
+    preload: 'none',
+    currentSrc: '',
+    error: null,
+    classList: { remove() {} },
+    style: { setProperty() {} },
+    listeners: new Map(),
+    addEventListener(type, fn) {
+      const rows = this.listeners.get(type) || [];
+      rows.push(fn);
+      this.listeners.set(type, rows);
+    },
+    removeEventListener(type, fn) {
+      this.listeners.set(type, (this.listeners.get(type) || []).filter(row => row !== fn));
+    },
+    pause() { this.paused = true; },
+    removeAttribute(name) { if (name === 'src') this.src = ''; },
+    setAttribute() {},
+    load() {},
+    getAttribute(name) { return name === 'src' ? this.src || '' : null; }
+  };
+  const nodes = new Map();
+  function makeNode(tag) {
+    return {
+      tagName: tag.toUpperCase(),
+      dataset: {},
+      style: { setProperty() {} },
+      isConnected: true,
+      children: [],
+      addEventListener() {},
+      appendChild(child) { this.children.push(child); return child; },
+      insertAdjacentElement(_where, child) { this.children.push(child); return child; },
+      querySelector() { return null; },
+      getBoundingClientRect() { return { x: 0, y: 0, width: 320, height: 180 }; },
+      setAttribute() {}
+    };
+  }
+  const document = {
+    baseURI: 'https://bench.test/index.html',
+    getElementById(id) { return nodes.get(id) || null; },
+    createElement(tag) {
+      const node = makeNode(tag);
+      return node;
+    }
+  };
+  const calls = [];
+  const handles = new Set();
+  let openNumber = 0;
+  const adapter = {
+    async openInPlace(target, file, options) {
+      const index = ++openNumber;
+      calls.push({ file, options, index });
+      if (openInPlace) return openInPlace(target, file, options, index, handles);
+      const handle = {
+        file,
+        url: options.sourceMode === 'object-url' ? 'blob:reference:' + index : null,
+        sourceMode: options.sourceMode,
+        video: target,
+        metadata: { width: 1920, height: 1080, duration: 110, decoder: 'HTMLVideoElement' },
+        closed: false
+      };
+      target.readyState = 2;
+      target.networkState = 1;
+      target.videoWidth = 1920;
+      target.videoHeight = 1080;
+      target.duration = 110;
+      handles.add(handle);
+      return handle;
+    },
+    async close(handle) {
+      if (!handle || handle.closed) return;
+      handle.closed = true;
+      handles.delete(handle);
+    },
+    getOpenHandleCount() { return handles.size; }
+  };
+  const mediaState = {
+    reference: { file: null, url: null, loaded: false },
+    export: { file: null, url: null, loaded: false }
+  };
+  const media = {
+    video(role) { return role === 'reference' ? video : null; },
+    file(role) { return mediaState[role].file; },
+    files() { return { reference: mediaState.reference.file, export: mediaState.export.file }; },
+    setFile(role, file) { mediaState[role].file = file; mediaState[role].loaded = false; return this.snapshot(); },
+    setUrl(role, url) { mediaState[role].url = url; return this.snapshot(); },
+    publishMetadata(role, file, element) {
+      mediaState[role] = { file, url: mediaState[role].url, loaded: true, width: element.videoWidth, height: element.videoHeight, duration: element.duration, readyState: element.readyState };
+      return this.snapshot();
+    },
+    clear(role) {
+      const target = mediaState[role];
+      target.file = null; target.url = null; target.loaded = false;
+      if (role === 'reference') {
+        video.pause(); video.removeAttribute('src'); video.readyState = 0;
+        video.videoWidth = 0; video.videoHeight = 0; video.duration = NaN;
+      }
+      return this.snapshot();
+    },
+    snapshot() {
+      const view = role => {
+        const state = mediaState[role];
+        return {
+          role, file: state.file ? { name: state.file.name, size: state.file.size, type: state.file.type || '' } : null,
+          loaded: state.loaded, width: state.width || null, height: state.height || null,
+          duration: state.duration ?? null, readyState: state.readyState || 0,
+          networkState: state.networkState || 0, currentSrc: !!state.url
+        };
+      };
+      return { reference: view('reference'), export: view('export') };
+    }
+  };
+  const invalidations = [];
+  const events = [];
+  const window = {
+    VEBL: {
+      media,
+      htmlVideoMediaAdapter: { create: () => adapter },
+      engine: { inputs: { snapshot: () => {
+        const s = media.snapshot();
+        return {
+          source: s.reference.file ? { ...s.reference.file, width: s.reference.width, height: s.reference.height, duration: s.reference.duration } : null,
+          export: s.export.file ? { ...s.export.file, width: s.export.width, height: s.export.height, duration: s.export.duration } : null
+        };
+      } } }
+    },
+    navigator: { userAgent, platform: 'TestPlatform', maxTouchPoints: 0 },
+    location: { href: 'https://bench.test/index.html' },
+    dispatchEvent(event) { events.push(event); },
+    addEventListener() {},
+    __veblInvalidateMeasurementResult(message) { invalidations.push(message); }
+  };
+  class CustomEvent {
+    constructor(type, init = {}) { this.type = type; this.detail = init.detail; }
+  }
+  const context = {
+    window, document, URL, CustomEvent, AbortController, setTimeout, clearTimeout, console
+  };
+  vm.runInNewContext(moduleSourceFromHtml('runtime/01p_standalone_reference_media_input.js'), context, {
+    filename: 'runtime/01p_standalone_reference_media_input.js'
+  });
+  return { window, video, media, adapter, calls, events, invalidations, nodes };
+}
+
+function moduleSourceFromHtml(moduleName) {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const marker = '<script data-runtime-module="' + moduleName + '">';
+  const start = html.indexOf(marker);
+  const end = html.indexOf('</script>', start + marker.length);
+  assert.ok(start >= 0 && end > start, 'module must be embedded in index.html: ' + moduleName);
+  return html.slice(start + marker.length, end);
+}
+
+test('standalone reference input loads through the shared adapter and returns the engine snapshot', async () => {
+  const harness = createReferenceHarness();
+  const file = fakeFile('reference.mp4');
+  const result = await harness.window.VEBL.standaloneReferenceMediaInput.loadReference(file);
+
+  assert.deepEqual(harness.calls.map(call => call.options.sourceMode), ['object-url']);
+  assert.equal(result.source.name, 'reference.mp4');
+  assert.equal(result.source.width, 1920);
+  assert.equal(harness.media.files().reference, file);
+  assert.equal(harness.media.snapshot().reference.loaded, true);
+  assert.equal(harness.invalidations.length, 1);
+  assert.ok(harness.events.some(event => event.type === 'vebl:video-load-progress' && event.detail.phase === 'ready'));
+});
+
+test('iOS reference input tries object URL, Blob srcObject, then only a hash-verified same-origin URL', async () => {
+  const harness = createReferenceHarness({
+    userAgent: 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15',
+    openInPlace: async (video, file, options, index, handles) => {
+      if (index < 3) {
+        const error = new Error('source was not selected');
+        error.code = 'RESOURCE_NOT_SELECTED';
+        error.stage = 'source-selection';
+        throw error;
+      }
+      const handle = {
+        file, url: null, sourceMode: options.sourceMode, video,
+        metadata: { width: 1920, height: 1080, duration: 110, decoder: 'HTMLVideoElement' },
+        closed: false
+      };
+      video.readyState = 2; video.networkState = 1;
+      video.videoWidth = 1920; video.videoHeight = 1080; video.duration = 110;
+      handles.add(handle);
+      return handle;
+    }
+  });
+  const file = fakeFile('verified-master.mp4');
+  const result = await harness.window.VEBL.standaloneReferenceMediaInput.loadReference(file, {
+    verifiedSourceUrl: 'https://bench.test/VEBL_Universal_Test_Master.mp4'
+  });
+
+  assert.deepEqual(harness.calls.map(call => call.options.sourceMode), ['object-url', 'srcObject-blob', 'verified-http-url']);
+  assert.equal(harness.calls[1].options.loadDelayMs, 300);
+  assert.equal(harness.calls[2].options.verifiedSourceUrl, 'https://bench.test/VEBL_Universal_Test_Master.mp4');
+  assert.equal(result.source.name, 'verified-master.mp4');
+});
+
+test('unverified or cross-origin URLs are never selected as a reference media fallback', async () => {
+  const harness = createReferenceHarness({
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15',
+    openInPlace: async (video, file, options, _index, handles) => {
+      const handle = {
+        file, url: null, sourceMode: options.sourceMode, video,
+        metadata: { width: 1920, height: 1080, duration: 110, decoder: 'HTMLVideoElement' },
+        closed: false
+      };
+      video.readyState = 2; video.networkState = 1;
+      video.videoWidth = 1920; video.videoHeight = 1080; video.duration = 110;
+      handles.add(handle);
+      return handle;
+    }
+  });
+  await harness.window.VEBL.standaloneReferenceMediaInput.loadReference(fakeFile('manual.mp4'), {
+    verifiedSourceUrl: 'https://cdn.example.invalid/master.mp4'
+  });
+  assert.deepEqual(harness.calls.map(call => call.options.sourceMode), ['object-url', 'srcObject-blob']);
+  assert.ok(harness.calls.every(call => call.options.verifiedSourceUrl === null));
+});
+
+test('a newer reference selection cancels the previous load without deleting the new file', async () => {
+  let startedResolve;
+  const started = new Promise(resolve => { startedResolve = resolve; });
+  const harness = createReferenceHarness({
+    openInPlace: (video, file, options, index, handles) => new Promise((resolve, reject) => {
+      if (index === 1) {
+        startedResolve();
+        options.signal.addEventListener('abort', () => {
+          const error = new Error('superseded'); error.name = 'AbortError'; reject(error);
+        }, { once: true });
+        return;
+      }
+      const handle = {
+        file, url: null, sourceMode: options.sourceMode, video,
+        metadata: { width: 1920, height: 1080, duration: 110, decoder: 'HTMLVideoElement' },
+        closed: false
+      };
+      video.readyState = 2; video.networkState = 1;
+      video.videoWidth = 1920; video.videoHeight = 1080; video.duration = 110;
+      handles.add(handle);
+      resolve(handle);
+    })
+  });
+  const api = harness.window.VEBL.standaloneReferenceMediaInput;
+  const firstFile = fakeFile('old.mp4');
+  const secondFile = fakeFile('new.mp4');
+  const first = api.loadReference(firstFile);
+  await started;
+  const second = api.loadReference(secondFile);
+  assert.equal(await first, null);
+  const result = await second;
+  assert.equal(result.source.name, 'new.mp4');
+  assert.equal(harness.media.files().reference, secondFile);
+  assert.equal(harness.media.snapshot().reference.loaded, true);
+});
