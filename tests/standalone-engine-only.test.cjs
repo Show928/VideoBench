@@ -407,7 +407,7 @@ test('legacy measurement UI delegates readiness to the shared engine model', () 
   const legacy = moduleSource('runtime/01_legacy_measurement_engine.js');
   assert.match(legacy, /const engine=window\.VEBL\?\.engine/);
   assert.match(legacy, /const gate=engine\.readiness\.refresh\(\)/);
-  assert.match(legacy, /window\.__veblGetMeasureGateState=\(\)=>/);
+  assert.doesNotMatch(legacy, /window\.__veblGetMeasureGateState|window\.__veblUpdateAnalyze/);
   assert.doesNotMatch(legacy, /window\.__veblSetMeasurementReadiness\?\.\(gate\)/);
   assert.doesNotMatch(legacy, /v82LoadedMediaFile|getVideoLoadReadiness|isDecodedMediaReady/);
 });
@@ -519,7 +519,7 @@ test('engine, master loader and media UI route through standalone media controll
   assert.match(moduleSource('runtime/01o_standalone_export_media_input.js'), /adapter\.openInPlace\(video,mediaFile/);
 });
 
-test('retired legacy video loader and duplicate readiness state are removed', () => {
+test('retired legacy video loader and readiness compatibility globals are removed', () => {
   const legacy = moduleSource('runtime/01_legacy_measurement_engine.js');
   const reference = moduleSource('runtime/01p_standalone_reference_media_input.js');
   const exported = moduleSource('runtime/01o_standalone_export_media_input.js');
@@ -528,10 +528,10 @@ test('retired legacy video loader and duplicate readiness state are removed', ()
   assert.doesNotMatch(legacy, /function\s+loadVideo\s*\(/);
   assert.doesNotMatch(legacy, /__veblLoadReferenceFile|__veblLoadExportFile|v68PendingVideoLoad|v68VideoLoadGeneration/);
   assert.match(legacy, /const gate=engine\.readiness\.refresh\(\)/);
-  assert.match(legacy, /window\.__veblGetMeasureGateState=\(\)=>/);
+  assert.doesNotMatch(legacy, /__veblGetMeasureGateState|__veblUpdateAnalyze/);
   assert.doesNotMatch(legacy, /v82LoadedMediaFile|getVideoLoadReadiness|isDecodedMediaReady|__veblSetLegacyMediaLoadedFile/);
-  assert.doesNotMatch(reference, /__veblSetLegacyMediaLoadedFile|window\.__veblVideoLoadGate/);
-  assert.doesNotMatch(exported, /__veblSetLegacyMediaLoadedFile/);
+  assert.doesNotMatch(reference, /__veblSetLegacyMediaLoadedFile|window\.__veblVideoLoadGate|window\.__veblNotifyVideoLoad|window\.__veblRecordVideoLoadEvent/);
+  assert.doesNotMatch(exported, /__veblSetLegacyMediaLoadedFile|window\.__veblNotifyVideoLoad/);
   assert.match(adapter, /vebl\.html-video-media-adapter@1\.2\.0/);
   assert.match(reference, /vebl\.standalone-reference-media-input/);
 });
