@@ -433,3 +433,16 @@ test('master loader reads active readiness and input files from standalone engin
   assert.match(loader, /window\.VEBL\?\.engine\?\.readiness\?\.get\?\.\(\)/);
   assert.match(loader, /window\.VEBL\?\.engine\?\.inputs\?\.files\?\.\(\)/);
 });
+
+test('spatial and color diagnostics receive sample scene context explicitly', () => {
+  const legacy = moduleSource('runtime/01_legacy_measurement_engine.js');
+  const spatial = moduleSource('runtime/14_spatial_quality_diagnostics.js');
+  const color = moduleSource('runtime/15_color_banding_diagnostics.js');
+
+  assert.doesNotMatch(legacy, /__veblV65CurrentSceneIndex/);
+  assert.doesNotMatch(spatial, /__veblV65CurrentSceneIndex/);
+  assert.doesNotMatch(color, /__veblV65CurrentSceneIndex/);
+  assert.match(legacy, /window\.measure\(a,b,w,h,\(standard\|\|useManualCustomScenePlan\)\?sample\.sceneIndex:-1\)/);
+  assert.match(spatial, /window\.measure=function\(a,b,w,h,sceneIndex=-1\)/);
+  assert.match(color, /window\.measure=function\(ref,out,w,h,sceneIndex=-1\)/);
+});
