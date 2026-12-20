@@ -10105,7 +10105,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
  };
  function create(options={}){
   const doc=options.document||document,Url=options.URL||URL,timeoutMs=Math.max(1000,Number(options.timeoutMs)||30000),captureTimeoutMs=Math.max(1000,Number(options.captureTimeoutMs)||5000),seekTimeoutMs=Math.max(1000,Number(options.seekTimeoutMs)||10000);
-  const handles=new Set();
+  const handles=new Set(),inPlaceOwners=new WeakMap();
   const makeElement=()=>{
    const video=doc.createElement('video');video.preload='auto';video.muted=true;video.defaultMuted=true;video.playsInline=true;video.autoplay=false;video.controls=false;video.loop=false;video.tabIndex=-1;video.setAttribute('aria-hidden','true');
    if(video.style){video.style.position='fixed';video.style.left='-10000px';video.style.top='0';video.style.width='2px';video.style.height='2px';video.style.opacity='0.001';video.style.pointerEvents='none';video.style.zIndex='-1';}
@@ -10143,14 +10143,20 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
    if(!video.isConnected)throw new Error(String(role)+': existing video element is not connected to the document.');
    if(!file||typeof file.arrayBuffer!=='function'||!(Number(file.size)>0))throw new TypeError(String(role)+': a non-empty Blob/File is required.');
    if(typeof Url?.createObjectURL!=='function')throw new Error('URL.createObjectURL is unavailable in this browser.');
-   for(const previous of [...handles])if(previous.video===video&&!previous.closed)await close(previous);
+   for(const previous of [...handles])if(previous.video===video&&!previous.closed){
+    if(previous.managedSource===true||previous.ownedVideo===false){previous.replaced=true;void close(previous);}
+    else await close(previous);
+   }
    assertActive(signal);
    const url=Url.createObjectURL(file),handle={role:String(role),file,url,video,canvas:null,context:null,closed:false,metadata:null,ownedVideo:false,managedSource:true,restoreCurrentTime:0};
    handles.add(handle);
    const cleanup=()=>{
     if(handle.closed)return;
     handle.closed=true;handles.delete(handle);
-    try{video.pause();if('srcObject' in video)video.srcObject=null;video.removeAttribute('src');video.load();}catch(_){}
+    if(inPlaceOwners.get(video)===handle){
+     inPlaceOwners.delete(video);
+     try{video.pause();if('srcObject' in video)video.srcObject=null;video.removeAttribute('src');video.load();}catch(_){}
+    }
     try{Url.revokeObjectURL(url);}catch(_){}
    };
    try{
@@ -10158,7 +10164,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
     video.preload='auto';
     onProgress?.(8);
     const metadataReady=eventPromise(video,['loadedmetadata'],['error','abort'],timeoutMs,signal,String(role)+' metadata');
-    video.src=url;video.load();
+    inPlaceOwners.set(video,handle);video.src=url;video.load();
     await metadataReady;
     assertActive(signal);
     if(!(video.videoWidth>0&&video.videoHeight>0&&Number.isFinite(video.duration)&&video.duration>0))throw new Error(String(role)+': invalid video metadata (width/height/duration).');
@@ -10452,13 +10458,16 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
   const close=async handle=>{
    if(!handle||handle.closed)return;handle.closed=true;handles.delete(handle);
    if(handle.ownedVideo===false&&handle.managedSource===true){
-    try{handle.video.pause();if('srcObject' in handle.video)handle.video.srcObject=null;handle.video.removeAttribute('src');handle.video.load();}catch(_){}
+    if(inPlaceOwners.get(handle.video)===handle){
+     inPlaceOwners.delete(handle.video);
+     try{handle.video.pause();if('srcObject' in handle.video)handle.video.srcObject=null;handle.video.removeAttribute('src');handle.video.load();}catch(_){}
+    }
     try{handle.canvas&&(handle.canvas.width=1,handle.canvas.height=1);}catch(_){}
     try{Url.revokeObjectURL(handle.url);}catch(_){}
     return;
    }
    if(handle.ownedVideo===false){
-    try{handle.video.pause();if(Number.isFinite(handle.restoreCurrentTime)&&handle.video.readyState>=1&&Math.abs(Number(handle.video.currentTime)-handle.restoreCurrentTime)>.002)await seekTo(handle.video,handle.restoreCurrentTime,null,seekTimeoutMs,{role:handle.role});}catch(_){}
+    if(!handle.replaced)try{handle.video.pause();if(Number.isFinite(handle.restoreCurrentTime)&&handle.video.readyState>=1&&Math.abs(Number(handle.video.currentTime)-handle.restoreCurrentTime)>.002)await seekTo(handle.video,handle.restoreCurrentTime,null,seekTimeoutMs,{role:handle.role});}catch(_){}
     try{handle.canvas&&(handle.canvas.width=1,handle.canvas.height=1);}catch(_){}
     return;
    }
