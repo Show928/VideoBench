@@ -14740,7 +14740,35 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
  async function refresh(){if(db){records=await dbRequest(STORE,'getAll');}else if(fallbackStore.isPersistent()){records=loadFallbackRecords();}renderHistory();}
  async function saveRecord(record){if(records.some(x=>x.runKey===record.runKey))return false;const next=HistoryCore.sortNewest([...records,record]);if(db)await dbRequest(STORE,'put',record);else persistFallbackRecords(next);records=next;renderHistory();const status=$('veblSessionHistoryStatus');if(status&&!db&&!fallbackStore.isPersistent())status.textContent=storageStatus();window.dispatchEvent(new Event('vebl:history-updated'));return true;}
  async function deleteRecord(id){if(db){await dbRequest(STORE,'delete',id);records=records.filter(x=>x.id!==id);}else{const result=fallbackStore.remove(records,id);records=result.records;}renderHistory();const status=$('veblSessionHistoryStatus');if(status)status.textContent=!db&&!fallbackStore.isPersistent()?'履歴を削除しました。このページを閉じると履歴は消えます。':'履歴を削除しました。';}
- async function captureCurrentRun(){const r=window.VEBL.engine.results.last(),inputs=window.VEBL.engine.inputs.snapshot(),results=$('results');if(!r||!inputs?.source?.name||!inputs?.export?.name||!results||results.classList.contains('hidden')||!window.VEBL.engine.inputs.areCurrent())return;const createdAt=r.createdAt||new Date().toISOString();const runKey=HistoryCore.makeRunKey(createdAt,inputs);if(pending.has(runKey)||records.some(x=>x.runKey===runKey))return;pending.add(runKey);try{const mode=window.VEBL.engine.workflow.getMode()||{mode:'easy',scope:'overall'};const record=HistoryCore.createRunRecord({id:`run-${createdAt.replace(/[^0-9A-Za-z_-]/g,'-')}-${Math.random().toString(36).slice(2,7)}`,createdAt,inputs,mode,domain:mode.mode==='manual'?window.__veblCurrentManualDomain:null,report:r});const saved=await saveRecord(record);if(saved){const status=$('veblResultOutputStatus');if(status){status.textContent=`分析履歴に自動記録しました：${fmtDate(record.createdAt)} · ${record.referenceVideoName} → ${record.exportVideoName}`;status.classList.add('is-good');}const state=$('veblResultOutputState');if(state)state.textContent='分析完了・履歴記録済み';window.__veblUpdateMeasureStatus?.();}}catch(e){console.error('VEBL session history auto-save failed',e);const status=$('veblSessionHistoryStatus');if(status)status.textContent=`履歴を保存できませんでした：${e.message}`;}finally{pending.delete(runKey);}}
+ async function captureCurrentRun(){
+  const run=window.VEBL?.standaloneMeasurementUI?.getLastRun?.(),results=$('results');
+  if(!run||run.result?.status!=='completed'||run.isCurrent!==true||!results||results.classList.contains('hidden'))return;
+  const request=run.request,report=run.report;
+  const meta=(value,file)=>({name:String(value?.name||file?.name||''),size:Number(value?.size??file?.size)||0});
+  const inputs={source:meta(report?.reference,request?.files?.reference),export:meta(report?.export,request?.files?.export)};
+  if(!inputs.source.name||!inputs.export.name)return;
+  const createdAt=report.createdAt||run.result.createdAt||new Date().toISOString();
+  const runKey=HistoryCore.makeRunKey(createdAt,inputs);
+  if(pending.has(runKey)||records.some(x=>x.runKey===runKey))return;
+  pending.add(runKey);
+  try{
+   const mode=request.workflow||{mode:'easy',scope:'overall'};
+   const domainId=typeof mode.domain==='string'?mode.domain:null;
+   const domainEntry=(window.__veblManualAreas||[]).find(x=>x.id===domainId);
+   const domain=mode.mode==='manual'?{id:domainId,label:domainEntry?.label||domainId||'未分類'}:null;
+   const record=HistoryCore.createRunRecord({id:`run-${createdAt.replace(/[^0-9A-Za-z_-]/g,'-')}-${Math.random().toString(36).slice(2,7)}`,createdAt,inputs,mode,domain,report});
+   const saved=await saveRecord(record);
+   if(saved){
+    const status=$('veblResultOutputStatus');
+    if(status){status.textContent=`分析履歴に自動記録しました：${fmtDate(record.createdAt)} · ${record.referenceVideoName} → ${record.exportVideoName}`;status.classList.add('is-good');}
+    const state=$('veblResultOutputState');if(state)state.textContent='分析完了・履歴記録済み';
+    window.__veblUpdateMeasureStatus?.();
+   }
+  }catch(e){
+   console.error('VEBL session history auto-save failed',e);
+   const status=$('veblSessionHistoryStatus');if(status)status.textContent=`履歴を保存できませんでした：${e.message}`;
+  }finally{pending.delete(runKey);}
+ }
  function queueCapture(){setTimeout(()=>captureCurrentRun().catch(e=>console.error(e)),250);}
  function downloadJson(value,name){const file=ExportCore.jsonFile(name,value,2);const blob=new Blob([file.content],{type:file.mimeType}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
  function exportCsv(){const file=ExportCore.descriptor('VEBL_分析履歴.csv',HistoryCore.buildCsv(records,fmtDate),'text/csv;charset=utf-8');const a=document.createElement('a'),url=URL.createObjectURL(new Blob([file.content],{type:file.mimeType}));a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);}
@@ -14753,7 +14781,16 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
   $('veblScopeSelect').addEventListener('change',e=>{window.VEBL.engine.workflow.setMode(window.VEBL.engine.workflow.getMode().mode||'easy',e.target.value);});
   function refreshModeLabel(){const m=window.VEBL.engine.workflow.getMode()||{mode:'easy'};const label=$('veblCurrentModeLabel');if(label)label.textContent=m.mode==='manual'?'マニュアル分析':'イージー分析';const scope=$('veblScopeSelect');if(scope&&m.scope)scope.value=m.scope;}
   $('veblBackToTitle')?.addEventListener('click',()=>setTimeout(refreshModeLabel,0));refreshModeLabel();
-  window.__veblUpdateMeasureStatus=()=>{const snap=window.VEBL.engine.inputs.snapshot()||{},src=snap.source,exp=snap.export,report=window.VEBL.engine.results.last();const put=(id,ok,label)=>{const el=$(id);if(el){el.textContent=ok?label:'未選択';el.closest('.vebl-step')?.classList.toggle('ready',!!ok);}};put('veblSourceReady',!!src,src?.name||'読み込み済み');put('veblExportReady',!!exp,exp?.name||'読み込み済み');put('veblRunReady',!!report,report?'分析完了・履歴へ自動記録':(src&&exp?'分析準備完了':'待機中'));};window.__veblUpdateMeasureStatus?.();
+  window.__veblUpdateMeasureStatus=()=>{
+   const snap=window.VEBL?.media?.snapshot?.()||{};
+   const fileView=value=>value?.file?{...value.file,width:value.width,height:value.height,duration:value.duration}:null;
+   const src=fileView(snap.reference),exp=fileView(snap.export),run=window.VEBL?.standaloneMeasurementUI?.getLastRun?.();
+   const report=run?.result?.status==='completed'&&run.isCurrent?run.report:null;
+   const put=(id,ok,label)=>{const el=$(id);if(el){el.textContent=ok?label:'未選択';el.closest('.vebl-step')?.classList.toggle('ready',!!ok);}};
+   put('veblSourceReady',!!src,src?.name||'読み込み済み');
+   put('veblExportReady',!!exp,exp?.name||'読み込み済み');
+   put('veblRunReady',!!report,report?'分析完了・履歴へ自動記録':(src&&exp?'分析準備完了':'待機中'));
+  };window.__veblUpdateMeasureStatus?.();
   // Remove internal navigation tabs and place the existing library, detailed tools and history in one scrollable screen.
   measure.classList.remove('hidden');measure.style.display='block';$('veblMeasureCore')?.classList.remove('hidden');const assets=$('veblMeasureAssets');if(assets){assets.classList.remove('hidden');assets.style.display='block';}
   const legacyRunPanel=$('runsBody')?.closest('.panel.section');legacyRunPanel?.remove();$('saveRunBtn')?.closest('button')?.style?.setProperty('display','none','important');if($('saveRunBtn'))$('saveRunBtn').style.display='none';
@@ -16329,7 +16366,7 @@ function install(){
   resultBundle(){if(!last)throw new Error('測定結果がありません。');const bundle=root.resultBundleCore.build({result:last.result,report:last.report,request:last.request});const blob=new Blob([bundle.bytes],{type:bundle.mimeType}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=bundle.filename;a.style.display='none';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);return{name:bundle.filename,bytes:bundle.size,entries:bundle.entries.length};}
  });
  function selfTest(){const tests=[];const add=(name,ok)=>tests.push({name,passed:!!ok});add('exports API exists',!!exportsApi.sampleCsv&&!!exportsApi.reportJson);add('standalone result bundle core connected',!!root.resultBundleCore&&typeof exportsApi.resultBundle==='function');add('start function exists',typeof start==='function');add('cancel reports idle when inactive',cancel()===false);return{schema:'VEBL-Standalone-UIBridge-SelfTest-1.0',passed:tests.filter(x=>x.passed).length,total:tests.length,status:tests.every(x=>x.passed)?'PASS':'FAIL',tests};}
- const api=Object.freeze({contract:'vebl.standalone-measurement-ui',version:'1.1.0',isEnabled:enabled,isRunning:()=>!!active,hasResult:()=>!!last,start,cancel,preparePreview,exports:exportsApi,selfTest,getLastReport:()=>last?.report||null});
+ const api=Object.freeze({contract:'vebl.standalone-measurement-ui',version:'1.2.0',isEnabled:enabled,isRunning:()=>!!active,hasResult:()=>!!last,start,cancel,preparePreview,exports:exportsApi,selfTest,getLastReport:()=>last?.report||null,getLastRun:()=>{if(!last)return null;const entry=last,current=root.media?.files?.()||{};return Object.freeze({result:entry.result,request:entry.request,report:entry.report,isCurrent:current.reference===entry.request.files.reference&&current.export===entry.request.files.export});}});
  Object.defineProperty(root,'standaloneMeasurementUI',{configurable:false,enumerable:true,writable:false,value:api});
  window.addEventListener('vebl:result-cleared',()=>{last=null;});
  window.dispatchEvent(new CustomEvent('vebl:standalone-measurement-ui-ready',{detail:{version:api.version}}));
