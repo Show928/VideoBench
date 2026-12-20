@@ -93,3 +93,26 @@ Until these gates pass, the old runtime must not be deleted or reported as fully
 
 - Added regression tests for standalone history capture source, result/output fail-closed behavior, and result-facade isolation.
 - The current workflow run will be recorded after the new tests execute. These changes do not establish full V94 master parity or HTTPS persistence/restart acceptance.
+
+
+## 2026-12-20 — Input, settings, workflow and readiness state isolation
+
+### Implemented
+
+- The engine facade now reads current video files and metadata from the shared media-resource adapter, and checks result currency against the standalone run's selected File identities. It no longer reads the legacy engine's input-snapshot globals.
+- The engine facade reads and updates the normalized settings model directly. A small UI-only binding synchronizes programmatic settings changes back to the existing controls; legacy settings aliases remain only for the bundled compatibility implementation.
+- Workflow mode/scope now live in an independent `VEBL.measurementWorkflow` model. The existing workspace UI subscribes to that model, and legacy mode functions are compatibility wrappers.
+- Measurement readiness is computed from the shared media snapshot, normalized settings validation, workflow mode and required standard-master conditions. The active start action no longer reads the legacy `__veblGetMeasureGateState` or calls `__veblUpdateAnalyze` to decide whether the new runner may start.
+- The retained legacy engine's readiness-update hook now delegates to the new readiness model rather than overwriting the active runner's readiness state.
+
+### Remaining compatibility dependencies
+
+- Reference/master and export video loading still use the legacy media-loading functions because retry, iOS user-gesture loading, cancellation, progress diagnostics and preview ownership have not yet been migrated.
+- Reset still uses the legacy reset routine so in-flight loads can be cancelled safely and the master loader can restore its retained File/URL.
+- Some diagnostic modules still consume old report globals and other legacy compatibility exports.
+- The workspace/project compatibility module remains bundled for older workspace database migration; it is not safe to delete as a whole.
+
+### Verification
+
+- Added tests for input-state facade isolation, settings-model isolation, workflow-model isolation and readiness calculation.
+- Browser CI and official-master acceptance remain separate gates; the exact 110-second master, Easy Overall 256-sample, Manual Custom and seven-scene V64 parity tests are not claimed by these state-isolation tests.
