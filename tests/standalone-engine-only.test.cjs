@@ -361,3 +361,50 @@ test('readiness model blocks missing media before starting the standalone runner
   assert.throws(() => window.VEBL.engine.actions.startMeasurement(), /読み込み・デコード完了を待っています/);
   assert.deepEqual(starts, []);
 });
+
+test('media snapshots and source hashes use shared standalone adapters', async () => {
+  const api = moduleSource('runtime/01a_engine_api_contract.js');
+  const legacyCalls = [];
+  const file = { name: 'master.mp4', size: 1024 };
+  const snapshot = { reference: { file, width: 1920, height: 1080, duration: 110 }, export: null };
+  let changeListener = null;
+  let hashes = 0;
+  const window = {
+    VEBL: {
+      media: {
+        snapshot: () => snapshot,
+        files: () => ({ reference: file, export: null }),
+        onChange: listener => { changeListener = listener; return () => { changeListener = null; }; }
+      },
+      fileFingerprint: {
+        sha256: async selected => { assert.equal(selected, file); hashes++; return 'a'.repeat(64); }
+      }
+    },
+    addEventListener() {},
+    dispatchEvent() {},
+    __veblGetMediaSnapshot() { legacyCalls.push('media'); return null; },
+    __veblGetSourceSha256() { legacyCalls.push('hash'); return null; }
+  };
+  class CustomEvent {
+    constructor(type, init = {}) { this.type = type; this.detail = init.detail; }
+  }
+  const context = { window, CustomEvent };
+  vm.createContext(context);
+  vm.runInContext(api, context, { filename: 'index.html#runtime/01a_engine_api_contract.js' });
+
+  assert.equal(window.VEBL.engine.media.snapshot(), snapshot);
+  let changed = 0;
+  window.VEBL.engine.media.onChange(() => { changed++; });
+  changeListener();
+  assert.equal(changed, 1);
+  assert.equal(await window.VEBL.engine.inputs.sourceSha256(), 'a'.repeat(64));
+  assert.equal(await window.VEBL.engine.inputs.sourceSha256(), 'a'.repeat(64));
+  assert.equal(hashes, 1);
+  assert.deepEqual(legacyCalls, []);
+});
+
+test('legacy engine readiness updates delegate instead of overwriting standalone readiness', () => {
+  const legacy = moduleSource('runtime/01_legacy_measurement_engine.js');
+  assert.match(legacy, /window\.VEBL\?\.engine\?\.readiness\?\.refresh\?\.\(\)/);
+  assert.doesNotMatch(legacy, /window\.__veblSetMeasurementReadiness\?\.\(gate\)/);
+});
