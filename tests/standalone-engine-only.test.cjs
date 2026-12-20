@@ -524,7 +524,11 @@ test('retired legacy video loader is removed and readiness remains synchronized'
 
   assert.doesNotMatch(legacy, /function\s+loadVideo\s*\(/);
   assert.doesNotMatch(legacy, /__veblLoadReferenceFile|__veblLoadExportFile|v68PendingVideoLoad|v68VideoLoadGeneration/);
-  assert.match(legacy, /window\.__veblSetLegacyMediaLoadedFile/);
+  assert.match(legacy, /window\.VEBL\?\.engine\?\.readiness\?\.refresh/);
+  assert.match(legacy, /window\.__veblGetMeasureGateState=()=>/);
+  assert.doesNotMatch(legacy, /v82LoadedMediaFile|getVideoLoadReadiness|isDecodedMediaReady|__veblSetLegacyMediaLoadedFile/);
+  assert.doesNotMatch(reference, /__veblSetLegacyMediaLoadedFile/);
+  assert.doesNotMatch(exported, /__veblSetLegacyMediaLoadedFile/);
   assert.match(reference, /__veblSetLegacyMediaLoadedFile\?\.\('source',file\)/);
   assert.match(exported, /__veblSetLegacyMediaLoadedFile\?\.\('export',file\)/);
   assert.match(adapter, /vebl\.html-video-media-adapter@1\.2\.0/);
