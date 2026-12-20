@@ -93,7 +93,7 @@ function createHarness() {
   vm.runInNewContext(moduleSource, {
     window,
     document,
-    URL: urlApi,
+    URL: globalThis.URL,
     AbortController,
     setTimeout,
     clearTimeout,
