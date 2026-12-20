@@ -10,6 +10,7 @@ on:
       - 'tests/file-picker-ui.test.cjs'
       - 'tests/file-picker-browser.test.cjs'
       - 'tests/environment-ui-browser.test.cjs'
+      - 'tests/media-in-place-replacement.test.cjs'
       - '.github/workflows/analysis-report-regression.yml'
   pull_request:
     paths:
@@ -19,6 +20,7 @@ on:
       - 'tests/file-picker-ui.test.cjs'
       - 'tests/file-picker-browser.test.cjs'
       - 'tests/environment-ui-browser.test.cjs'
+      - 'tests/media-in-place-replacement.test.cjs'
       - '.github/workflows/analysis-report-regression.yml'
   workflow_dispatch:
 
