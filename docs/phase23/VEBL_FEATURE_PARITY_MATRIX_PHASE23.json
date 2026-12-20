@@ -1,10 +1,10 @@
 {
   "schema": "VEBL-FeatureParityMatrix-Phase23-1.0",
-  "generatedAt": "2026-12-20T10:18:00+09:00",
+  "generatedAt": "2026-12-20T06:24:36.102Z",
   "baseline": "V94 reference implementation included in runtime/01_legacy_measurement_engine.js and legacy workspace compatibility modules",
   "currentBuild": {
     "phase": "phase23-v64-runner-integration",
-    "runtimeModules": 90,
+    "runtimeModules": 92,
     "legacyEnginePresent": true,
     "legacyWorkspaceCompatibilityPresent": true,
     "standaloneRunnerVersion": "vebl.measurement-runner@1.1.0",
@@ -21,8 +21,11 @@
       "Automatic history capture uses the standalone run snapshot and shared media-resource state; legacy history import and stored record schema remain unchanged.",
       "Workspace, master-loader, reproducibility and spatial/color diagnostic views route active inputs/results/readiness through the shared engine facade.",
       "V65/V66 scene context is passed explicitly; no shared window-global scene index is used.",
-      "The six remaining legacy media I/O globals (load reference, load export, reset, progress notification, load event, and load-gate snapshot) are referenced only by runtime/01n_media_input_compatibility_bridge.js. The bridge still delegates to legacy implementations until the new media adapter has verified retry, iOS user-gesture, URL cleanup, cancellation and master-restore parity.",
-      "Legacy V65–V73 diagnostic compatibility and workspace/project migration are still bundled."
+      "Reference and export video loading now use standalone media input controllers and the shared HTML video adapter. The retired loadVideo implementation, reference/export loader globals, and v68 pending-load generation state are removed from the active HTML runtime.",
+      "The reference controller preserves Object URL and Apple mobile WebKit Blob srcObject paths; a same-origin HTTPS fallback is allowed only after the universal-master size and SHA-256 verification succeeds. The export controller preserves MP4 MIME normalization and iOS visible-preview/user-gesture recovery.",
+      "The media adapter verifies that the first decoded frame is readable via Canvas. A small legacy input-reset routine remains behind the media-input bridge for result invalidation, media cleanup and universal-master restoration.",
+      "Legacy V65–V73 diagnostic compatibility and workspace/project database migration remain bundled.",
+      "Latest standalone media-loading migration regression: 108/108 PASS (GitHub Actions run 50590678890); physical iOS device acceptance remains pending."
     ],
     "standaloneUiBridgeVersion": "1.2.0",
     "standaloneResultAndHistoryIsolation": "verified",
@@ -39,7 +42,7 @@
     "legacySettingsFacadeAvailable": false,
     "legacyWorkflowModeFacadeAvailable": false,
     "legacyReadinessGateConsumedByActiveRunner": false,
-    "legacyMediaLoadingStillRequired": true,
+    "legacyMediaLoadingStillRequired": false,
     "legacyInputResetStillRequired": true,
     "standaloneEngineApiVersion": "1.9.0",
     "legacyWorkspaceReportInputGateReads": "routed_through_engine_facade",
@@ -65,12 +68,12 @@
       ],
       "conclusion": "success"
     },
-    "mediaInputCompatibilityBridge": "vebl.media-input-compatibility-bridge@1.0.0",
-    "remainingLegacyMediaIoReferences": "isolated_to_runtime/01n_media_input_compatibility_bridge.js",
+    "mediaInputCompatibilityBridge": "vebl.media-input-bridge@2.0.0",
+    "remainingLegacyMediaIoReferences": "legacy_input_reset_only_via_runtime/01n_media_input_compatibility_bridge.js",
     "legacyMediaIoFacadeDirectConsumers": [
       "runtime/01n_media_input_compatibility_bridge.js"
     ],
-    "legacyMediaIoReferences": "centralized_in_runtime/01n_media_input_compatibility_bridge.js",
+    "legacyMediaIoReferences": "legacy_input_reset_only_via_runtime/01n_media_input_compatibility_bridge.js",
     "mediaIoBridgeRegression": {
       "runId": 50566537967,
       "sourceCommit": "4742071cbdf90c3163c2d2cce0c08c7f69a54f1d",
@@ -83,6 +86,36 @@
         "Firefox",
         "WebKit"
       ],
+      "conclusion": "success"
+    },
+    "standaloneReferenceMediaInputVersion": "1.0.0",
+    "standaloneExportMediaInputVersion": "1.1.0",
+    "standaloneHtmlMediaAdapterVersion": "1.2.0",
+    "legacyReferenceLoaderPresent": false,
+    "legacyExportLoaderPresent": false,
+    "legacyMediaLoadingFallbackAvailable": false,
+    "standaloneMediaLoadingRegression": {
+      "runId": 50590678890,
+      "sourceCommit": "05b2f90950a7980a82e94f7d33f1e3580919b428",
+      "totalTests": 108,
+      "passed": 108,
+      "failed": 0,
+      "browserEngines": [
+        "Chromium",
+        "Firefox",
+        "WebKit"
+      ],
+      "referenceSourceModes": [
+        "object-url",
+        "srcObject-blob",
+        "verified-http-url"
+      ],
+      "exportSourceModes": [
+        "object-url",
+        "srcObject-blob"
+      ],
+      "firstFrameCanvasReadback": true,
+      "physicalIosDeviceValidation": "pending",
       "conclusion": "success"
     }
   },
@@ -101,16 +134,20 @@
       "sourceModules": [
         "runtime/00a_media_resource_adapter.js",
         "runtime/01i_html_video_media_adapter.js",
+        "runtime/01o_standalone_export_media_input.js",
+        "runtime/01p_standalone_reference_media_input.js",
         "runtime/39_media_input_ui.js"
       ],
       "standaloneStatus": "integrated_verified",
       "evidence": [
-        "Browser smoke loaded two H.264 File objects and reached the ready gate.",
-        "Manual Generic 32-sample browser run completed."
+        "Reference and export media are loaded through standalone controllers backed by the shared media resource registry and HTML video adapter.",
+        "The adapter supports Object URL, Blob srcObject and a same-origin verified HTTPS source for the verified reference master.",
+        "First-frame readiness includes Canvas readback; the loading regression suite passed 108/108 across Chromium, Firefox and WebKit."
       ],
       "remaining": [
-        "The new UI bridge still uses existing upload/readiness DOM adapters.",
-        "Native demux metadata parity for codec profile, exact bit depth and chroma format is not guaranteed by HTMLVideoElement."
+        "The new UI still reuses existing native file-input and readiness DOM adapters to preserve the current interface.",
+        "Native demux metadata parity for codec profile, exact bit depth and chroma format is not guaranteed by HTMLVideoElement.",
+        "Physical iPadOS Safari / Chrome for iOS device validation remains pending."
       ]
     },
     {
@@ -493,10 +530,14 @@
       ],
       "standaloneStatus": "legacy_dependent",
       "evidence": [
-        "The 608,970-byte legacy measurement engine and 122,012-byte compatibility module remain in the runtime manifest and are loaded."
+        "The old V94 measurement engine and legacy workspace compatibility module remain in the runtime manifest and are loaded.",
+        "The legacy reference/export loadVideo implementation and its old wrapper globals have been removed; active media loading is standalone-only.",
+        "The old reset routine, V65–V73 diagnostic/report compatibility and workspace/project database import still require legacy compatibility code."
       ],
       "remaining": [
-        "Old globals and DOM adapters remain; the current product is not yet a legacy-free standalone build."
+        "The current product is not yet a legacy-free standalone build.",
+        "Migrate and validate input reset/result invalidation, V65–V73 diagnostics/report fields, and workspace/project database import before removing the legacy engine or compatibility module.",
+        "Preserve existing IndexedDB projects, imported V11/V94 history, stored report schemas and backup/restore compatibility."
       ]
     }
   ],
@@ -531,6 +572,16 @@
       "blocks": [
         "IndexedDB persistence and restore after reload/restart"
       ]
+    },
+    {
+      "id": "physical-ios-device-validation",
+      "status": "pending",
+      "blocks": [
+        "iPadOS Safari reference-master source selection and first-frame readiness",
+        "iPadOS Safari comparison-video selection, cancellation and user-gesture recovery",
+        "Chrome for iOS / WebKit comparison confirmation"
+      ],
+      "note": "Playwright WebKit CI is not equivalent to testing on a physical iPad or iPhone."
     }
   ],
   "phase20Change": {
