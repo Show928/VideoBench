@@ -152,4 +152,4 @@ Until these gates pass, the old runtime must not be deleted or reported as fully
 ### Verification
 
 - Added a regression test proving the legacy engine and V65/V66 modules no longer reference `__veblV65CurrentSceneIndex` and that scene context is passed as an argument.
-- Latest CI result is recorded after the current run completes.
+- GitHub Actions run [#50565645376](https://github.com/Show928/VideoBench/actions/runs/50565645376), on source commit `f6c8ff1d26f20cb9a13e53c5b34408cdae461654`: **92/92 tests passed, 0 failed**. The workflow installed Chromium, Firefox and WebKit and completed the existing browser regression steps.
