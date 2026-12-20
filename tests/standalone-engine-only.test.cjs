@@ -274,3 +274,40 @@ test('settings facade uses the normalized settings model with a UI-only binding'
   assert.equal(applied.length, 2);
   assert.deepEqual(legacyCalls, []);
 });
+
+test('workflow facade owns mode state and does not call legacy workspace mode globals', () => {
+  const api = moduleSource('runtime/01a_engine_api_contract.js');
+  const legacyCalls = [];
+  const window = {
+    VEBL: {},
+    addEventListener() {},
+    dispatchEvent() {},
+    __veblGetModeSnapshot() { legacyCalls.push('get'); return { mode: 'manual', scope: 'custom' }; },
+    __veblSetMeasurementMode() { legacyCalls.push('set'); }
+  };
+  class CustomEvent {
+    constructor(type, init = {}) { this.type = type; this.detail = init.detail; }
+  }
+  const context = { window, CustomEvent };
+  vm.createContext(context);
+  vm.runInContext(api, context, { filename: 'index.html#runtime/01a_engine_api_contract.js' });
+
+  assert.deepEqual(
+    { mode: window.VEBL.engine.workflow.getMode().mode, scope: window.VEBL.engine.workflow.getMode().scope },
+    { mode: 'easy', scope: 'overall' }
+  );
+  const next = window.VEBL.engine.workflow.setMode('manual', 'custom');
+  assert.equal(next.mode, 'manual');
+  assert.equal(next.scope, 'custom');
+  assert.equal(window.VEBL.engine.workflow.getMode().mode, 'manual');
+  assert.deepEqual(legacyCalls, []);
+});
+
+test('legacy workspace mode controls subscribe to and update the standalone workflow model', () => {
+  const workspace = moduleSource('runtime/09_legacy_workspace_compatibility.js');
+  assert.match(workspace, /window\.VEBL\?\.measurementWorkflow\?\.snapshot\?\.\(\)/);
+  assert.match(workspace, /window\.VEBL\?\.measurementWorkflow\?\.subscribe\?\.\(snapshot=>/);
+  assert.match(workspace, /window\.VEBL\.measurementWorkflow\.setMode\(mode,scope\)/);
+  assert.match(workspace, /setMode\(b\.dataset\.mode,measurementScope\)/);
+  assert.match(workspace, /setMode\(measurementMode,b\.dataset\.scope\)/);
+});
