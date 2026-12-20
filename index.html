@@ -9270,8 +9270,8 @@ Object.defineProperty(window, 'v12Queue', {configurable:true, get:()=>v12Queue, 
   return ()=>window.removeEventListener(eventName,handler);
  };
  const media=Object.freeze({
-  snapshot:()=>optional('__veblGetMediaSnapshot')||null,
-  onChange:listener=>on('vebl:media-updated',listener)
+  snapshot:()=>window.VEBL?.media?.snapshot?.()||null,
+  onChange:listener=>window.VEBL?.media?.onChange?.(listener)||(()=>{})
  });
  const inputs=Object.freeze({
   snapshot:()=>{
