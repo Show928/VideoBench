@@ -153,3 +153,18 @@ Until these gates pass, the old runtime must not be deleted or reported as fully
 
 - Added a regression test proving the legacy engine and V65/V66 modules no longer reference `__veblV65CurrentSceneIndex` and that scene context is passed as an argument.
 - GitHub Actions run [#50565645376](https://github.com/Show928/VideoBench/actions/runs/50565645376), on source commit `f6c8ff1d26f20cb9a13e53c5b34408cdae461654`: **92/92 tests passed, 0 failed**. The workflow installed Chromium, Firefox and WebKit and completed the existing browser regression steps.
+
+
+## 2026-12-20 — Legacy media I/O isolated behind one compatibility bridge
+
+### Implemented
+
+- Added `runtime/01n_media_input_compatibility_bridge.js` as the only boundary to the retained legacy reference/export loader, input reset, load-progress notifications, load-event diagnostics and load-gate snapshot.
+- The engine API now calls `VEBL.mediaInputBridge` for load and reset operations; the master-loader UI and export-file UI use that bridge for notifications and diagnostics.
+- A repository-wide scan of identifiers exported by the legacy engine confirms that all six remaining direct legacy media-I/O APIs are consumed only by this compatibility bridge. Other active modules no longer call those legacy globals directly.
+- This is an isolation step, not a replacement of the old loader implementation. Retry, iOS user-gesture fallback, object-URL cleanup, progress diagnostics, in-flight cancellation and verified-master restoration still run inside the legacy implementation.
+
+### Verification
+
+- Added dedicated tests for the compatibility bridge contract and the rule that only the bridge may reference the legacy media-I/O globals.
+- Latest regression CI for the updated bridge is pending; the previous verified CI remains [92/92 PASS](https://github.com/Show928/VideoBench/actions/runs/50565645376).
