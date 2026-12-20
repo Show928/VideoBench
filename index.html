@@ -9270,11 +9270,22 @@ Object.defineProperty(window, 'v12Queue', {configurable:true, get:()=>v12Queue, 
   sourceSha256:()=>optional('__veblGetSourceSha256')
  });
  const settings=Object.freeze({
-  snapshot:()=>optional('__veblGetMeasurementSettingsSnapshot')||null,
-  captureLegacy:()=>optional('__veblCaptureLegacyMeasurementSettings')||optional('__veblGetMeasurementSettingsSnapshot')||null,
-  validate:()=>optional('__veblValidateMeasurementSettings')||{ok:true,issues:[]},
-  update:patch=>call('__veblUpdateMeasurementSettings',patch),
-  reset:()=>call('__veblResetMeasurementSettings')
+  snapshot:()=>window.__VEBL_MEASUREMENT_SETTINGS_MODEL_V1?.snapshot?.()||null,
+  validate:()=>window.__VEBL_MEASUREMENT_SETTINGS_MODEL_V1?.validate?.()||{ok:true,issues:[]},
+  update:patch=>{
+   const model=window.__VEBL_MEASUREMENT_SETTINGS_MODEL_V1;
+   if(!model?.update)throw new Error('測定設定モデルを読み込めませんでした。');
+   const value=model.update(patch);
+   window.__VEBL_SETTINGS_UI_BINDING_V1?.apply?.(value);
+   return value;
+  },
+  reset:()=>{
+   const model=window.__VEBL_MEASUREMENT_SETTINGS_MODEL_V1;
+   if(!model?.reset)throw new Error('測定設定モデルを読み込めませんでした。');
+   const value=model.reset();
+   window.__VEBL_SETTINGS_UI_BINDING_V1?.apply?.(value);
+   return value;
+  }
  });
  const results=Object.freeze({
   last:()=>optional('__veblGetResultSnapshot')?.report||window.VEBL?.standaloneMeasurementUI?.getLastReport?.()||null,
@@ -9474,6 +9485,8 @@ Object.defineProperty(window, 'v12Queue', {configurable:true, get:()=>v12Queue, 
  window.__veblValidateMeasurementSettings=()=>model.validate();
  window.__veblUpdateMeasurementSettings=update;
  window.__veblResetMeasurementSettings=()=>{const snapshot=model.reset();applyLegacy(snapshot);return snapshot;};
+ const settingsUiBinding=Object.freeze({read:readLegacy,apply:applyLegacy});
+ window.__VEBL_SETTINGS_UI_BINDING_V1=settingsUiBinding;
  window.__VEBL_LEGACY_SETTINGS_ADAPTER_V1=Object.freeze({readLegacy,applyLegacy,captureLegacy,update});
  model.subscribe(snapshot=>window.dispatchEvent(new CustomEvent('vebl:settings-updated',{detail:snapshot})));
  window.dispatchEvent(new CustomEvent('vebl:settings-adapter-ready',{detail:{version:'1.0.0'}}));
@@ -16292,7 +16305,7 @@ function install(){
   const gate=root.engine.readiness.get();
   if(!gate||gate.allowed!==true||gate.bothLoadsReady!==true)throw new Error(gate?.reason||'基準動画と書き出し動画の読み込み・デコードが完了していません。');
   const mode=root.engine.workflow.getMode();
-  const settings=root.engine.settings.captureLegacy()||root.measurementContract.defaults();
+  const settings=root.engine.settings.snapshot()||root.measurementContract.defaults();
   const customSnapshot=window.__veblGetCustomSamplingSnapshot?.();
   const domain=window.__veblCurrentManualDomain||{id:mode.domain||'overall',label:'総合',sceneIds:customSnapshot?.selectedSceneIds||[]};
   const runId=`vebl-standalone-${Date.now()}`;
