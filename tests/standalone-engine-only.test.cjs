@@ -679,6 +679,61 @@ test('export input controller cancels a superseded load and prevents stale compl
   assert.equal(file, fastFile);
 });
 
+test('export input reset event clears the selected File and closes its media handle', async () => {
+  const source = moduleSource('runtime/01o_standalone_export_media_input.js');
+  const video = { id: 'exportVideo', classList: { remove() {} }, style: { setProperty() {} } };
+  let currentFile = null, currentUrl = null, closeCount = 0;
+  const listeners = new Map(), events = [];
+  const media = {
+    video: () => video,
+    file: () => currentFile,
+    setFile: (_role, file) => { currentFile = file; },
+    setUrl: (_role, url) => { currentUrl = url; },
+    publishMetadata() {},
+    clear: () => { currentFile = null; currentUrl = null; }
+  };
+  const adapter = {
+    async openInPlace(_video, file, options) {
+      return {
+        file, url: 'blob:' + file.name, sourceMode: options.sourceMode,
+        metadata: { width: 1920, height: 1080, duration: 3 }, closed: false
+      };
+    },
+    async close(handle) { if (!handle.closed) { handle.closed = true; closeCount++; } },
+    getOpenHandleCount: () => closeCount ? 0 : 1
+  };
+  const window = {
+    VEBL: { media, htmlVideoMediaAdapter: { create: () => adapter } },
+    navigator: { userAgent: 'Desktop Chrome', platform: 'TestPlatform', maxTouchPoints: 0 },
+    dispatchEvent(event) {
+      events.push(event);
+      for (const fn of [...(listeners.get(event.type) || [])]) fn(event);
+    },
+    addEventListener(type, fn) {
+      const rows = listeners.get(type) || [];
+      rows.push(fn); listeners.set(type, rows);
+    }
+  };
+  class CustomEvent { constructor(type, init = {}) { this.type = type; this.detail = init.detail; } }
+  const context = { window, document: {}, URL: {}, CustomEvent, AbortController };
+  vm.createContext(context);
+  vm.runInContext(source, context, { filename: 'index.html#runtime/01o_standalone_export_media_input.js' });
+
+  const api = window.VEBL.standaloneMediaInput;
+  const file = { name: 'export-reset.mp4', type: 'video/mp4', size: 42, arrayBuffer: async () => new ArrayBuffer(0) };
+  await api.loadExport(file);
+  assert.equal(currentFile, file);
+  assert.equal(closeCount, 0);
+
+  window.dispatchEvent({ type: 'vebl:inputs-reset', detail: { reason: 'test reset' } });
+  await new Promise(resolve => setImmediate(resolve));
+
+  assert.equal(currentFile, null);
+  assert.equal(currentUrl, null);
+  assert.equal(closeCount, 1);
+  assert.ok(events.some(event => event.type === 'vebl:video-load-progress' && event.detail?.phase === 'idle'));
+});
+
 test('HTML video adapter loads and releases a file in the existing video element without changing its UI state', async () => {
   const source = moduleSource('runtime/01i_html_video_media_adapter.js');
   const revoked = [];
