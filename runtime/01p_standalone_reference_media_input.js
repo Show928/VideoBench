@@ -146,6 +146,7 @@
       state.handle=handle;state.loading=false;
       media.setUrl('reference',handle.url);
       media.publishMetadata('reference',file,video);
+      window.__veblSetLegacyMediaLoadedFile?.('source',file);
       const result={role:'reference',fileName:String(file.name||''),fileSize:Number(file.size)||0,width:handle.metadata.width,height:handle.metadata.height,duration:handle.metadata.duration,decoder:handle.metadata.decoder,sourceMode:handle.sourceMode};
       record({role:'reference',event:'load-ready',attempt,sourceMode,...result,readyState:video.readyState,networkState:video.networkState,firstFrameVerified:true});
       notify('source',{phase:'ready',step:'complete',progress:100,fileName:result.fileName,message:'読み込み完了'});
@@ -166,6 +167,8 @@
     if(!stale){
      active=null;
      try{media.clear('reference');}catch(_){}
+  window.__veblSetLegacyMediaLoadedFile?.('source',null);
+     window.__veblSetLegacyMediaLoadedFile?.('source',null);
      const cancelled=error?.name==='AbortError';
      notify('source',{phase:cancelled?'idle':'error',step:cancelled?'cancelled':'error',progress:100,fileName:file.name||'基準動画',error:error?.message||String(error),message:cancelled?'読み込みを中止しました。':'基準動画を読み込めませんでした。'});
      record({role:'reference',event:cancelled?'load-cancelled-final':'load-error-final',...fileInfo,errorName:error?.name||'Error',code:error?.code||'UNKNOWN',stage:error?.stage||'unknown',message:error?.message||String(error)});
