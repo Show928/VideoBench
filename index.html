@@ -10192,7 +10192,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
     const selectionReady=Number(selectionTimeoutMs)>0?new Promise((resolve,reject)=>{
      selectionTimer=setTimeout(()=>{
       const empty=Number(video.readyState)===0&&[0,3].includes(Number(video.networkState))&&!video.currentSrc;
-      if(!empty){resolve(null);return;}
+      if(!empty)return;
       const error=new Error(String(role)+': media source was not selected by the browser.');
       error.code='RESOURCE_NOT_SELECTED';error.stage='source-selection';
       reject(error);
