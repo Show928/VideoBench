@@ -126,3 +126,73 @@ test('standalone history record keeps the existing record core and data schema',
   assert.match(history, /openLegacyRecords\(/);
   assert.match(history, /HistoryCore\.snapshotList\(records\)/);
 });
+
+test('preview and export APIs fail closed instead of invoking legacy result actions', () => {
+  const api = moduleSource('runtime/01a_engine_api_contract.js');
+  const legacyCalls = [];
+  const standalone = {
+    hasResult: () => false,
+    getLastReport: () => null,
+    getLastRun: () => null,
+    exports: {
+      sampleCsv: () => 'standalone-samples',
+      scoreCsv: () => 'standalone-scores',
+      reportJson: () => 'standalone-report',
+      continuousTemporalCsv: () => 'standalone-temporal',
+      resultBundle: () => 'standalone-bundle'
+    }
+  };
+  const window = {
+    VEBL: { standaloneMeasurementUI: standalone },
+    addEventListener() {},
+    dispatchEvent() {},
+    __veblPreparePreviewRow() { legacyCalls.push('preview'); },
+    __veblDownloadSampleCsv() { legacyCalls.push('sampleCsv'); },
+    __veblDownloadScoreCsv() { legacyCalls.push('scoreCsv'); },
+    __veblDownloadReportJson() { legacyCalls.push('reportJson'); },
+    __veblDownloadContinuousCsv() { legacyCalls.push('continuousTemporalCsv'); },
+    __veblDownloadResultBundle() { legacyCalls.push('resultBundle'); }
+  };
+  class CustomEvent {
+    constructor(type, init = {}) { this.type = type; this.detail = init.detail; }
+  }
+  const context = { window, CustomEvent };
+  vm.createContext(context);
+  vm.runInContext(api, context, { filename: 'index.html#runtime/01a_engine_api_contract.js' });
+
+  assert.throws(() => window.VEBL.engine.preview.prepare(0), /新測定エンジンの結果がありません/);
+  for (const name of ['sampleCsv', 'scoreCsv', 'reportJson', 'continuousTemporalCsv', 'resultBundle']) {
+    assert.throws(() => window.VEBL.engine.exports[name](), /新測定エンジンの結果がありません/);
+  }
+  assert.deepEqual(legacyCalls, []);
+});
+
+test('result facade reads only the standalone runner result snapshot', () => {
+  const api = moduleSource('runtime/01a_engine_api_contract.js');
+  const legacyCalls = [];
+  const window = {
+    VEBL: {
+      standaloneMeasurementUI: {
+        hasResult: () => false,
+        getLastReport: () => null,
+        getLastRun: () => null
+      }
+    },
+    addEventListener() {},
+    dispatchEvent() {},
+    __veblGetLastReport() { legacyCalls.push('last-report'); return { old: true }; },
+    __veblGetLastRun() { legacyCalls.push('last-run'); return { old: true }; },
+    __veblAreMeasurementInputsCurrent() { legacyCalls.push('inputs-current'); return true; }
+  };
+  class CustomEvent {
+    constructor(type, init = {}) { this.type = type; this.detail = init.detail; }
+  }
+  const context = { window, CustomEvent };
+  vm.createContext(context);
+  vm.runInContext(api, context, { filename: 'index.html#runtime/01a_engine_api_contract.js' });
+
+  assert.equal(window.VEBL.engine.results.last(), null);
+  assert.equal(window.VEBL.engine.results.lastRun(), null);
+  assert.equal(window.VEBL.engine.results.isCurrent(), false);
+  assert.deepEqual(legacyCalls, []);
+});
