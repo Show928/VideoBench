@@ -9415,7 +9415,7 @@ Object.defineProperty(window, 'v12Queue', {configurable:true, get:()=>v12Queue, 
    resetInputs:()=>!!call('__veblResetMeasurementInputs')
  });
  const engine=Object.freeze({
-  contract:'vebl.engine',version:'1.5.0',
+  contract:'vebl.engine',version:'1.6.0',
   inputs,media,settings,results,preview,execution,exports:exportsApi,workflow,readiness,master,actions,
   status:()=>optional('__veblGetEngineState')||{
    busy:false,cancelRequested:false,
