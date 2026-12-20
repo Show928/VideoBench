@@ -10138,12 +10138,22 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
   };
   // Load a selected file into an app-owned, already mounted video element.
   // The adapter owns the object URL and load lifecycle, but never moves or restyles the UI element.
-  const openInPlace=async(video,file,{role='media',signal,onProgress}={})=>{
+  const openInPlace=async(video,file,{role='media',signal,onProgress,sourceMode='object-url',verifiedSourceUrl=null,selectionTimeoutMs=0,firstFrameTimeoutMs=timeoutMs,loadDelayMs=0}={})=>{
    assertActive(signal);
    if(!video||typeof video.addEventListener!=='function')throw new TypeError(String(role)+': an existing HTMLVideoElement is required.');
    if(!video.isConnected)throw new Error(String(role)+': existing video element is not connected to the document.');
    if(!file||typeof file.arrayBuffer!=='function'||!(Number(file.size)>0))throw new TypeError(String(role)+': a non-empty Blob/File is required.');
-   if(typeof Url?.createObjectURL!=='function')throw new Error('URL.createObjectURL is unavailable in this browser.');
+   if(!['object-url','srcObject-blob','verified-http-url'].includes(sourceMode))throw new TypeError('Unsupported media source mode: '+sourceMode);
+   let verifiedUrl=null;
+   if(sourceMode==='verified-http-url'){
+    try{
+     const base=new URL(doc.baseURI||window.location?.href),candidate=new URL(String(verifiedSourceUrl||''),base);
+     if(!/^https?:$/.test(candidate.protocol)||candidate.origin!==base.origin)throw new Error('Verified media URL must be same-origin HTTP(S).');
+     verifiedUrl=candidate.href;
+    }catch(error){throw new TypeError('A same-origin verified HTTPS source URL is required: '+(error?.message||String(error)));}
+   }
+   if(sourceMode==='srcObject-blob'&&(!('srcObject' in video)||!file))throw new Error('Blob srcObject media loading is unavailable.');
+   if(sourceMode==='object-url'&&typeof Url?.createObjectURL!=='function')throw new Error('URL.createObjectURL is unavailable in this browser.');
    for(const previous of [...handles])if(previous.video===video&&!previous.closed){
     if(previous.managedSource===true||previous.ownedVideo===false){previous.replaced=true;void close(previous);}
     else await close(previous);
@@ -10155,40 +10165,77 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
    const operationSignal=operationController.signal;
    const detachParentAbort=()=>signal?.removeEventListener?.('abort',relayAbort);
    try{assertActive(operationSignal);}catch(error){detachParentAbort();throw error;}
-   let url;
-   try{url=Url.createObjectURL(file);}catch(error){detachParentAbort();throw error;}
-   const handle={role:String(role),file,url,video,canvas:null,context:null,closed:false,metadata:null,ownedVideo:false,managedSource:true,restoreCurrentTime:0,operationController,detachParentAbort};
+   let url=null;
+   if(sourceMode==='object-url'){
+    try{url=Url.createObjectURL(file);}catch(error){detachParentAbort();throw error;}
+   }
+   const handle={role:String(role),file,url,sourceMode,video,canvas:null,context:null,closed:false,metadata:null,ownedVideo:false,managedSource:true,restoreCurrentTime:0,operationController,detachParentAbort};
    handles.add(handle);
+   let delayedLoadTimer=null;
    const cleanup=()=>{
     if(handle.closed)return;
     handle.closed=true;handles.delete(handle);handle.detachParentAbort?.();
+    if(delayedLoadTimer!==null){clearTimeout(delayedLoadTimer);delayedLoadTimer=null;}
     try{handle.operationController?.abort();}catch(_){}
     if(inPlaceOwners.get(video)===handle){
      inPlaceOwners.delete(video);
      try{video.pause();if('srcObject' in video)video.srcObject=null;video.removeAttribute('src');video.load();}catch(_){}
     }
-    try{Url.revokeObjectURL(url);}catch(_){}
+    if(url)try{Url.revokeObjectURL(url);}catch(_){}
    };
    try{
     try{video.pause();if('srcObject' in video)video.srcObject=null;video.removeAttribute('src');video.load();}catch(_){}
     video.preload='auto';
     onProgress?.(8);
     const metadataReady=eventPromise(video,['loadedmetadata'],['error','abort'],timeoutMs,operationSignal,String(role)+' metadata');
-    inPlaceOwners.set(video,handle);video.src=url;video.load();
-    await metadataReady;
+    let selectionTimer=null;
+    const selectionReady=Number(selectionTimeoutMs)>0?new Promise((resolve,reject)=>{
+     selectionTimer=setTimeout(()=>{
+      const empty=Number(video.readyState)===0&&[0,3].includes(Number(video.networkState))&&!video.currentSrc;
+      if(!empty){resolve(null);return;}
+      const error=new Error(String(role)+': media source was not selected by the browser.');
+      error.code='RESOURCE_NOT_SELECTED';error.stage='source-selection';
+      reject(error);
+      try{operationController.abort(error.message);}catch(_){}
+     },Math.max(1,Number(selectionTimeoutMs)));
+    }):null;
+    inPlaceOwners.set(video,handle);
+    if(sourceMode==='object-url')video.src=url;
+    else if(sourceMode==='srcObject-blob')video.srcObject=file;
+    else video.src=verifiedUrl;
+    if(Number(loadDelayMs)>0){
+     delayedLoadTimer=setTimeout(()=>{
+      delayedLoadTimer=null;
+      if(inPlaceOwners.get(video)===handle&&!operationSignal.aborted&&Number(video.readyState)===0&&Number(video.networkState)===0){
+       try{video.load();}catch(_){}
+      }
+     },Math.max(1,Number(loadDelayMs)));
+    }else video.load();
+    try{await(selectionReady?Promise.race([metadataReady,selectionReady]):metadataReady);}
+    finally{if(selectionTimer!==null)clearTimeout(selectionTimer);}
+    if(delayedLoadTimer!==null){clearTimeout(delayedLoadTimer);delayedLoadTimer=null;}
     assertActive(operationSignal);
     if(inPlaceOwners.get(video)!==handle)throw abortError('Media source was superseded.');
     if(!(video.videoWidth>0&&video.videoHeight>0&&Number.isFinite(video.duration)&&video.duration>0))throw new Error(String(role)+': invalid video metadata (width/height/duration).');
     onProgress?.(48);
-    if(video.readyState<2)await eventPromise(video,['loadeddata','canplay'],['error','abort'],timeoutMs,operationSignal,String(role)+' first frame');
+    if(video.readyState<2)await eventPromise(video,['loadeddata','canplay'],['error','abort'],Number(firstFrameTimeoutMs)||timeoutMs,operationSignal,String(role)+' first frame');
     assertActive(operationSignal);
     if(inPlaceOwners.get(video)!==handle)throw abortError('Media source was superseded.');
     video.pause();
     const rVfc=typeof video.requestVideoFrameCallback==='function';
-    handle.metadata=Object.freeze({width:video.videoWidth,height:video.videoHeight,duration:video.duration,fps:null,codec:null,pixelFormat:null,bitDepth:null,colorSpace:null,transfer:null,range:null,rotation:0,decoder:'HTMLVideoElement',capabilities:{requestVideoFrameCallback:rVfc,frameTimestampVerified:rVfc,canvas2d:true,seekable:!!video.seekable?.length}});
+    handle.metadata=Object.freeze({width:video.videoWidth,height:video.videoHeight,duration:video.duration,fps:null,codec:null,pixelFormat:null,bitDepth:null,colorSpace:null,transfer:null,range:null,rotation:0,decoder:'HTMLVideoElement',sourceMode,capabilities:{requestVideoFrameCallback:rVfc,frameTimestampVerified:rVfc,canvas2d:true,seekable:!!video.seekable?.length}});
     onProgress?.(100);
     return handle;
-   }catch(error){cleanup();throw error;}
+   }catch(error){
+    if(error&&!(error instanceof Error))error=new Error(String(error));
+    if(error&&error.code===undefined&&video.error?.code){
+     const mediaCode=Number(video.error.code);
+     error.code=mediaCode===2?'NETWORK':mediaCode===3?'DECODE':mediaCode===4?'UNSUPPORTED':mediaCode===1?'ABORTED':'MEDIA_ERROR';
+     error.stage=error.stage||'media-error';
+    }else if(error&&error.code===undefined&&/metadata: timed out/.test(error.message||'')){error.code='TIMEOUT_METADATA';error.stage='metadata';}
+    else if(error&&error.code===undefined&&/first frame: timed out/.test(error.message||'')){error.code='TIMEOUT_FIRST_FRAME';error.stage='first-frame';}
+    cleanup();throw error;
+   }
   };
   const attach=async(video,{role='media',file=null,signal}={})=>{
    assertActive(signal);
