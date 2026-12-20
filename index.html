@@ -9415,7 +9415,7 @@ Object.defineProperty(window, 'v12Queue', {configurable:true, get:()=>v12Queue, 
    resetInputs:()=>root.mediaInputBridge.reset()
  });
  const engine=Object.freeze({
-  contract:'vebl.engine',version:'1.8.0',
+  contract:'vebl.engine',version:'1.9.0',
   inputs,media,settings,results,preview,execution,exports:exportsApi,workflow,readiness,master,actions,
   status:()=>{
    const state=execution.snapshot()||{};
