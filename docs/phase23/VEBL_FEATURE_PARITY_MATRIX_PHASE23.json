@@ -24,12 +24,12 @@
       "The old media loader and reset implementation remain required for retry, iOS user-gesture loading, cancellation, progress diagnostics and master restoration. Legacy V65–V73 diagnostic compatibility and workspace/project migration also remain."
     ],
     "standaloneUiBridgeVersion": "1.2.0",
-    "standaloneResultAndHistoryIsolation": "implemented",
+    "standaloneResultAndHistoryIsolation": "verified",
     "legacyPreviewFallbackAvailable": false,
     "legacyExportFallbackAvailable": false,
     "legacyHistoryResultInputDependency": false,
     "standaloneWorkflowModelVersion": "1.0.0",
-    "standaloneReadinessModel": "implemented",
+    "standaloneReadinessModel": "verified",
     "inputSnapshotSource": "vebl.media",
     "settingsSource": "VEBL_MEASUREMENT_SETTINGS_MODEL_V1",
     "workflowSource": "vebl.measurementWorkflow",
@@ -49,7 +49,21 @@
     "legacyBusyStateReadByEngineFacade": false,
     "legacyDiagnosticCompatibilityStillRequired": true,
     "legacyDiagnosticSceneContext": "explicit-argument",
-    "legacyDiagnosticSceneGlobalAvailable": false
+    "legacyDiagnosticSceneGlobalAvailable": false,
+    "standaloneMigrationRegression": {
+      "runId": 50565645376,
+      "sourceCommit": "f6c8ff1d26f20cb9a13e53c5b34408cdae461654",
+      "totalTests": 92,
+      "passed": 92,
+      "failed": 0,
+      "dedicatedStandaloneMigrationTests": 19,
+      "browserEngines": [
+        "Chromium",
+        "Firefox",
+        "WebKit"
+      ],
+      "conclusion": "success"
+    }
   },
   "statusDefinitions": {
     "integrated_verified": "Connected to the standalone runner and exercised in browser or regression tests; this does not imply complete V94 master parity unless explicitly stated.",
