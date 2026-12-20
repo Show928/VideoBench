@@ -9415,11 +9415,18 @@ Object.defineProperty(window, 'v12Queue', {configurable:true, get:()=>v12Queue, 
    resetInputs:()=>!!call('__veblResetMeasurementInputs')
  });
  const engine=Object.freeze({
-  contract:'vebl.engine',version:'1.6.0',
+  contract:'vebl.engine',version:'1.7.0',
   inputs,media,settings,results,preview,execution,exports:exportsApi,workflow,readiness,master,actions,
-  status:()=>optional('__veblGetEngineState')||{
-   busy:false,cancelRequested:false,
-   hasReport:!!results.last(),inputsCurrent:inputs.areCurrent()
+  status:()=>{
+   const state=execution.snapshot()||{};
+   const standalone=window.VEBL?.standaloneMeasurementUI;
+   return{
+    busy:!!state.busy||!!standalone?.isRunning?.(),
+    cancelRequested:!!state.cancelRequested,
+    phase:state.phase||'idle',
+    hasReport:!!results.last(),
+    inputsCurrent:inputs.areCurrent()
+   };
   },
   events:Object.freeze({
    onVideoLoadProgress:listener=>on('vebl:video-load-progress',listener),
