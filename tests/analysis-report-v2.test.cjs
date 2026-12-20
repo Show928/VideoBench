@@ -882,14 +882,21 @@ test('strict capture accepts the planned frame-center timestamp from a single pa
   assert.equal(frame.audit.callbackCount, 1);
 });
 
-test('all presented-frame capture paths keep polling until verified or timed out', () => {
+test('active standalone presented-frame capture paths poll until verified or timed out', () => {
   const htmlAdapter = sliceBetween('const waitPresented=async(handle,targetTime', 'const capture=async(handle,time');
   const strictAdapter = sliceBetween('function v70CaptureOnce(', 'async function v70CaptureVerifiedWithRetry');
-  const ptsAdapter = sliceBetween('function v84CaptureAtPtsOnce(', 'async function v84CaptureAtPtsWithRetry');
+  const mediaAdapter = moduleSource('runtime/01i_html_video_media_adapter.js');
+  const runner = moduleSource('runtime/01h_measurement_runner.js');
+
   assert.match(htmlAdapter, /requestNext\(\);/);
   assert.doesNotMatch(htmlAdapter, /callbackCount\s*<\s*(?:6|12)/);
   assert.doesNotMatch(strictAdapter, /callbackCount\s*<\s*12/);
-  assert.doesNotMatch(ptsAdapter, /callbackCount\s*<\s*16/);
+  assert.match(mediaAdapter, /const waitPresented=async\(handle,targetTime/);
+  assert.match(mediaAdapter, /const capturePresentedFingerprint=/);
+  assert.doesNotMatch(mediaAdapter, /callbackCount\s*<\s*(?:6|12|16)/);
+  assert.match(runner, /media\.capture\(referenceHandle,referenceTime/);
+  assert.match(runner, /media\.capture\(exportHandle,exportTime/);
+  assert.doesNotMatch(moduleSource('runtime/01_legacy_measurement_engine.js'), /v84CaptureAtPtsOnce|v84CaptureAtPtsWithRetry/);
 });
 test('failed seek reports media diagnostics and keeps the measurement error actionable', async () => {
   const target = 1750 / 30;
