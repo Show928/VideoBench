@@ -24,6 +24,9 @@ class FakeVideo {
     this.paused = true;
     this.preload = 'none';
     this.src = '';
+    this.srcObject = null;
+    this.currentSrc = '';
+    this.loadCalls = 0;
     this.listeners = new Map();
   }
 
@@ -50,7 +53,7 @@ class FakeVideo {
     if (name === 'src') this.src = '';
   }
 
-  load() {}
+  load() { this.loadCalls++; }
   pause() { this.paused = true; }
 }
 
@@ -67,8 +70,8 @@ function createHarness() {
     },
     revokeObjectURL(value) { revokedUrls.push(value); }
   };
-  const document = { createElement: () => new FakeVideo() };
-  const window = { VEBL: Object.create(null) };
+  const document = { baseURI: 'https://bench.test/index.html', createElement: () => new FakeVideo() };
+  const window = { VEBL: Object.create(null), location: { href: 'https://bench.test/index.html' } };
   vm.runInNewContext(moduleSource, {
     window,
     document,
@@ -431,4 +434,94 @@ test('a newer reference selection cancels the previous load without deleting the
   assert.equal(result.source.name, 'new.mp4');
   assert.equal(harness.media.files().reference, secondFile);
   assert.equal(harness.media.snapshot().reference.loaded, true);
+});
+
+
+test('HTML video adapter opens a Blob srcObject source and cleans it without URL revocation', async () => {
+  const { adapter, video, revokedUrls } = createHarness();
+  const file = fakeFile('fallback.mp4');
+  const pending = adapter.openInPlace(video, file, {
+    role: 'reference',
+    sourceMode: 'srcObject-blob'
+  });
+  assert.equal(video.srcObject, file);
+  assert.equal(video.src, '');
+  video.videoWidth = 1920; video.videoHeight = 1080; video.duration = 110; video.readyState = 1;
+  video.dispatch('loadedmetadata');
+  await yieldToMediaContinuation();
+  video.readyState = 2;
+  video.dispatch('loadeddata');
+  const handle = await pending;
+
+  assert.equal(handle.sourceMode, 'srcObject-blob');
+  assert.equal(handle.url, null);
+  assert.equal(handle.metadata.width, 1920);
+  await adapter.close(handle);
+  assert.equal(video.srcObject, null);
+  assert.deepEqual(revokedUrls, []);
+});
+
+test('HTML video adapter accepts only same-origin verified HTTPS media URLs', async () => {
+  const { adapter, video, revokedUrls } = createHarness();
+  const file = fakeFile('master.mp4');
+  const pending = adapter.openInPlace(video, file, {
+    role: 'reference',
+    sourceMode: 'verified-http-url',
+    verifiedSourceUrl: 'https://bench.test/VEBL_Universal_Test_Master.mp4'
+  });
+  assert.equal(video.src, 'https://bench.test/VEBL_Universal_Test_Master.mp4');
+  video.videoWidth = 1920; video.videoHeight = 1080; video.duration = 110; video.readyState = 1;
+  video.dispatch('loadedmetadata');
+  await yieldToMediaContinuation();
+  video.readyState = 2;
+  video.dispatch('loadeddata');
+  const handle = await pending;
+  assert.equal(handle.sourceMode, 'verified-http-url');
+  assert.equal(handle.url, null);
+  await adapter.close(handle);
+  assert.equal(video.src, '');
+  assert.deepEqual(revokedUrls, []);
+  await assert.rejects(
+    adapter.openInPlace(video, file, {
+      role: 'reference',
+      sourceMode: 'verified-http-url',
+      verifiedSourceUrl: 'https://other.example.invalid/master.mp4'
+    }),
+    /same-origin/
+  );
+});
+
+test('HTML video adapter performs the delayed WebKit srcObject load nudge', async () => {
+  const { adapter, video } = createHarness();
+  const file = fakeFile('webkit.mp4');
+  const pending = adapter.openInPlace(video, file, {
+    role: 'reference',
+    sourceMode: 'srcObject-blob',
+    loadDelayMs: 15,
+    selectionTimeoutMs: 200
+  });
+  await new Promise(resolve => setTimeout(resolve, 25));
+  assert.ok(video.loadCalls >= 2, 'source assignment should trigger the deferred load() nudge');
+  video.videoWidth = 1920; video.videoHeight = 1080; video.duration = 110; video.readyState = 1;
+  video.dispatch('loadedmetadata');
+  await yieldToMediaContinuation();
+  video.readyState = 2;
+  video.dispatch('loadeddata');
+  const handle = await pending;
+  await adapter.close(handle);
+});
+
+test('HTML video adapter reports source-selection timeout and releases its Object URL', async () => {
+  const { adapter, video, createdUrls, revokedUrls } = createHarness();
+  await assert.rejects(
+    adapter.openInPlace(video, fakeFile('not-selected.mp4'), {
+      role: 'reference',
+      sourceMode: 'object-url',
+      selectionTimeoutMs: 10
+    }),
+    error => error?.code === 'RESOURCE_NOT_SELECTED' && error?.stage === 'source-selection'
+  );
+  assert.equal(video.src, '');
+  assert.deepEqual(revokedUrls, [createdUrls[0].value]);
+  assert.equal(adapter.getOpenHandleCount(), 0);
 });
