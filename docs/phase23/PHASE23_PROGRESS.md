@@ -70,3 +70,26 @@ Base: Phase 22 V64 DOM-free numeric core + Phase 21 official-master audit
 5. Run the full Chromium, Firefox and WebKit regression suite and compare screenshots at the current supported viewport sizes.
 
 Until these gates pass, the old runtime must not be deleted or reported as fully retired.
+
+## 2026-12-20 — Standalone results and session history
+
+### Implemented
+
+- The standalone UI bridge now exposes a last-run snapshot containing the result envelope, the exact request, report, and whether the same reference/export File objects are still selected.
+- Automatic session-history capture now consumes the standalone run snapshot and its own request workflow rather than `VEBL.engine.results.last()`, `VEBL.engine.inputs.snapshot()`, or the legacy current-input check.
+- Measurement readiness labels now use the shared media-resource snapshot plus the standalone run snapshot.
+- The engine facade now routes preview and sample CSV / score CSV / report JSON / continuous-temporal CSV / result ZIP actions only to the standalone result. When no standalone result exists, those actions fail closed with a clear message instead of invoking legacy output functions.
+- The result facade now sources last report / run / current-input status from the standalone UI bridge and the shared result model.
+- The history record format, IndexedDB schema, and legacy-history import path are unchanged.
+
+### Remaining compatibility dependencies
+
+- The visible upload/readiness flow and master loader still call the legacy engine input/loading APIs.
+- Settings still use the normalized settings model with a DOM compatibility binding; the legacy engine reads parts of that model for its retained readiness and compatibility routines.
+- Workspace/project compatibility and old IndexedDB migration code remain bundled.
+- The 67xxxx legacy measurement engine module remains bundled as a reference/compatibility implementation; its normal start/cancel, preview, exports, and automatic history capture paths are no longer the active calculation/output route.
+
+### Verification
+
+- Added regression tests for standalone history capture source, result/output fail-closed behavior, and result-facade isolation.
+- The current workflow run will be recorded after the new tests execute. These changes do not establish full V94 master parity or HTTPS persistence/restart acceptance.
