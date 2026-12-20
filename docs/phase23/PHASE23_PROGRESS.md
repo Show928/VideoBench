@@ -139,3 +139,17 @@ Until these gates pass, the old runtime must not be deleted or reported as fully
 
 - The CI run for the latest source commit is recorded below after completion.
 - These source changes do not claim V94 measurement parity or official-master acceptance.
+
+
+## 2026-12-20 — Diagnostic sample context is explicit
+
+### Implemented
+
+- V65 spatial diagnostics and V66 color/banding diagnostics now accept the sample's scene index as an explicit argument.
+- The legacy measurement reference implementation passes the scene index directly to the measurement wrapper rather than mutating `window.__veblV65CurrentSceneIndex`.
+- The temporary global scene-context variable and its cleanup path have been removed. This avoids cross-sample shared state and keeps V65/V66 diagnostic ownership explicit.
+
+### Verification
+
+- Added a regression test proving the legacy engine and V65/V66 modules no longer reference `__veblV65CurrentSceneIndex` and that scene context is passed as an argument.
+- Latest CI result is recorded after the current run completes.
