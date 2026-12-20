@@ -205,3 +205,30 @@ Until these gates pass, the old runtime must not be deleted or reported as fully
 - Some V65–V73 diagnostic/report compatibility fields and old workspace import paths still depend on legacy globals.
 - Actual iPadOS Safari / Chrome for iOS device validation remains pending. Playwright WebKit CI is not a substitute for physical-device validation.
 - Official-master 256-sample V94 parity acceptance, seven-scene V64 acceptance, Manual Custom master parity and persistent-origin history restore remain separate acceptance gates.
+
+## 2026-12-20 — Shared readiness consolidation and CI failure root-cause review
+
+### Implemented
+
+- Removed the duplicated V82 `v82LoadedMediaFile` / `getVideoLoadReadiness()` gate from the retained measurement UI.
+- The UI now calls `VEBL.engine.readiness.refresh()` and derives the Analyze button and gate state from the shared media-resource snapshot, settings model and workflow model.
+- Removed the temporary `__veblSetLegacyMediaLoadedFile` synchronization shim and the unused `__veblVideoLoadGate` global. The media-input bridge obtains load progress from `VEBL.mediaInputDiagnostics`.
+- Added regression assertions that the old readiness state and compatibility shim remain absent.
+
+### Root cause of the failed CI runs
+
+- Run [#50591573760](https://github.com/Show928/VideoBench/actions/runs/50591573760) failed 3 of 108 tests.
+- Two failures were stale source-pattern assertions, not runtime failures: one expected the old direct `window.VEBL?.engine?.readiness?.refresh?.()` expression after the implementation had moved to a local `engine` variable; another expected `__veblSetLegacyMediaLoadedFile` after the duplicated legacy readiness state had intentionally been removed.
+- The remaining failure was one Chromium Playwright `filechooser` event timeout (`waitForEvent` default 30-second timeout). The exact browser-level trigger was not captured by the test's failure diagnostics.
+- The keyboard file-picker test passed on the next run [#50591677188](https://github.com/Show928/VideoBench/actions/runs/50591677188) and on the final run [#50591889977](https://github.com/Show928/VideoBench/actions/runs/50591889977), without changes to the picker markup/CSS, `runtime/34_dual_upload_progress_result.js`, `runtime/39_media_input_ui.js`, or the keyboard test itself. The first event timeout is therefore classified as a non-reproducible CI/browser event flake, not a confirmed application regression.
+- The final readiness assertion failures were corrected by checking the new shared-readiness behavior and the deliberate absence of the obsolete state, rather than checking implementation-specific source strings from the previous version.
+
+### Final verification
+
+- GitHub Actions run [#50591889977](https://github.com/Show928/VideoBench/actions/runs/50591889977), commit `03f144dffef74f4244ccc752c0170507a9545e46`: **108/108 tests passed, 0 failed**. The browser suite includes Chromium, Firefox and WebKit; the keyboard file-picker test passed across all three.
+- GitHub Pages deployment run [#50591888981](https://github.com/Show928/VideoBench/actions/runs/50591888981) completed successfully.
+- A source scan confirms the duplicate V82 readiness identifiers and the retired media-loader function/global wrappers are absent from the active HTML runtime.
+
+### Remaining caveat
+
+- The one Chromium file-chooser timeout is not reproducible in subsequent runs, but the test currently does not emit a full DOM/focus/page-error snapshot when the chooser event times out. Add that diagnostic payload if the timeout recurs. Physical iPadOS Safari / Chrome for iOS validation remains a separate pending acceptance step.
