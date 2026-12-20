@@ -500,10 +500,14 @@ test('media input bridge routes load, reset and diagnostics through standalone c
   assert.equal(api.notify('export', { phase: 'ready' }), 'notified');
   assert.equal(api.record({ role: 'export', event: 'complete' }), 'recorded');
   assert.deepEqual({ ...api.loadGate }, gate);
-  assert.equal(calls[0][0], 'reference');
-  assert.equal(calls[0][1], file);
-  assert.equal(calls[0][2], options);
-  assert.equal(calls[1][0], 'export');
+  const referenceCall = calls.find(row => row[0] === 'reference');
+  const exportCall = calls.find(row => row[0] === 'export');
+  assert.ok(referenceCall, 'reference load must route to the standalone reference controller');
+  assert.equal(referenceCall[1], file);
+  assert.equal(referenceCall[2], options);
+  assert.ok(exportCall, 'export load must route to the standalone export controller');
+  assert.equal(exportCall[1], file);
+  assert.equal(exportCall[2], options);
   assert.ok(calls.some(row => row[0] === 'invalidate'));
   assert.ok(calls.some(row => row[0] === 'execution-reset'));
   assert.ok(calls.some(row => row[0] === 'event' && row[1] === 'vebl:inputs-reset'));
