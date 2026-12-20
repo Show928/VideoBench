@@ -10477,8 +10477,6 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
 
 
 </script>
-<script data-runtime-module="runtime/01n_media_input_compatibility_bridge.js">
-/* Transitional ed
 <script data-runtime-module="runtime/01o_standalone_export_media_input.js">
 /* Standalone export-video input controller.
  * Uses the shared media resource registry and the standalone HTMLVideoElement adapter.
@@ -10510,7 +10508,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
   // Clear any prior object URL or video source before registering the new File.
   try{media.clear('export');}catch(error){throw new Error('前の書き出し動画を解除できませんでした：'+(error?.message||String(error)));}
   const controller=new AbortController();
-  const state={operation,controller,file,handle:null,task:null};
+  const state={operation,controller,file,handle:null,task:null,loading:true};
   active=state;
   media.setFile('export',file);
   emit('loading',{step:'metadata',progress:2,fileName:file.name||'書き出し動画',message:'新しいメディアアダプターで読み込みを開始しています。'});
@@ -10522,7 +10520,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
      onProgress:percent=>{if(active===state&&!controller.signal.aborted)emit('loading',{step:Number(percent)>=45?'decode':'metadata',progress:Number(percent)||0,fileName:file.name||'書き出し動画',message:Number(percent)>=45?'先頭フレームをデコードしています。':'動画メタデータを読み込んでいます。'});}
     });
     if(active!==state||controller.signal.aborted||operation!==generation){await adapter.close(handle);return null;}
-    state.handle=handle;
+    state.handle=handle;state.loading=false;
     media.setUrl('export',handle.url);
     media.publishMetadata('export',file,video);
     const result={role:'export',fileName:String(file.name||''),fileSize:Number(file.size)||0,width:handle.metadata.width,height:handle.metadata.height,duration:handle.metadata.duration,decoder:handle.metadata.decoder};
@@ -10530,6 +10528,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
     record('standalone-load-ready',result);
     return result;
    }catch(error){
+    state.loading=false;
     const stale=active!==state||operation!==generation||controller.signal.aborted;
     if(!stale){
      active=null;
@@ -10548,6 +10547,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
   generation++;
   const previous=active;active=null;
   if(previous){
+   previous.loading=false;
    previous.controller.abort('Measurement inputs were reset.');
    if(previous.handle)void adapter.close(previous.handle).catch(()=>{});
    pendingTask=previous.task?.catch(()=>{})||Promise.resolve();
@@ -10562,7 +10562,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
   version:'1.0.0',
   loadExport,
   reset,
-  isLoading:()=>!!active?.controller&&!active.controller.signal.aborted,
+  isLoading:()=>active?.loading===true,
   getCurrentFile:()=>active?.file||media.file('export')||null,
   getHandleCount:()=>adapter.getOpenHandleCount()
  });
@@ -10570,24 +10570,27 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
  window.dispatchEvent?.(new CustomEvent('vebl:standalone-media-input-ready',{detail:{version:api.version}}));
 })();
 
-</script>ge adapter for the retained legacy video-load implementation.
+
+</script>
+
+<script data-runtime-module="runtime/01n_media_input_compatibility_bridge.js">
+/* Transitional edge adapter for the retained legacy reference-master loader and input reset.
  * This is the only permitted call site for the retained __vebl media I/O globals.
- * UI and standalone engine modules depend only on this contract; the implementation
- * can be replaced with the new media adapter without changing callers.
+ * Export-video input is served by the standalone media adapter.
  */
 (()=>{'use strict';
  const root=window.VEBL||(window.VEBL=Object.create(null));
  const call=(name,...args)=>{
   const fn=window[name];
-  if(typeof fn!=='function')throw new Error(`Media input compatibility capability is unavailable: ${name}`);
+  if(typeof fn!=='function')throw new Error('Media input compatibility capability is unavailable: '+name);
   return fn(...args);
  };
  const api=Object.freeze({
   contract:'vebl.media-input-compatibility-bridge',
-  version:'1.0.0',
+  version:'1.1.0',
   loadReference(file,options={}){return call('__veblLoadReferenceFile',file,options);},
   loadExport(file,options={}){const loader=root.standaloneMediaInput;if(!loader?.loadExport)throw new Error('新しいメディア入力モジュールを読み込めませんでした。');return loader.loadExport(file,options);},
-  reset(){return call('__veblResetMeasurementInputs')===true;},
+  reset(){const exportReset=root.standaloneMediaInput?.reset?.();const referenceReset=call('__veblResetMeasurementInputs')===true;return exportReset!==false&&referenceReset;},
   notify(role,detail={}){const fn=window.__veblNotifyVideoLoad;if(typeof fn==='function')return fn(role,detail);return null;},
   record(entry={}){const fn=window.__veblRecordVideoLoadEvent;if(typeof fn==='function')return fn(entry);return null;},
   get loadGate(){const gate=window.__veblVideoLoadGate;return gate&&typeof gate==='object'?{...gate}:null;}
