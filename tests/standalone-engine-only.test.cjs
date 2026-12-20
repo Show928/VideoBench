@@ -403,10 +403,13 @@ test('media snapshots and source hashes use shared standalone adapters', async (
   assert.deepEqual(legacyCalls, []);
 });
 
-test('legacy engine readiness updates delegate instead of overwriting standalone readiness', () => {
+test('legacy measurement UI delegates readiness to the shared engine model', () => {
   const legacy = moduleSource('runtime/01_legacy_measurement_engine.js');
-  assert.match(legacy, /window\.VEBL\?\.engine\?\.readiness\?\.refresh\?\.\(\)/);
+  assert.match(legacy, /const engine=window\.VEBL\?\.engine/);
+  assert.match(legacy, /const gate=engine\.readiness\.refresh\(\)/);
+  assert.match(legacy, /window\.__veblGetMeasureGateState=\(\)=>/);
   assert.doesNotMatch(legacy, /window\.__veblSetMeasurementReadiness\?\.\(gate\)/);
+  assert.doesNotMatch(legacy, /v82LoadedMediaFile|getVideoLoadReadiness|isDecodedMediaReady/);
 });
 
 test('legacy workspace and diagnostic views read standalone result/input facades', () => {
@@ -516,7 +519,7 @@ test('engine, master loader and media UI route through standalone media controll
   assert.match(moduleSource('runtime/01o_standalone_export_media_input.js'), /adapter\.openInPlace\(video,mediaFile/);
 });
 
-test('retired legacy video loader is removed and readiness remains synchronized', () => {
+test('retired legacy video loader and duplicate readiness state are removed', () => {
   const legacy = moduleSource('runtime/01_legacy_measurement_engine.js');
   const reference = moduleSource('runtime/01p_standalone_reference_media_input.js');
   const exported = moduleSource('runtime/01o_standalone_export_media_input.js');
@@ -524,13 +527,11 @@ test('retired legacy video loader is removed and readiness remains synchronized'
 
   assert.doesNotMatch(legacy, /function\s+loadVideo\s*\(/);
   assert.doesNotMatch(legacy, /__veblLoadReferenceFile|__veblLoadExportFile|v68PendingVideoLoad|v68VideoLoadGeneration/);
-  assert.match(legacy, /window\.VEBL\?\.engine\?\.readiness\?\.refresh/);
-  assert.match(legacy, /window\.__veblGetMeasureGateState=()=>/);
+  assert.match(legacy, /const gate=engine\.readiness\.refresh\(\)/);
+  assert.match(legacy, /window\.__veblGetMeasureGateState=\(\)=>/);
   assert.doesNotMatch(legacy, /v82LoadedMediaFile|getVideoLoadReadiness|isDecodedMediaReady|__veblSetLegacyMediaLoadedFile/);
   assert.doesNotMatch(reference, /__veblSetLegacyMediaLoadedFile|window\.__veblVideoLoadGate/);
   assert.doesNotMatch(exported, /__veblSetLegacyMediaLoadedFile/);
-  assert.match(reference, /__veblSetLegacyMediaLoadedFile\?\.\('source',file\)/);
-  assert.match(exported, /__veblSetLegacyMediaLoadedFile\?\.\('export',file\)/);
   assert.match(adapter, /vebl\.html-video-media-adapter@1\.2\.0/);
   assert.match(reference, /vebl\.standalone-reference-media-input/);
 });
