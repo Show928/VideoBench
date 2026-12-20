@@ -553,6 +553,34 @@ test('engine, master loader and media UI route through standalone media controll
   assert.match(moduleSource('runtime/01o_standalone_export_media_input.js'), /adapter\.openInPlace\(video,mediaFile/);
 });
 
+test('legacy V64/V82 temporal analyzer is removed while standalone temporal analysis remains wired', () => {
+  const legacy = moduleSource('runtime/01_legacy_measurement_engine.js');
+  const mediaAdapter = moduleSource('runtime/01i_html_video_media_adapter.js');
+  const temporalCore = moduleSource('runtime/01m_continuous_temporal_core.js');
+  const runner = moduleSource('runtime/01h_measurement_runner.js');
+  const uiBridge = moduleSource('runtime/67_standalone_measurement_ui_bridge.js');
+
+  for (const obsolete of [
+    'v64AnalyzeContinuousMotion',
+    'v64AnalyzeContinuousMotionRealtime',
+    'v64AnalyzeOneMotionScene',
+    'v64CaptureLuma',
+    'v64DownloadContinuousCsv',
+    'v82AnalyzeContinuousMotionFromPts',
+    'v82DecodeTemporalVideo',
+    'v82BuildPtsScene',
+    '__VEBL_V82_TEMPORAL_CORE',
+    '__VEBL_V82_TEMPORAL_DIAGNOSTICS',
+    'V64_MOTION_SCENE_INDICES'
+  ]) assert.equal(legacy.includes(obsolete), false, 'obsolete legacy temporal API remains: ' + obsolete);
+
+  assert.match(mediaAdapter, /root\.continuousTemporalCore/);
+  assert.match(mediaAdapter, /analyzeContinuousTemporal/);
+  assert.match(temporalCore, /computeTemporalPairMetrics/);
+  assert.match(runner, /media\.analyzeContinuousTemporal/);
+  assert.match(uiBridge, /continuousTemporalCsv/);
+});
+
 test('legacy sync and PTS helpers are removed in favor of the standalone visual anchor module', () => {
   const legacy = moduleSource('runtime/01_legacy_measurement_engine.js');
   const sync = moduleSource('runtime/01k_visual_anchor_sync.js');
