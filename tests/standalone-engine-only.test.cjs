@@ -101,3 +101,28 @@ test('the existing engine selector remains checked and visually unchanged', () =
   assert.ok(controls.includes("checkbox.style.cssText='margin-top:3px;accent-color:var(--accent,#0f6868);';"));
   assert.ok(controls.includes('<strong>新測定エンジンを使用（先行運用）</strong>'));
 });
+
+test('session history captures standalone run data and no longer reads legacy result/input state', () => {
+  const history = moduleSource('runtime/33_session_history.js');
+  const bridge = moduleSource('runtime/67_standalone_measurement_ui_bridge.js');
+
+  assert.match(bridge, /getLastRun:\(\)=>\{if\(!last\)return null;/);
+  assert.match(bridge, /current=root\.media\?\.files\?\.\(\)\|\|\{\}/);
+  assert.match(bridge, /isCurrent:current\.reference===entry\.request\.files\.reference&&current\.export===entry\.request\.files\.export/);
+
+  assert.match(history, /standaloneMeasurementUI\?\.getLastRun\?\.\(\)/);
+  assert.match(history, /run\.result\?\.status!=='completed'/);
+  assert.match(history, /run\.isCurrent!==true/);
+  assert.match(history, /const mode=request\.workflow/);
+  assert.match(history, /window\.VEBL\?\.media\?\.snapshot\?\.\(\)/);
+  assert.doesNotMatch(history, /window\.VEBL\.engine\.(?:results\.last|inputs\.(?:snapshot|areCurrent))\(/);
+});
+
+test('standalone history record keeps the existing record core and data schema', () => {
+  const history = moduleSource('runtime/33_session_history.js');
+  assert.match(history, /HistoryCore\.makeRunKey\(createdAt,inputs\)/);
+  assert.match(history, /HistoryCore\.createRunRecord\(/);
+  assert.match(history, /HistoryCore\.fromLegacyRecords\(/);
+  assert.match(history, /openLegacyRecords\(/);
+  assert.match(history, /HistoryCore\.snapshotList\(records\)/);
+});
