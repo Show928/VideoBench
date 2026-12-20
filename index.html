@@ -9258,9 +9258,13 @@ Object.defineProperty(window, 'v12Queue', {configurable:true, get:()=>v12Queue, 
   onChange:listener=>on('vebl:media-updated',listener)
  });
  const inputs=Object.freeze({
-  snapshot:()=>optional('__veblGetInputSnapshot')||{source:null,export:null},
-  files:()=>optional('__veblGetMeasurementFiles')||{reference:null,export:null},
-  areCurrent:()=>!!optional('__veblAreMeasurementInputsCurrent'),
+  snapshot:()=>{
+   const media=window.VEBL?.media?.snapshot?.()||{};
+   const view=value=>value?.file?{...value.file,width:value.width||null,height:value.height||null,duration:value.duration??null}:null;
+   return{source:view(media.reference),export:view(media.export)};
+  },
+  files:()=>window.VEBL?.media?.files?.()||{reference:null,export:null},
+  areCurrent:()=>window.VEBL?.standaloneMeasurementUI?.getLastRun?.()?.isCurrent===true,
   loadReference:(file,options)=>call('__veblLoadReferenceFile',file,options),
   loadExport:file=>call('__veblLoadExportFile',file),
   sourceSha256:()=>optional('__veblGetSourceSha256')
