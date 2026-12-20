@@ -167,4 +167,4 @@ Until these gates pass, the old runtime must not be deleted or reported as fully
 ### Verification
 
 - Added dedicated tests for the compatibility bridge contract and the rule that only the bridge may reference the legacy media-I/O globals.
-- Latest regression CI for the updated bridge is pending; the previous verified CI remains [92/92 PASS](https://github.com/Show928/VideoBench/actions/runs/50565645376).
+- GitHub Actions run [#50566537967](https://github.com/Show928/VideoBench/actions/runs/50566537967), source commit `4742071cbdf90c3163c2d2cce0c08c7f69a54f1d`: **94/94 tests passed, 0 failed**. The workflow installed Chromium, Firefox and WebKit and completed all existing regression steps.
