@@ -232,3 +232,20 @@ Until these gates pass, the old runtime must not be deleted or reported as fully
 ### Remaining caveat
 
 - The one Chromium file-chooser timeout is not reproducible in subsequent runs, but the test currently does not emit a full DOM/focus/page-error snapshot when the chooser event times out. Add that diagnostic payload if the timeout recurs. Physical iPadOS Safari / Chrome for iOS validation remains a separate pending acceptance step.
+
+## 2026-12-20 — Final readiness compatibility aliases removed
+
+### Implemented
+
+- Removed the remaining `window.__veblGetMeasureGateState` and `window.__veblUpdateAnalyze` globals.
+- The legacy UI's local `updateAnalyze()` now refreshes the shared engine readiness directly; the measurement-start path independently reads `window.VEBL.engine.readiness.refresh()` before starting the runner.
+- Removed the final fallback uses and exports of `__veblNotifyVideoLoad` and `__veblRecordVideoLoadEvent`; standalone media controllers now publish progress and diagnostics only through `VEBL.mediaInputDiagnostics` and the shared event channel.
+- The only retained legacy media operation behind the bridge is input reset, which still coordinates result invalidation, cleanup and verified-master restoration.
+
+### Verification and failure review
+
+- Removing the compatibility aliases caused two expected stale source-pattern tests in run [#50592201285](https://github.com/Show928/VideoBench/actions/runs/50592201285). They still required the aliases that the code had just removed; no browser or measurement runtime test failed.
+- Updated those tests to assert direct shared-engine readiness and the absence of the obsolete aliases.
+- Final GitHub Actions run [#50592212617](https://github.com/Show928/VideoBench/actions/runs/50592212617), source commit `b3f7264cee3faf2b8697dc0e71ce9c2595ece9f3`: **108/108 tests passed, 0 failed**. The keyboard picker test passed across Chromium, Firefox and WebKit.
+- GitHub Pages deployment run [#50592211582](https://github.com/Show928/VideoBench/actions/runs/50592211582) completed successfully for that source commit.
+- Final static scan: no `loadVideo()`, old loader globals, v68/v82 duplicate readiness state, legacy readiness aliases, or legacy progress/diagnostic wrapper globals remain in `index.html`.
