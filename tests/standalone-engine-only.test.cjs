@@ -476,7 +476,7 @@ test('media input bridge isolates legacy loading, progress, reset and diagnostic
   assert.equal(api.reset(), true);
   api.notify('export', { phase: 'ready' });
   api.record({ role: 'export', event: 'complete' });
-  assert.deepEqual(api.loadGate, gate);
+  assert.deepEqual({ ...api.loadGate }, gate);
   assert.equal(calls[0][0], 'reference');
   assert.equal(calls[0][1], file);
   assert.equal(calls[0][2], options);
@@ -495,7 +495,7 @@ test('engine, master loader and media UI use the single media-input compatibilit
   assert.match(api, /root\.mediaInputBridge\.loadExport/);
   assert.match(api, /root\.mediaInputBridge\.reset/);
   assert.doesNotMatch(api, /__veblLoadReferenceFile|__veblLoadExportFile|__veblResetMeasurementInputs|window\\.__veblVideoLoadGate/);
-  assert.match(api, /root\\.mediaInputBridge\\?\\.loadGate/);
+  assert.match(api, /root\.mediaInputBridge\?\.loadGate/);
   assert.doesNotMatch(master, /__veblNotifyVideoLoad|__veblRecordVideoLoadEvent|window\.__veblVideoLoadGate/);
   assert.doesNotMatch(mediaUi, /__veblRecordVideoLoadEvent/);
   for (const name of ['__veblLoadReferenceFile', '__veblLoadExportFile', '__veblResetMeasurementInputs', '__veblNotifyVideoLoad', '__veblRecordVideoLoadEvent', '__veblVideoLoadGate']) {
