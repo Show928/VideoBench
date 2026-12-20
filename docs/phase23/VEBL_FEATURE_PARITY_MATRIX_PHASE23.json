@@ -21,7 +21,7 @@
       "Automatic history capture uses the standalone run snapshot and shared media-resource state; legacy history import and stored record schema remain unchanged.",
       "Workspace, master-loader, reproducibility and spatial/color diagnostic views route active inputs/results/readiness through the shared engine facade.",
       "V65/V66 scene context is passed explicitly; no shared window-global scene index is used.",
-      "All six remaining legacy media I/O API references are isolated in the single media-input compatibility bridge; the underlying loader/reset behavior remains legacy until the new media adapter fully covers retry, iOS gestures, URL cleanup, cancellation and master restoration.",
+      "The six remaining legacy media I/O globals (load reference, load export, reset, progress notification, load event, and load-gate snapshot) are referenced only by runtime/01n_media_input_compatibility_bridge.js. The bridge still delegates to legacy implementations until the new media adapter has verified retry, iOS user-gesture, URL cleanup, cancellation and master-restore parity.",
       "Legacy V65–V73 diagnostic compatibility and workspace/project migration are still bundled."
     ],
     "standaloneUiBridgeVersion": "1.2.0",
@@ -69,7 +69,22 @@
     "remainingLegacyMediaIoReferences": "isolated_to_runtime/01n_media_input_compatibility_bridge.js",
     "legacyMediaIoFacadeDirectConsumers": [
       "runtime/01n_media_input_compatibility_bridge.js"
-    ]
+    ],
+    "legacyMediaIoReferences": "centralized_in_runtime/01n_media_input_compatibility_bridge.js",
+    "mediaIoBridgeRegression": {
+      "runId": 50566537967,
+      "sourceCommit": "4742071cbdf90c3163c2d2cce0c08c7f69a54f1d",
+      "totalTests": 94,
+      "passed": 94,
+      "failed": 0,
+      "dedicatedStandaloneMigrationTests": 21,
+      "browserEngines": [
+        "Chromium",
+        "Firefox",
+        "WebKit"
+      ],
+      "conclusion": "success"
+    }
   },
   "statusDefinitions": {
     "integrated_verified": "Connected to the standalone runner and exercised in browser or regression tests; this does not imply complete V94 master parity unless explicitly stated.",
