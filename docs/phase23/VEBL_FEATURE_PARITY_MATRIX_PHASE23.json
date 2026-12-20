@@ -1,6 +1,6 @@
 {
   "schema": "VEBL-FeatureParityMatrix-Phase23-1.0",
-  "generatedAt": "2026-12-07T00:10:00+09:00",
+  "generatedAt": "2026-12-20T10:18:00+09:00",
   "baseline": "V94 reference implementation included in runtime/01_legacy_measurement_engine.js and legacy workspace compatibility modules",
   "currentBuild": {
     "phase": "phase23-v64-runner-integration",
@@ -13,21 +13,22 @@
     "legacyMeasurementStartFallbackAvailable": false,
     "legacyMeasurementCancelFallbackAvailable": false,
     "legacyRuntimeBundlePresent": true,
-    "migrationPolicyAuditDate": "2026-12-18",
+    "migrationPolicyAuditDate": "2026-12-20",
     "migrationPolicyNotes": [
       "Normal measurement start and cancel actions are pinned to the standalone runner.",
-      "Input metadata/current-file state, settings reads/writes, workflow mode/scope, and readiness are now backed by standalone/shared state models.",
+      "Input metadata/current-file state, settings reads/writes, workflow mode/scope, and readiness are backed by standalone/shared state models.",
       "Preview and all result exports use standalone results only and fail closed if no standalone result exists.",
       "Automatic history capture uses the standalone run snapshot and shared media-resource state; legacy history import and stored record schema remain unchanged.",
-      "The legacy runtime remains bundled for reference/master and export video loading, in-flight load cancellation/reset, workspace migration and diagnostics; full removal is still blocked by feature-parity acceptance."
+      "Workspace, master-loader, reproducibility and diagnostic views now route active inputs/results/readiness through the shared engine facade.",
+      "The old media loader and reset implementation remain required for retry, iOS user-gesture loading, cancellation, progress diagnostics and master restoration. Legacy V65–V73 diagnostic compatibility and workspace/project migration also remain."
     ],
     "standaloneUiBridgeVersion": "1.2.0",
-    "standaloneResultAndHistoryIsolation": "implemented_pending_ci",
+    "standaloneResultAndHistoryIsolation": "implemented",
     "legacyPreviewFallbackAvailable": false,
     "legacyExportFallbackAvailable": false,
     "legacyHistoryResultInputDependency": false,
     "standaloneWorkflowModelVersion": "1.0.0",
-    "standaloneReadinessModel": "implemented_pending_ci",
+    "standaloneReadinessModel": "implemented",
     "inputSnapshotSource": "vebl.media",
     "settingsSource": "VEBL_MEASUREMENT_SETTINGS_MODEL_V1",
     "workflowSource": "vebl.measurementWorkflow",
@@ -37,7 +38,15 @@
     "legacyWorkflowModeFacadeAvailable": false,
     "legacyReadinessGateConsumedByActiveRunner": false,
     "legacyMediaLoadingStillRequired": true,
-    "legacyInputResetStillRequired": true
+    "legacyInputResetStillRequired": true,
+    "standaloneEngineApiVersion": "1.7.0",
+    "legacyWorkspaceReportInputGateReads": "routed_through_engine_facade",
+    "legacyMasterLoaderInputGateReads": "routed_through_engine_facade",
+    "legacyDiagnosticReportReads": "routed_through_engine_results_facade",
+    "engineStatusSource": "standalone-execution-model",
+    "legacyReportGlobalReadByActiveViews": false,
+    "legacyBusyStateReadByEngineFacade": false,
+    "legacyDiagnosticCompatibilityStillRequired": true
   },
   "statusDefinitions": {
     "integrated_verified": "Connected to the standalone runner and exercised in browser or regression tests; this does not imply complete V94 master parity unless explicitly stated.",
