@@ -515,6 +515,22 @@ test('engine, master loader and media UI route through standalone media controll
   assert.doesNotMatch(referenceInput, /\.play\(/);
   assert.match(moduleSource('runtime/01o_standalone_export_media_input.js'), /adapter\.openInPlace\(video,file/);
 });
+
+test('retired legacy video loader is removed and readiness remains synchronized', () => {
+  const legacy = moduleSource('runtime/01_legacy_measurement_engine.js');
+  const reference = moduleSource('runtime/01p_standalone_reference_media_input.js');
+  const exported = moduleSource('runtime/01o_standalone_export_media_input.js');
+  const adapter = moduleSource('runtime/01i_html_video_media_adapter.js');
+
+  assert.doesNotMatch(legacy, /function\s+loadVideo\s*\(/);
+  assert.doesNotMatch(legacy, /__veblLoadReferenceFile|__veblLoadExportFile|v68PendingVideoLoad|v68VideoLoadGeneration/);
+  assert.match(legacy, /window\.__veblSetLegacyMediaLoadedFile/);
+  assert.match(reference, /__veblSetLegacyMediaLoadedFile\?\.\('source',file\)/);
+  assert.match(exported, /__veblSetLegacyMediaLoadedFile\?\.\('export',file\)/);
+  assert.match(adapter, /vebl\.html-video-media-adapter@1\.2\.0/);
+  assert.match(reference, /vebl\.standalone-reference-media-input/);
+});
+
 test('export video input is loaded through the standalone media adapter and shared media state', async () => {
   const source = moduleSource('runtime/01o_standalone_export_media_input.js');
   const video = { id: 'exportVideo' };
