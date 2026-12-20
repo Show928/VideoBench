@@ -4,7 +4,7 @@
   "baseline": "V94 reference implementation included in runtime/01_legacy_measurement_engine.js and legacy workspace compatibility modules",
   "currentBuild": {
     "phase": "phase23-v64-runner-integration",
-    "runtimeModules": 89,
+    "runtimeModules": 90,
     "legacyEnginePresent": true,
     "legacyWorkspaceCompatibilityPresent": true,
     "standaloneRunnerVersion": "vebl.measurement-runner@1.1.0",
@@ -21,7 +21,8 @@
       "Automatic history capture uses the standalone run snapshot and shared media-resource state; legacy history import and stored record schema remain unchanged.",
       "Workspace, master-loader, reproducibility and spatial/color diagnostic views route active inputs/results/readiness through the shared engine facade.",
       "V65/V66 scene context is passed explicitly; no shared window-global scene index is used.",
-      "The old media loader and reset implementation remain required for retry, iOS user-gesture loading, cancellation, progress diagnostics and master restoration. Legacy V65–V73 diagnostic compatibility and workspace/project migration also remain."
+      "All six remaining legacy media I/O API references are isolated in the single media-input compatibility bridge; the underlying loader/reset behavior remains legacy until the new media adapter fully covers retry, iOS gestures, URL cleanup, cancellation and master restoration.",
+      "Legacy V65–V73 diagnostic compatibility and workspace/project migration are still bundled."
     ],
     "standaloneUiBridgeVersion": "1.2.0",
     "standaloneResultAndHistoryIsolation": "verified",
@@ -40,7 +41,7 @@
     "legacyReadinessGateConsumedByActiveRunner": false,
     "legacyMediaLoadingStillRequired": true,
     "legacyInputResetStillRequired": true,
-    "standaloneEngineApiVersion": "1.7.0",
+    "standaloneEngineApiVersion": "1.9.0",
     "legacyWorkspaceReportInputGateReads": "routed_through_engine_facade",
     "legacyMasterLoaderInputGateReads": "routed_through_engine_facade",
     "legacyDiagnosticReportReads": "routed_through_engine_results_facade",
@@ -63,7 +64,12 @@
         "WebKit"
       ],
       "conclusion": "success"
-    }
+    },
+    "mediaInputCompatibilityBridge": "vebl.media-input-compatibility-bridge@1.0.0",
+    "remainingLegacyMediaIoReferences": "isolated_to_runtime/01n_media_input_compatibility_bridge.js",
+    "legacyMediaIoFacadeDirectConsumers": [
+      "runtime/01n_media_input_compatibility_bridge.js"
+    ]
   },
   "statusDefinitions": {
     "integrated_verified": "Connected to the standalone runner and exercised in browser or regression tests; this does not imply complete V94 master parity unless explicitly stated.",
