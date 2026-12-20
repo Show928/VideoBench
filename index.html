@@ -9273,15 +9273,19 @@ Object.defineProperty(window, 'v12Queue', {configurable:true, get:()=>v12Queue, 
   reset:()=>call('__veblResetMeasurementSettings')
  });
  const results=Object.freeze({
-  last:()=>optional('__veblGetResultSnapshot')?.report||optional('__veblGetLastReport'),
-  lastRun:()=>optional('__veblGetLastRun'),
+  last:()=>optional('__veblGetResultSnapshot')?.report||window.VEBL?.standaloneMeasurementUI?.getLastReport?.()||null,
+  lastRun:()=>window.VEBL?.standaloneMeasurementUI?.getLastRun?.()?.result||null,
   snapshot:()=>optional('__veblGetResultSnapshot'),
   commit:model=>call('__veblCommitResultSnapshot',model),
   clear:reason=>optional('__veblClearResultSnapshot',reason),
-  isCurrent:()=>!!optional('__veblAreMeasurementInputsCurrent')
+  isCurrent:()=>window.VEBL?.standaloneMeasurementUI?.getLastRun?.()?.isCurrent===true
  });
  const preview=Object.freeze({
-  prepare:index=>{const ui=window.VEBL?.standaloneMeasurementUI;if(ui?.hasResult?.())return ui.preparePreview(index);return call('__veblPreparePreviewRow',index);}
+  prepare:index=>{
+   const ui=window.VEBL?.standaloneMeasurementUI;
+   if(!ui?.hasResult?.())throw new Error('新測定エンジンの結果がありません。測定を完了してからプレビューしてください。');
+   return ui.preparePreview(index);
+  }
  });
  const execution=Object.freeze({
   snapshot:()=>optional('__veblGetExecutionSnapshot')||null,
@@ -9289,11 +9293,11 @@ Object.defineProperty(window, 'v12Queue', {configurable:true, get:()=>v12Queue, 
   onReadinessChange:listener=>on('vebl:readiness-updated',listener)
  });
  const exportsApi=Object.freeze({
-  sampleCsv:()=>{const ui=window.VEBL?.standaloneMeasurementUI;if(ui?.hasResult?.())return ui.exports.sampleCsv();return call('__veblDownloadSampleCsv');},
-  scoreCsv:()=>{const ui=window.VEBL?.standaloneMeasurementUI;if(ui?.hasResult?.())return ui.exports.scoreCsv();return call('__veblDownloadScoreCsv');},
-  reportJson:()=>{const ui=window.VEBL?.standaloneMeasurementUI;if(ui?.hasResult?.())return ui.exports.reportJson();return call('__veblDownloadReportJson');},
-  continuousTemporalCsv:()=>{const ui=window.VEBL?.standaloneMeasurementUI;if(ui?.hasResult?.())return ui.exports.continuousTemporalCsv();return call('__veblDownloadContinuousCsv');},
-  resultBundle:()=>{const ui=window.VEBL?.standaloneMeasurementUI;if(ui?.hasResult?.())return ui.exports.resultBundle();return call('__veblDownloadResultBundle');}
+  sampleCsv:()=>{const ui=window.VEBL?.standaloneMeasurementUI;if(!ui?.hasResult?.())throw new Error('新測定エンジンの結果がありません。');return ui.exports.sampleCsv();},
+  scoreCsv:()=>{const ui=window.VEBL?.standaloneMeasurementUI;if(!ui?.hasResult?.())throw new Error('新測定エンジンの結果がありません。');return ui.exports.scoreCsv();},
+  reportJson:()=>{const ui=window.VEBL?.standaloneMeasurementUI;if(!ui?.hasResult?.())throw new Error('新測定エンジンの結果がありません。');return ui.exports.reportJson();},
+  continuousTemporalCsv:()=>{const ui=window.VEBL?.standaloneMeasurementUI;if(!ui?.hasResult?.())throw new Error('新測定エンジンの結果がありません。');return ui.exports.continuousTemporalCsv();},
+  resultBundle:()=>{const ui=window.VEBL?.standaloneMeasurementUI;if(!ui?.hasResult?.())throw new Error('新測定エンジンの結果がありません。');return ui.exports.resultBundle();}
  });
  const workflow=Object.freeze({
   getMode:()=>optional('__veblGetModeSnapshot')||{mode:'easy',scope:'overall'},
