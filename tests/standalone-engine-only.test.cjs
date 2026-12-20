@@ -513,7 +513,7 @@ test('engine, master loader and media UI route through standalone media controll
   assert.match(referenceInput, /'object-url','srcObject-blob'/);
   assert.match(referenceInput, /'verified-http-url'/);
   assert.doesNotMatch(referenceInput, /\.play\(/);
-  assert.match(moduleSource('runtime/01o_standalone_export_media_input.js'), /adapter\.openInPlace\(video,file/);
+  assert.match(moduleSource('runtime/01o_standalone_export_media_input.js'), /adapter\.openInPlace\(video,mediaFile/);
 });
 
 test('retired legacy video loader is removed and readiness remains synchronized', () => {
