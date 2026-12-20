@@ -16,10 +16,11 @@
     "migrationPolicyAuditDate": "2026-12-20",
     "migrationPolicyNotes": [
       "Normal measurement start and cancel actions are pinned to the standalone runner.",
-      "Input metadata/current-file state, settings reads/writes, workflow mode/scope, and readiness are backed by standalone/shared state models.",
+      "Input metadata/current-file state, settings reads/writes, workflow mode/scope, readiness and engine status are backed by standalone/shared state models.",
       "Preview and all result exports use standalone results only and fail closed if no standalone result exists.",
       "Automatic history capture uses the standalone run snapshot and shared media-resource state; legacy history import and stored record schema remain unchanged.",
-      "Workspace, master-loader, reproducibility and diagnostic views now route active inputs/results/readiness through the shared engine facade.",
+      "Workspace, master-loader, reproducibility and spatial/color diagnostic views route active inputs/results/readiness through the shared engine facade.",
+      "V65/V66 scene context is passed explicitly; no shared window-global scene index is used.",
       "The old media loader and reset implementation remain required for retry, iOS user-gesture loading, cancellation, progress diagnostics and master restoration. Legacy V65–V73 diagnostic compatibility and workspace/project migration also remain."
     ],
     "standaloneUiBridgeVersion": "1.2.0",
@@ -46,7 +47,9 @@
     "engineStatusSource": "standalone-execution-model",
     "legacyReportGlobalReadByActiveViews": false,
     "legacyBusyStateReadByEngineFacade": false,
-    "legacyDiagnosticCompatibilityStillRequired": true
+    "legacyDiagnosticCompatibilityStillRequired": true,
+    "legacyDiagnosticSceneContext": "explicit-argument",
+    "legacyDiagnosticSceneGlobalAvailable": false
   },
   "statusDefinitions": {
     "integrated_verified": "Connected to the standalone runner and exercised in browser or regression tests; this does not imply complete V94 master parity unless explicitly stated.",
