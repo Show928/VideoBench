@@ -408,3 +408,28 @@ test('legacy engine readiness updates delegate instead of overwriting standalone
   assert.match(legacy, /window\.VEBL\?\.engine\?\.readiness\?\.refresh\?\.\(\)/);
   assert.doesNotMatch(legacy, /window\.__veblSetMeasurementReadiness\?\.\(gate\)/);
 });
+
+test('legacy workspace and diagnostic views read standalone result/input facades', () => {
+  const workspace = moduleSource('runtime/09_legacy_workspace_compatibility.js');
+  const integrity = moduleSource('runtime/18_reproducibility_audit.js');
+  const spatial = moduleSource('runtime/42_spatial_quality_ui.js');
+  const color = moduleSource('runtime/43_color_banding_ui.js');
+
+  for (const source of [workspace, integrity, spatial, color]) {
+    assert.doesNotMatch(source, /window\.__veblGetLastReport\?\.\(\)/);
+  }
+  assert.match(workspace, /engine\?\.results\?\.last\?\.\(\)/);
+  assert.match(workspace, /engine\?\.inputs\?\.areCurrent\?\.\(\)/);
+  assert.match(workspace, /engine\?\.inputs\?\.sourceSha256\?\.\(\)/);
+  assert.match(integrity, /engine\?\.results\?\.last\?\.\(\)/);
+  assert.match(spatial, /engine\?\.results\?\.last\?\.\(\)/);
+  assert.match(color, /engine\?\.results\?\.last\?\.\(\)/);
+});
+
+test('master loader reads active readiness and input files from standalone engine facades', () => {
+  const loader = moduleSource('runtime/11_universal_master_loader.js');
+  assert.doesNotMatch(loader, /window\.__veblGetMeasureGateState\?\.\(\)/);
+  assert.doesNotMatch(loader, /window\.__veblGetMeasurementFiles\?\.\(\)/);
+  assert.match(loader, /window\.VEBL\?\.engine\?\.readiness\?\.get\?\.\(\)/);
+  assert.match(loader, /window\.VEBL\?\.engine\?\.inputs\?\.files\?\.\(\)/);
+});
