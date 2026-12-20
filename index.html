@@ -10135,6 +10135,43 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
     return handle;
    }catch(error){try{video.pause();video.removeAttribute('src');video.load();video.remove();}catch(_){}try{Url.revokeObjectURL(url);}catch(_){}handles.delete(handle);throw error;}
   };
+  // Load a selected file into an app-owned, already mounted video element.
+  // The adapter owns the object URL and load lifecycle, but never moves or restyles the UI element.
+  const openInPlace=async(video,file,{role='media',signal,onProgress}={})=>{
+   assertActive(signal);
+   if(!video||typeof video.addEventListener!=='function')throw new TypeError(String(role)+': an existing HTMLVideoElement is required.');
+   if(!video.isConnected)throw new Error(String(role)+': existing video element is not connected to the document.');
+   if(!file||typeof file.arrayBuffer!=='function'||!(Number(file.size)>0))throw new TypeError(String(role)+': a non-empty Blob/File is required.');
+   if(typeof Url?.createObjectURL!=='function')throw new Error('URL.createObjectURL is unavailable in this browser.');
+   for(const previous of [...handles])if(previous.video===video&&!previous.closed)await close(previous);
+   assertActive(signal);
+   const url=Url.createObjectURL(file),handle={role:String(role),file,url,video,canvas:null,context:null,closed:false,metadata:null,ownedVideo:false,managedSource:true,restoreCurrentTime:0};
+   handles.add(handle);
+   const cleanup=()=>{
+    if(handle.closed)return;
+    handle.closed=true;handles.delete(handle);
+    try{video.pause();if('srcObject' in video)video.srcObject=null;video.removeAttribute('src');video.load();}catch(_){}
+    try{Url.revokeObjectURL(url);}catch(_){}
+   };
+   try{
+    try{video.pause();if('srcObject' in video)video.srcObject=null;video.removeAttribute('src');video.load();}catch(_){}
+    video.preload='auto';
+    onProgress?.(8);
+    const metadataReady=eventPromise(video,['loadedmetadata'],['error','abort'],timeoutMs,signal,String(role)+' metadata');
+    video.src=url;video.load();
+    await metadataReady;
+    assertActive(signal);
+    if(!(video.videoWidth>0&&video.videoHeight>0&&Number.isFinite(video.duration)&&video.duration>0))throw new Error(String(role)+': invalid video metadata (width/height/duration).');
+    onProgress?.(48);
+    if(video.readyState<2)await eventPromise(video,['loadeddata','canplay'],['error','abort'],timeoutMs,signal,String(role)+' first frame');
+    assertActive(signal);
+    video.pause();
+    const rVfc=typeof video.requestVideoFrameCallback==='function';
+    handle.metadata=Object.freeze({width:video.videoWidth,height:video.videoHeight,duration:video.duration,fps:null,codec:null,pixelFormat:null,bitDepth:null,colorSpace:null,transfer:null,range:null,rotation:0,decoder:'HTMLVideoElement',capabilities:{requestVideoFrameCallback:rVfc,frameTimestampVerified:rVfc,canvas2d:true,seekable:!!video.seekable?.length}});
+    onProgress?.(100);
+    return handle;
+   }catch(error){cleanup();throw error;}
+  };
   const attach=async(video,{role='media',file=null,signal}={})=>{
    assertActive(signal);
    if(!video||typeof video.addEventListener!=='function')throw new TypeError(`${role}: an existing HTMLVideoElement is required.`);
@@ -10414,6 +10451,12 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
   };
   const close=async handle=>{
    if(!handle||handle.closed)return;handle.closed=true;handles.delete(handle);
+   if(handle.ownedVideo===false&&handle.managedSource===true){
+    try{handle.video.pause();if('srcObject' in handle.video)handle.video.srcObject=null;handle.video.removeAttribute('src');handle.video.load();}catch(_){}
+    try{handle.canvas&&(handle.canvas.width=1,handle.canvas.height=1);}catch(_){}
+    try{Url.revokeObjectURL(handle.url);}catch(_){}
+    return;
+   }
    if(handle.ownedVideo===false){
     try{handle.video.pause();if(Number.isFinite(handle.restoreCurrentTime)&&handle.video.readyState>=1&&Math.abs(Number(handle.video.currentTime)-handle.restoreCurrentTime)>.002)await seekTo(handle.video,handle.restoreCurrentTime,null,seekTimeoutMs,{role:handle.role});}catch(_){}
     try{handle.canvas&&(handle.canvas.width=1,handle.canvas.height=1);}catch(_){}
@@ -10425,7 +10468,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
    try{Url.revokeObjectURL(handle.url);}catch(_){}
   };
   const closeAll=async()=>{for(const h of [...handles])await close(h);};
-  return Object.freeze({contract:'vebl.media.html-video',version:VERSION,name:'HTMLVideoElement + Canvas2D',open,attach,capture,captureFingerprint,capturePresentedFingerprint,analyzeContinuousTemporal,close,closeAll,validatePresentedFrame:validatePresented,getOpenHandleCount:()=>handles.size});
+  return Object.freeze({contract:'vebl.media.html-video',version:VERSION,name:'HTMLVideoElement + Canvas2D',open,openInPlace,attach,capture,captureFingerprint,capturePresentedFingerprint,analyzeContinuousTemporal,close,closeAll,validatePresentedFrame:validatePresented,getOpenHandleCount:()=>handles.size});
  }
  const api=Object.freeze({contract:'vebl.html-video-media-adapter',version:VERSION,create});
  Object.defineProperty(root,'htmlVideoMediaAdapter',{configurable:false,enumerable:true,writable:false,value:api});
