@@ -35,8 +35,6 @@
  root.mediaInputDiagnostics=diagnostics;
  window.__VEBL_V82_LOAD_DIAGNOSTICS=log;
  window.__VEBL_EXPORT_VIDEO_DIAGNOSTICS=exportLog;
- window.__veblNotifyVideoLoad=notify;
- window.__veblRecordVideoLoadEvent=record;
  let generation=0,active=null,pendingTask=Promise.resolve();
  const retryable=new Set(['NETWORK','RESOURCE_NOT_SELECTED','TIMEOUT_METADATA','TIMEOUT_FIRST_FRAME','TIMEOUT_TOTAL']);
  const appleWebKit=()=>{
