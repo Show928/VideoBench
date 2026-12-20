@@ -168,3 +168,40 @@ Until these gates pass, the old runtime must not be deleted or reported as fully
 
 - Added dedicated tests for the compatibility bridge contract and the rule that only the bridge may reference the legacy media-I/O globals.
 - GitHub Actions run [#50566537967](https://github.com/Show928/VideoBench/actions/runs/50566537967), source commit `4742071cbdf90c3163c2d2cce0c08c7f69a54f1d`: **94/94 tests passed, 0 failed**. The workflow installed Chromium, Firefox and WebKit and completed all existing regression steps.
+
+## 2026-12-20 — Reference/export media loading migrated; legacy loader removed
+
+### Implemented
+
+- Added `runtime/01p_standalone_reference_media_input.js` and routed reference-master selection through `VEBL.standaloneReferenceMediaInput`.
+- Expanded the standalone export controller (`runtime/01o_standalone_export_media_input.js`) to own comparison-video loading, bounded retry, cancellation and iOS recovery.
+- Preserved the existing native file inputs, associated labels, picker wrappers and status/badge presentation. On Apple mobile WebKit, both roles retain the visible inline preview and explicit tap-to-retry behavior; playback is not required to establish readiness.
+- Retained the bounded source strategies:
+  - Desktop: Object URL.
+  - Apple mobile WebKit: Object URL, followed by Blob `srcObject` when source selection fails.
+  - Reference master only: same-origin HTTPS fallback is permitted only after the master loader verifies the expected byte size and SHA-256.
+- Retained MP4 MIME normalization for selected `.mp4` files whose `File.type` is empty or generic; the original selected File remains the measurement input and identity.
+- Added adapter-level source-selection timeout handling and a first-frame Canvas readback check. Stale loads are cancelled before replacement, and cleanup only releases a source still owned by that operation.
+- Removed the retired `loadVideo()` implementation, `__veblLoadReferenceFile`, `__veblLoadExportFile`, and the old v68 pending-load/generation state from the active HTML runtime.
+- Kept a narrow readiness synchronization shim (`__veblSetLegacyMediaLoadedFile`) for the existing readiness UI and retained the old input-reset routine behind the routing facade; this does not route media loading back through the old loader.
+
+### Preserved behavior
+
+- The master size check and SHA-256 verification in `runtime/11_universal_master_loader.js` remain unchanged.
+- Easy × Overall remains 256 samples across 16 scenes.
+- Sampling rules, synchronization policy, category weights, score formulas, result schema and page layout/CSS were not changed.
+- History import, workspace/project database migration and legacy diagnostic compatibility were not removed in this media-loader migration.
+
+### Verification
+
+- GitHub Actions run [#50590678890](https://github.com/Show928/VideoBench/actions/runs/50590678890), source commit `05b2f90950a7980a82e94f7d33f1e3580919b428`: **108/108 tests passed, 0 failed**. The workflow installed Chromium, Firefox and WebKit and completed the browser regression steps.
+- GitHub Pages deployment run [#50590677768](https://github.com/Show928/VideoBench/actions/runs/50590677768) completed successfully for the same source commit.
+- Static scan: 92 runtime modules, no duplicate runtime module tags, and no remaining active `loadVideo()`, `__veblLoadReferenceFile`, `__veblLoadExportFile`, `v68PendingVideoLoad` or `v68VideoLoadGeneration` definitions/references in `index.html`.
+
+### Remaining compatibility dependencies and validation boundary
+
+- `runtime/01_legacy_measurement_engine.js` and `runtime/09_legacy_workspace_compatibility.js` remain bundled. They still contain legacy measurement/report and workspace/project database migration behavior.
+- Input reset still uses the legacy reset routine as a compatibility boundary so result invalidation, state cleanup and the universal-master restore flow remain intact.
+- Some V65–V73 diagnostic/report compatibility fields and old workspace import paths still depend on legacy globals.
+- Actual iPadOS Safari / Chrome for iOS device validation remains pending. Playwright WebKit CI is not a substitute for physical-device validation.
+- Official-master 256-sample V94 parity acceptance, seven-scene V64 acceptance, Manual Custom master parity and persistent-origin history restore remain separate acceptance gates.
