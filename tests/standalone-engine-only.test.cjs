@@ -553,6 +553,32 @@ test('engine, master loader and media UI route through standalone media controll
   assert.match(moduleSource('runtime/01o_standalone_export_media_input.js'), /adapter\.openInPlace\(video,mediaFile/);
 });
 
+test('legacy sync and PTS helpers are removed in favor of the standalone visual anchor module', () => {
+  const legacy = moduleSource('runtime/01_legacy_measurement_engine.js');
+  const sync = moduleSource('runtime/01k_visual_anchor_sync.js');
+  const bootstrap = moduleSource('runtime/01l_measurement_browser_bootstrap.js');
+  const runner = moduleSource('runtime/01h_measurement_runner.js');
+  const ptsAudit = moduleSource('runtime/20_pts_frame_audit.js');
+
+  for (const obsolete of [
+    'v84BuildAvcPtsIndex',
+    'v84CaptureAtPtsWithRetry',
+    'estimateTimelineSync',
+    'V62_SYNC_ANCHORS',
+    'v62CaptureFingerprint',
+    'v85CalibrateManualSync',
+    '__VEBL_V85_SYNC_TEST_API'
+  ]) assert.equal(legacy.includes(obsolete), false, 'obsolete legacy API remains: ' + obsolete);
+
+  assert.match(sync, /resolveEasy/);
+  assert.match(sync, /resolveManual/);
+  assert.match(sync, /analyzeManualSyncAnchorMatches/);
+  assert.match(sync, /drift_detected/);
+  assert.match(bootstrap, /root\.visualAnchorSync\.create/);
+  assert.match(runner, /dependencies\.synchronizer/);
+  assert.ok(ptsAudit.length > 0, 'the current standalone PTS audit module remains available');
+});
+
 test('legacy status updates preserve the shared standalone execution busy and cancel state', () => {
   const legacy = moduleSource('runtime/01_legacy_measurement_engine.js');
   const setAnalysis = legacy.match(/function setAnalysis\(s,p\)\{[\s\S]*?\}/)?.[0] || '';
