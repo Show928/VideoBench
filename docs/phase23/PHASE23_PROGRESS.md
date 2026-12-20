@@ -116,3 +116,26 @@ Until these gates pass, the old runtime must not be deleted or reported as fully
 
 - Added tests for input-state facade isolation, settings-model isolation, workflow-model isolation and readiness calculation.
 - Browser CI and official-master acceptance remain separate gates; the exact 110-second master, Easy Overall 256-sample, Manual Custom and seven-scene V64 parity tests are not claimed by these state-isolation tests.
+
+
+## 2026-12-20 — Legacy UI report/readiness references removed from active facades
+
+### Implemented
+
+- The retained workspace compatibility layer now obtains its input snapshot, current-input check, last report, last run, readiness, hash and readiness refresh through the shared Engine API.
+- The master-loader UI reads selected files and readiness from the shared Engine API instead of falling back to the old engine globals.
+- Reproducibility, spatial quality and color/banding UI report views now read the active standalone report through `VEBL.engine.results.last()`.
+- Engine status now derives busy/cancellation/phase state from the shared execution model and standalone runner, rather than the retired engine's busy flag.
+- The engine facade contract version is now 1.7.0.
+
+### Remaining compatibility dependencies
+
+- The reference-master and export media loader still delegates to the existing media-loading implementation. It owns retry policy, iOS user-gesture loading, event progress, video preview placement and active-load supersession.
+- Reset still delegates to the compatibility implementation so it can cancel active loads, revoke their URLs and let the master loader restore the verified master.
+- Some diagnostics still depend on legacy V65–V73 globals and report compatibility fields.
+- Workspace/project legacy database import and project-scoped backup code remain in the compatibility module.
+
+### Verification
+
+- The CI run for the latest source commit is recorded below after completion.
+- These source changes do not claim V94 measurement parity or official-master acceptance.
