@@ -10154,7 +10154,9 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
    const operationSignal=operationController.signal;
    const detachParentAbort=()=>signal?.removeEventListener?.('abort',relayAbort);
    try{assertActive(operationSignal);}catch(error){detachParentAbort();throw error;}
-   const url=Url.createObjectURL(file),handle={role:String(role),file,url,video,canvas:null,context:null,closed:false,metadata:null,ownedVideo:false,managedSource:true,restoreCurrentTime:0,operationController,detachParentAbort};
+   let url;
+   try{url=Url.createObjectURL(file);}catch(error){detachParentAbort();throw error;}
+   const handle={role:String(role),file,url,video,canvas:null,context:null,closed:false,metadata:null,ownedVideo:false,managedSource:true,restoreCurrentTime:0,operationController,detachParentAbort};
    handles.add(handle);
    const cleanup=()=>{
     if(handle.closed)return;
