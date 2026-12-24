@@ -7422,6 +7422,63 @@ function v17DescribeModel(){return{version:'17.0',processing:'adaptive cooperati
 
 /* V18: move the CPU-heavy per-frame integer pixel scan into a dedicated Worker. */
 const v18State={worker:null,url:null,pending:new Map(),nextId:1,enabled:true,mode:'auto',status:'未初期化',frames:0,errors:0,fallbackFrames:0,progress:0,progressEvents:0,lastError:'',workerAvailable:false,workerFailed:false};
+function v18WorkerRuntime(){
+ const cancelled=new Set();
+ self.onmessage=async event=>{
+  const msg=event.data||{};
+  if(msg.type==='cancel'){cancelled.add(msg.id);return;}
+  if(msg.type!=='compare')return;
+  const {id,refBuffer,outBuffer,layout,chunkSize}=msg;
+  const makeStats=()=>({samples:0,changed:0,sumAbs:0,sumSq:0,max:0,invalidRef:0,invalidOut:0});
+  try{
+   if(!(refBuffer instanceof ArrayBuffer)||!(outBuffer instanceof ArrayBuffer))throw new Error('WorkerへRAWフレームを渡せません。');
+   const expected=layout.frameBytes;
+   if(refBuffer.byteLength!==expected||outBuffer.byteLength!==expected)throw new Error('Workerで受け取ったRAWフレームサイズが一致しません。');
+   const little=new Uint8Array(new Uint16Array([1]).buffer)[0]===1;
+   const a=layout.bytes===1?new Uint8Array(refBuffer):(little?new Uint16Array(refBuffer):null);
+   const b=layout.bytes===1?new Uint8Array(outBuffer):(little?new Uint16Array(outBuffer):null);
+   const da=!little&&layout.bytes===2?new DataView(refBuffer):null;
+   const db=!little&&layout.bytes===2?new DataView(outBuffer):null;
+   const getA=da?(i)=>da.getUint16(i*2,true):(i)=>a[i];
+   const getB=db?(i)=>db.getUint16(i*2,true):(i)=>b[i];
+   const all=makeStats(),planes=[],hist=new Uint32Array(4096),touched=[];
+   const total=Math.max(1,layout.frameSamples),chunk=Math.max(2048,Math.min(262144,Number(chunkSize)||32768)),progressStride=Math.max(chunk,Math.ceil(total/32));
+   let completed=0,lastProgress=0;
+   for(const plane of layout.planes){
+    const st=makeStats();let base=0;
+    while(base<plane.samples){
+     const end=Math.min(plane.samples,base+chunk);
+     for(let i=base;i<end;i++){
+      const ix=plane.sampleOffset+i,av=getA(ix),bv=getB(ix),d=Math.abs(av-bv);
+      st.samples++;all.samples++;
+      if(d){st.changed++;all.changed++;st.sumAbs+=d;all.sumAbs+=d;const sq=d*d;st.sumSq+=sq;all.sumSq+=sq;if(d>st.max)st.max=d;if(d>all.max)all.max=d;}
+      const bin=Math.min(4095,d);if(hist[bin]===0)touched.push(bin);hist[bin]++;
+      if(av>layout.maxCode){st.invalidRef++;all.invalidRef++;}
+      if(bv>layout.maxCode){st.invalidOut++;all.invalidOut++;}
+     }
+     completed+=end-base;base=end;
+     if(cancelled.has(id)){cancelled.delete(id);self.postMessage({type:'cancelled',id});return;}
+     if(completed-lastProgress>=progressStride||completed===total){lastProgress=completed;self.postMessage({type:'progress',id,completed,total});}
+     await new Promise(resolve=>setTimeout(resolve,0));
+    }
+    planes.push({name:plane.name,stats:st});
+   }
+   const touchedArray=Uint16Array.from(touched);
+   self.postMessage({type:'result',id,allRaw:all,planeRaw:planes,histBuffer:hist.buffer,touchedBuffer:touchedArray.buffer},[hist.buffer,touchedArray.buffer]);
+  }catch(error){self.postMessage({type:'error',id,message:error?.message||String(error)});}
+ };
+}
+function v18UpdateWorkerUI(){
+ const mode=$('v18WorkerMode');if(mode&&mode.value!==v18State.mode)v18State.mode=mode.value;
+ const metric=$('v18WorkerMetric');if(metric)metric.textContent=v18State.worker?'稼働可能':v18State.workerAvailable?'Worker停止':'フォールバック';
+ const status=$('v18WorkerStatus');if(status){const stats=`Worker処理 ${v18State.frames.toLocaleString()}フレーム / fallback ${v18State.fallbackFrames.toLocaleString()}フレーム / エラー ${v18State.errors.toLocaleString()}`;status.textContent=`${v18State.status}${v18State.lastError?' · '+v18State.lastError:''} · ${stats}`;}
+}
+function v18TerminateWorker(reason=''){
+ if(v18State.worker){try{v18State.worker.terminate();}catch(e){}v18State.worker=null;}
+ if(v18State.url){try{URL.revokeObjectURL(v18State.url);}catch(e){}v18State.url=null;}
+ for(const [id,p] of v18State.pending){p.reject(new Error(reason||'Workerが停止しました。'));}
+ v18State.pending.clear();v18State.workerAvailable=false;
+}
 function v18EnsureWorker(){
  if(v18State.mode==='fallback'||!v18State.enabled)return null;
  if(v18State.workerFailed){v18State.status=v18State.lastError?`Workerを停止済み。fallbackを継続（${v18State.lastError}）`:'Worker利用不可。fallbackを継続';v18UpdateWorkerUI();return null;}
