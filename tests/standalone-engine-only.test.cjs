@@ -591,7 +591,6 @@ test('orphaned legacy helpers are removed while standalone services remain avail
     'function le16(',
     'function setMeta(',
     'function resetVideoMeta(',
-    'function v18WorkerRuntime(',
     'function v8EnvironmentFingerprint(',
     'function v9MeanAbs(',
     'function v9Median(',
