@@ -7,7 +7,7 @@ threading.Thread(target=server.serve_forever,daemon=True).start()
 url='http://127.0.0.1:%s/'%server.server_port
 full='--full' in sys.argv
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path=os.getenv('CHROME'))
+    browser=pw.chromium.launch(executable_path=os.getenv('CHROME'),args=['--video-threads=2','--disable-dev-shm-usage'])
     page=browser.new_page()
     failures=[]
     page.on('pageerror',lambda e:failures.append(str(e)))
@@ -18,6 +18,7 @@ with sync_playwright() as pw:
         html=html.replace("if(typeof media.analyzeContinuousTemporal==='function'){","if(false){")
         page.route('**/?master=*',lambda r:r.fulfill(body=html,content_type='text/html'))
     for profile in ('4k','8k','hd'):
+        if os.getenv('ONLY') and os.environ['ONLY']!=profile:continue
         page.goto(url+'?master='+profile+'&easy=1')
         page.wait_for_selector('#formatChoice')
         assert page.input_value('#formatChoice')==profile
