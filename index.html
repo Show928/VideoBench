@@ -7,13 +7,14 @@
 <script id="masterProfiles">
 (()=>{
 'use strict';
-const profiles=Object.freeze([{"id": "hd", "label": "1080p · 30 fps", "file": "VEBL_Universal_Test_Master_1080p30_SDR_v2.mp4", "size": 23192943, "sha256": "6dadb504ff3886050e5b9a4f8c1c308608b62a61f47e5a5625804ece238eed37", "width": 1920, "height": 1080, "fps": 30, "version": "VEBL-Universal-Master-2.0", "transfer": "BT.709"}, {"id": "4k", "label": "4K · 60 fps", "file": "VEBL_2160p60_SDR_v3.mp4", "size": 15454404, "sha256": "8d44453abcf342cdd8a69b13ddba6a9a516e4565724ef9eed641553fe07ba5c3", "width": 3840, "height": 2160, "fps": 60, "version": "VEBL-Master-3.0-4k", "transfer": "sRGB (IEC 61966-2-1)"}, {"id": "8k", "label": "8K · 120 fps", "file": "VEBL_4320p120_SDR_v3.mp4", "size": 61889500, "sha256": "55dae7d7ae1d986941c35af8373357426d5d33c0b3f73992186de63ff45ae2d4", "width": 7680, "height": 4320, "fps": 120, "version": "VEBL-Master-3.0-8k120", "transfer": "sRGB (IEC 61966-2-1)"}].map(p=>Object.freeze({...p,fileName:p.file,fileSize:p.size,frames:p.fps*110,duration:110})));
+/*STUDIO_CONFIG*/
+const profiles=Object.freeze([{"id": "hd", "label": "1080p · 30 fps", "file": "VEBL_Universal_Test_Master_1080p30_SDR_v2.mp4", "size": 23192943, "sha256": "6dadb504ff3886050e5b9a4f8c1c308608b62a61f47e5a5625804ece238eed37", "width": 1920, "height": 1080, "fps": 30, "version": "VEBL-Universal-Master-2.0", "transfer": "BT.709"}, {"id": "4k", "label": "4K · 60 fps", "file": "VEBL_2160p60_SDR_v3.mp4", "size": 15454404, "sha256": "8d44453abcf342cdd8a69b13ddba6a9a516e4565724ef9eed641553fe07ba5c3", "width": 3840, "height": 2160, "fps": 60, "version": "VEBL-Master-3.0-4k", "transfer": "sRGB (IEC 61966-2-1)"}, {"id": "8k", "label": "8K · 120 fps", "file": "VEBL_4320p120_SDR_v3.mp4", "size": 61889500, "sha256": "55dae7d7ae1d986941c35af8373357426d5d33c0b3f73992186de63ff45ae2d4", "width": 7680, "height": 4320, "fps": 120, "version": "VEBL-Master-3.0-8k120", "transfer": "sRGB (IEC 61966-2-1)"}].concat(window.localEasy||[]).map(p=>Object.freeze({...p,fileName:p.file,fileSize:p.size,frames:Math.round(p.fps*110),duration:Math.round(p.fps*110)/p.fps})));
 const key=new URLSearchParams(location.search).get('master');
 const selected=profiles.find(p=>p.id===key)||profiles[0];
 window.VEBL_PROFILE=selected;
 window.VEBL_PROFILES=profiles;
 // Read the MP4 movie box separately. No video payload is loaded into JS memory.
-async function timeline(file,p=selected){
+async function timeline(file,p=selected,demux=false){
  try{
   const limit=32*1024*1024;
   let movie;
@@ -62,7 +63,7 @@ async function timeline(file,p=selected){
     maxErrorMs=Math.max(maxErrorMs,error*1000/scale);
     if(error>1.001||i&&t-pts[i-1]<=0)irregular++;
    });
-   const ok=count===p.frames&&!irregular&&Math.abs(total-scale*110)<=1;
+   const ok=count===p.frames&&!irregular&&Math.abs(total-scale*p.frames/p.fps)<=1.01;
    // Keep comparison metadata unavailable for unknown sample descriptions.
    const stream={};
    const sz=get(table,'stsz').pos,unit=u(sz+4);
@@ -72,6 +73,25 @@ async function timeline(file,p=selected){
    if(total>0&&u(stsd.pos+4)===1&&[0x61766331,0x61766333].includes(u(entry+4))){
     const avc=boxes(entry+86,entry+u(entry)).find(b=>b.name==='avcC');
     if(avc){
+     if(demux){
+      if(!ok || offset || movie.getUint8(avc.pos)!==1)throw Error('直接復号対象外');
+      if(ed){const el=get(ed,'elst').pos;if(movie.getUint8(el)!==0||movie.getInt32(el+12)!==0)throw Error('編集オフセットあり')}
+      const co=get(table,'stco')||get(table,'co64'),sc=get(table,'stsc'),ss=get(table,'stss');
+      if(!co||!sc||!ss||u(co.pos+4)>count||u(ss.pos+4)>count)throw Error('サンプル表未対応');
+      const chunks=[],keys=new Set(),description=movie.buffer.slice(avc.pos,avc.end);
+      for(let j=0;j<u(ss.pos+4);j++)keys.add(u(ss.pos+8+4*j)-1);
+      for(let j=0,k=0;j<u(co.pos+4);j++){
+       if(k+1<u(sc.pos+4)&&j+1===u(sc.pos+20+12*k))k++;
+       let at=co.name==='stco'?u(co.pos+8+4*j):Number(movie.getBigUint64(co.pos+8+8*j));
+       for(let a=0;a<u(sc.pos+12+12*k);a++){
+        const i=chunks.length,len=unit||u(sz+12+4*i);
+        if(i>=count||!len||!Number.isSafeInteger(at)||at+len>file.size)throw Error('不正なサンプル');
+        chunks.push({at,len,key:keys.has(i),timestamp:Math.round(pts[i]*1e6/scale)});at+=len
+       }
+      }
+      if(chunks.length!==count)throw Error('サンプル不足');
+      return {chunks,config:{codec:'avc1.'+[...new Uint8Array(description,1,3)].map(x=>x.toString(16).padStart(2,'0')).join(''),description}}
+     }
      const profile=movie.getUint8(avc.pos+1),name=({66:'Baseline',77:'Main',88:'Extended',100:'High'})[profile];
      // High SPS explicitly signals chroma_format_idc and bit depths.
      let format=profile===100?'':'yuv420p';
@@ -100,7 +120,7 @@ async function sync(media,handle,signal,onProgress){
  const p=selected,offsets=[];
  for(const sec of [6,26,45,65,91]){
   if(signal?.aborted)throw new DOMException('中止','AbortError');
-  const index=sec*p.fps+4;
+  const index=Math.round(sec*p.fps)+4;
   await media.captureFingerprint(handle,(index+.5)/p.fps,{signal});
   const cv=document.createElement('canvas');cv.width=576;cv.height=32;
   const c=cv.getContext('2d');c.drawImage(handle.video,p.width/2,32,576,32,0,0,576,32);
@@ -123,10 +143,10 @@ function detail(a,b,w,scene){
  if(![1,2,4,8,9,15].includes(scene))return null;
  const k=w/1920,chromatic=scene===4;
  return [1,2,3,4,8].map((pitch,j)=>{
-  const x0=(60+360*j)*k;
+  const x0=Math.round((60+360*j)*k);
   let ref=0,out=0,err=0,count=0;
   const signal=(v,i)=>chromatic?v[i]-v[i+1]:.2126*v[i]+.7152*v[i+1]+.0722*v[i+2];
-  for(let y=906*k;y<918*k;y+=3){
+  for(let y=Math.round(906*k);y<918*k;y+=3){
    for(let x=x0+pitch;x<x0+340*k-pitch;x++){
     const q=(w*y+x)*4,r=q+pitch*4;
     ref+=Math.abs(signal(a.data,q)-signal(a.data,r));out+=Math.abs(signal(b.data,q)-signal(b.data,r));
@@ -137,7 +157,31 @@ function detail(a,b,w,scene){
   return {pitch,channel:chromatic?'R-G':'Y',mae:err/(count*3),contrastRatio:ref/count>=3?out/ref:null};
  });
 }
-window.veblAudit=Object.freeze({timeline,clock,sync,detail});
+async function decodeFrame(file,idx,signal){
+ if(!file||!window.VideoDecoder||!Number.isInteger(idx))throw Error('直接復号を利用できません');
+ const {chunks,config,reason}=await timeline(file,selected,true);
+ if(!chunks?.[idx])throw Error(reason||'未対応の映像です');
+ let start=idx;while(start&&!chunks[start].key)start--;
+ let result=null,error=null,timer;
+ const dec=new VideoDecoder({output:f=>{if(!result&&f.timestamp===chunks[idx].timestamp)result=f;else f.close()},error:e=>error=e});
+ try{
+  dec.configure(config);
+  const run=async()=>{
+   for(let j=start;j<=idx;j++){
+    if(signal?.aborted)throw new DOMException('中止','AbortError');
+    if(error)throw error;
+    const {at,len,key,timestamp}=chunks[j];
+    const data=await file.slice(at,at+len).arrayBuffer();
+    dec.decode(new EncodedVideoChunk({type:key?'key':'delta',timestamp,data}));
+    while(dec.state==='configured'&&dec.decodeQueueSize>5)await new Promise(r=>setTimeout(r,5))
+   }
+   await dec.flush();if(error||!result)throw error||Error('対象PTS未取得');
+  };
+  await Promise.race([run(),new Promise((_,reject)=>timer=setTimeout(()=>reject(Error('直接復号の時間切れ')),30000))]);
+  const f=result;result=null;return f;
+ }finally{clearTimeout(timer);if(dec.state!=='closed')dec.close();result?.close()}
+}
+window.veblAudit=Object.freeze({timeline,clock,sync,detail,decodeFrame});
 })();
 </script>
 <title>VEBL｜Video Export Benchmark Lab</title>
@@ -5908,7 +5952,7 @@ function v8RenderRelativeBenchmark(report){
  const envSummary=$('v8EnvironmentCurrentSummary');if(envSummary)envSummary.textContent=report?'現在：'+v8EnvironmentSummary(currentEnvironment):'現在の環境情報なし';
  const allComparators=report?v8RelativeBenchmarkRecords(report):[];
  const comparators=allComparators.filter(row=>v8EnvironmentFilterMatches(currentEnvironment,row.environment,filter));
- const references=(report?.settings?.masterProfile?.fps>30?[]:Array.isArray(V8_REFERENCE_BENCHMARKS)?V8_REFERENCE_BENCHMARKS:[]).filter(row=>Number.isFinite(row.overallScore)).filter(row=>filter==='all'||v8EnvironmentFilterMatches(currentEnvironment,row.environment,filter)).map(row=>({...row,displayLabel:String(row.software||'未記録')+'（V68参考）'}));
+ const references=((report?.settings?.masterProfile?.fps>30||report?.settings?.masterProfile?.rate)?[]:Array.isArray(V8_REFERENCE_BENCHMARKS)?V8_REFERENCE_BENCHMARKS:[]).filter(row=>Number.isFinite(row.overallScore)).filter(row=>filter==='all'||v8EnvironmentFilterMatches(currentEnvironment,row.environment,filter)).map(row=>({...row,displayLabel:String(row.software||'未記録')+'（V68参考）'}));
  const adjustmentEnabled=v8EnvironmentAdjustmentIsEnabled();
  const sameConditionRows=comparators.map(row=>{
   const adjustment=adjustmentEnabled?v8EstimateEnvironmentAdjustment(currentRecord,row,v8State.benchmarks):null;
@@ -5932,7 +5976,7 @@ function v8RenderRelativeBenchmark(report){
  if(legend){legend.classList.remove('hidden');legend.innerHTML='<span><i class="current"></i>今回の結果</span><span><i></i>比較対象</span>';}
  const note=$('v8RelativeChartNote');
  if(note)note.textContent='環境条件：'+filterLabel+'。'+adjustmentSummary+'。今回の結果は表示中の分析結果だけに付く一時表示で、比較データには登録・保存されません。比較対象は採点条件一致データを表示し、環境差は別軸で判定します。環境補正後の値は比較表示専用で、元の実測スコア・詳細JSONの採点結果を変更しません。Canva・WeiloのV68参考値は採点モデルが異なるため、数値順は同一条件での性能順位を示すものではありません。';
- if(note&&report?.settings?.masterProfile?.fps>30)note.textContent=report.settings.masterProfile.label+' の同条件データのみを表示。'+adjustmentSummary;
+ if(note&&(report?.settings?.masterProfile?.fps>30||report?.settings?.masterProfile?.rate))note.textContent=report.settings.masterProfile.label+' の同条件データのみを表示。'+adjustmentSummary;
  const current={software:String(report.software||'今回の結果'),displayLabel:'今回の結果',overallScore:score,isCurrent:true,scoreModel:report.scoreModel||'',environment:currentEnvironment};
  const rows=[current,...sameConditionRows,...references].filter(row=>Number.isFinite(row.overallScore)).sort((a,b)=>b.overallScore-a.overallScore||(a.isCurrent?-1:b.isCurrent?1:String(a.software).localeCompare(String(b.software),'ja')));
  v8DrawRelativeChart(canvas,rows);
@@ -6414,7 +6458,7 @@ function v8RenderBenchmarkComparison(report){
 function renderComparisonPanel(report,element){
  const tools=element('v8MajorToolList'),body=element('v8BenchmarkBody'),chart=element('v8BenchmarkChart');if(!tools||!body||!chart)return;
  tools.textContent='';body.textContent='';
- const imported=[...(report?.settings?.masterProfile?.fps>30?[]:V8_REFERENCE_BENCHMARKS),...(Array.isArray(v8State.benchmarks)?v8State.benchmarks:[])],currentContext=report?v8BenchmarkContextFromReport(report):null,current=report?v8CurrentBenchmarkRecord(report):null,filter=v8SelectedEnvironmentFilter(),adjustmentEnabled=v8EnvironmentAdjustmentIsEnabled();
+ const imported=[...((report?.settings?.masterProfile?.fps>30||report?.settings?.masterProfile?.rate)?[]:V8_REFERENCE_BENCHMARKS),...(Array.isArray(v8State.benchmarks)?v8State.benchmarks:[])],currentContext=report?v8BenchmarkContextFromReport(report):null,current=report?v8CurrentBenchmarkRecord(report):null,filter=v8SelectedEnvironmentFilter(),adjustmentEnabled=v8EnvironmentAdjustmentIsEnabled();
  V8_MAJOR_TOOLS.forEach(tool=>{
   const matches=imported.filter(x=>tool.aliases.length?v8ToolMatches(x,tool):!V8_MAJOR_TOOLS.slice(0,-1).some(t=>v8ToolMatches(x,t)));
   const compatible=report?matches.filter(x=>v8SameBenchmarkContext(currentContext,x)&&v8EnvironmentFilterMatches(currentContext.environment,x.environment,filter)):[];
@@ -9212,7 +9256,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
   const handles=new Set(),inPlaceOwners=new WeakMap();
   const makeElement=()=>{
    const video=doc.createElement('video');video.preload='auto';video.muted=true;video.defaultMuted=true;video.playsInline=true;video.autoplay=false;video.controls=false;video.loop=false;video.tabIndex=-1;video.setAttribute('aria-hidden','true');
-   if(video.style){video.style.position='fixed';video.style.left='-10000px';video.style.top='0';video.style.width='2px';video.style.height='2px';video.style.opacity='0.001';video.style.pointerEvents='none';video.style.zIndex='-1';}
+   if(video.style){video.style.position='fixed';video.style.left='0px';video.style.top='0';video.style.width='2px';video.style.height='2px';video.style.opacity='0.001';video.style.pointerEvents='none';video.style.zIndex='-1';}
    // Attach only the adapter-owned element. No legacy element IDs/selectors are used.
    (doc.body||doc.documentElement)?.appendChild(video);
    return video;
@@ -9413,10 +9457,12 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
     if(Math.abs(nudge-target)>.0005)await seekTo(v,nudge,signal,timeout,{allowDecodedFallback:hasRvf,requireSettled:!strictTimestamp,role:handle.role});
    }
    if(!hasRvf){await seekTo(v,target,signal,timeout,{allowDecodedFallback:true,requireSettled:true,role:handle.role});await new Promise(r=>setTimeout(r,35));return{meta:{mediaTime:Number(v.currentTime)},check:{ok:false,reason:'timestamp-unavailable',requestedTime:target,mediaTime:Number(v.currentTime)}};}
+   let stopMonitoring;
    const framePromise=new Promise((resolve,reject)=>{
     let settled=false,timer=null,callbackId=null,callbackCount=0,matched=null,lastFrameMeta=null;
     const clean=()=>{if(timer!==null)clearTimeout(timer);signal?.removeEventListener?.('abort',onAbort);if(callbackId!==null&&typeof v.cancelVideoFrameCallback==='function'){try{v.cancelVideoFrameCallback(callbackId);}catch(_){}}callbackId=null;};
     const finish=(err,value)=>{if(settled)return;settled=true;clean();err?reject(err):resolve(value);};
+    stopMonitoring=finish;
     const onAbort=()=>finish(abortError(signal?.reason));
     const requestNext=()=>{if(settled||callbackId!==null)return;try{callbackId=v.requestVideoFrameCallback(onFrame);}catch(error){finish(error);}};
     const onFrame=(now,meta)=>{
@@ -9440,9 +9486,19 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
    });
    // Start presentation monitoring before assigning the requested seek target.
    const seekPromise=seekTo(v,target,signal,timeout,{allowDecodedFallback:true,requireSettled:!strictTimestamp,role:handle.role});
-   const [matched]=await Promise.all([framePromise,seekPromise]);
+   let matched;try{[matched]=await Promise.all([framePromise,seekPromise]);}finally{stopMonitoring?.()}
    if(matched.check?.reason==='presentation-callback-timeout'){const mediaTime=Number(v.currentTime);if(v.readyState<2||!(v.videoWidth>0&&v.videoHeight>0)||!Number.isFinite(mediaTime)||Math.abs(mediaTime-target)>.002)throw new Error(`${handle.role}: presented-frame callback timed out and no decoded frame is available at ${target.toFixed(6)}s.`);}
    return matched;
+  };
+  const waitWithRecovery=async(handle,time,options)=>{
+   for(let attempt=0;attempt<2;attempt++){
+    try{const m=await waitPresented(handle,time,options);return {...m,attempts:attempt+1}}
+    catch(e){
+     if(attempt||!['PRESENTED_FRAME_TIMEOUT','SEEK_TIMEOUT'].includes(e.code)||options.signal?.aborted)throw e;
+     const v=handle.video,step=2/(options.fps||30);
+     await seekTo(v,time>step?time-step:Math.min(v.duration-.002,time+step),options.signal,seekTimeoutMs,{allowDecodedFallback:true,role:handle.role});
+    }
+   }
   };
   const capture=async(handle,time,{width,height,signal,strictTimestamp=false,allowUnverifiedFallback=false,presentationTimeout=Math.max(captureTimeoutMs,seekTimeoutMs),fps=30,toleranceFrames=.15}={})=>{
    if(!handle||handle.closed)throw new Error('Media handle is closed.');assertActive(signal);
@@ -9455,11 +9511,24 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
     return{...drawContain(handle,width,height),audit:{status:'unverified',method:'seek-plus-settle-delay',requestedTime:Number(time),currentTime:Number(v.currentTime)}};
    }
    let match;
-   try{match=await waitPresented(handle,Number(time),{signal,strictTimestamp,allowUnverifiedFallback,presentationTimeout,fps,toleranceFrames});}
-   catch(error){if(error?.name==='AbortError')throw error;throw error;}
+   try{match=await waitWithRecovery(handle,Number(time),{signal,strictTimestamp,allowUnverifiedFallback,presentationTimeout,fps,toleranceFrames});}
+   catch(error){
+    if(error?.name==='AbortError'||!strictTimestamp||!handle.file||!['PRESENTED_FRAME_TIMEOUT','SEEK_TIMEOUT'].includes(error.code)||!window.veblAudit?.decodeFrame)throw error;
+    const idx=Math.floor(time*fps+1e-6);
+    let frame;
+    try{
+     frame=await window.veblAudit.decodeFrame(handle.file,idx,signal);
+     assertActive(signal);
+     const mediaTime=frame.timestamp/1e6,check=validatePresented(time,{mediaTime},fps,toleranceFrames);
+     if(!check.ok||frame.displayWidth!==width||frame.displayHeight!==height)throw Error('直接復号のPTSまたは寸法が不一致');
+     const {context}=ensureCanvas(handle,width,height);
+     context.drawImage(frame,0,0,width,height);
+     return {width,height,data:context.getImageData(0,0,width,height).data,audit:{...check,status:'verified',method:'WebCodecs-AVC-PTS',mediaTime,fps,attempts:3,recovery:error.code}};
+    }catch(e){if(e.name==='AbortError')throw e;error.message+=' / '+e.message;throw error}finally{frame?.close()}
+   }
    const result=drawContain(handle,width,height);
    const check=match.check||{};
-   const usedSeekedFallback=check.reason==='presentation-callback-timeout';const audit={status:strictTimestamp&&!usedSeekedFallback?'verified':'unverified',method:usedSeekedFallback?'seeked-current-frame-canvas-fallback':'requestVideoFrameCallback.mediaTime',timestampModel:usedSeekedFallback?'seeked-htmlmedia-currentTime-unverified':strictTimestamp?(check.timestampConvention==='sample-center-time'?'cfr-sample-center-mediaTime':'zero-origin-cfr-frame-start-pts'):'presented-frame-near-seek',timestampConvention:usedSeekedFallback?'unverified':check.timestampConvention??null,verificationReason:usedSeekedFallback?'requestVideoFrameCallback did not fire; decoded seeked frame was captured without presentation-timestamp verification.':null,fps:strictTimestamp&&!usedSeekedFallback?fps:null,requestedTime:Number(time),expectedFrameIndex:usedSeekedFallback?null:check.expectedFrameIndex??null,expectedMediaTime:usedSeekedFallback?null:check.expectedMediaTime??null,mediaTime:Number(match.meta?.mediaTime),deltaMs:usedSeekedFallback?null:check.deltaMs??null,targetDeltaMs:check.targetDeltaMs??null,toleranceFrames:strictTimestamp&&!usedSeekedFallback?toleranceFrames:null,presentedFrames:Number.isFinite(match.meta?.presentedFrames)?match.meta.presentedFrames:null,presentationTime:Number.isFinite(match.meta?.presentationTime)?match.meta.presentationTime:null,expectedDisplayTime:Number.isFinite(match.meta?.expectedDisplayTime)?match.meta.expectedDisplayTime:null,processingDuration:Number.isFinite(match.meta?.processingDuration)?match.meta.processingDuration:null,callbackCount:match.callbackCount??null};
+   const usedSeekedFallback=check.reason==='presentation-callback-timeout';const audit={attempts:match.attempts,status:strictTimestamp&&!usedSeekedFallback?'verified':'unverified',method:usedSeekedFallback?'seeked-current-frame-canvas-fallback':'requestVideoFrameCallback.mediaTime',timestampModel:usedSeekedFallback?'seeked-htmlmedia-currentTime-unverified':strictTimestamp?(check.timestampConvention==='sample-center-time'?'cfr-sample-center-mediaTime':'zero-origin-cfr-frame-start-pts'):'presented-frame-near-seek',timestampConvention:usedSeekedFallback?'unverified':check.timestampConvention??null,verificationReason:usedSeekedFallback?'requestVideoFrameCallback did not fire; decoded seeked frame was captured without presentation-timestamp verification.':null,fps:strictTimestamp&&!usedSeekedFallback?fps:null,requestedTime:Number(time),expectedFrameIndex:usedSeekedFallback?null:check.expectedFrameIndex??null,expectedMediaTime:usedSeekedFallback?null:check.expectedMediaTime??null,mediaTime:Number(match.meta?.mediaTime),deltaMs:usedSeekedFallback?null:check.deltaMs??null,targetDeltaMs:check.targetDeltaMs??null,toleranceFrames:strictTimestamp&&!usedSeekedFallback?toleranceFrames:null,presentedFrames:Number.isFinite(match.meta?.presentedFrames)?match.meta.presentedFrames:null,presentationTime:Number.isFinite(match.meta?.presentationTime)?match.meta.presentationTime:null,expectedDisplayTime:Number.isFinite(match.meta?.expectedDisplayTime)?match.meta.expectedDisplayTime:null,processingDuration:Number.isFinite(match.meta?.processingDuration)?match.meta.processingDuration:null,callbackCount:match.callbackCount??null};
    return{...result,audit};
   };
   const signatureFromVideo=(handle)=>{
@@ -9487,7 +9556,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
    const v=handle.video,target=Number(time);v.pause();
    const nudge=Math.max(0,target-.08);
    if(Math.abs(Number(v.currentTime)-nudge)>.001)await seekTo(v,nudge,signal,seekTimeoutMs,{allowDecodedFallback:true,requireSettled:true,role:handle.role});
-   const match=await waitPresented(handle,target,{signal,strictTimestamp:false,fps:null,toleranceSeconds});
+   const match=await waitWithRecovery(handle,target,{signal,strictTimestamp:false,fps:null,toleranceSeconds});
    return{signature:signatureFromVideo(handle),mediaTime:Number(match.meta?.mediaTime),presentedFrames:Number.isFinite(match.meta?.presentedFrames)?match.meta.presentedFrames:null};
   };
   const analyzeContinuousTemporal=async(referenceHandle,exportHandle,{scenes,offsetSeconds=0,fps=30,signal,onProgress}={})=>{
@@ -10179,7 +10248,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
    return analyzeManualSyncAnchorMatches(matches,frameInterval,requestedOffsetSeconds);
   };
   const resolve=async(referenceHandle,exportHandle,context={})=>{
-   if(context.workflow?.mode==='easy'&&window.VEBL_PROFILE?.fps>30&&exportHandle.video)
+   if(context.workflow?.mode==='easy'&&window.VEBL_PROFILE?.id&&window.VEBL_PROFILE.id!=='hd'&&exportHandle.video)
     return window.veblAudit.sync(media,exportHandle,context.signal,context.onProgress);
    if(context.workflow?.mode==='easy')return resolveEasy(referenceHandle,exportHandle,context);
    if(context.masterVerified)return resolveManual(referenceHandle,exportHandle,context);
@@ -10297,7 +10366,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
     }
     provenance.synchronization=synchronization;
     if(masterRequired){
-     if(reference.width!==request.masterVerification.width||reference.height!==request.masterVerification.height||Math.abs(reference.duration-110)>.02)throw new Error('Verified V94 master metadata must match the selected profile and 110.00 seconds (±0.02s).');
+     if(reference.width!==request.masterVerification.width||reference.height!==request.masterVerification.height||Math.abs(reference.duration-request.masterVerification.duration)>.02)throw new Error('Verified V94 master metadata must match the selected profile and 110.00 seconds (±0.02s).');
      if(Math.abs(Number(request.masterVerification?.duration)-reference.duration)>.02)throw new Error('Loaded reference duration does not match the verified master proof.');
     }
     if(request.workflow.mode==='easy'&&request.workflow.scope==='overall'){
@@ -10341,7 +10410,7 @@ const api=Object.freeze({contract:'vebl.sample-plan-core',version:'vebl.sample-p
       if(previous&&previous.sceneIndex===sample.sceneIndex)temporal=pixelCore.temporalMeasure(previous.a,previous.b,a,b);
       pairCache.delete(sample.pairId);
      }
-     const clock=plan.fps>30&&request.workflow.mode==='easy'&&window.veblAudit?{expected:Math.floor(referenceTime*plan.fps),reference:window.veblAudit.clock(a,size.width),output:window.veblAudit.clock(b,size.width)}:null;
+     const clock=(plan.fps>30||window.VEBL_PROFILE?.rate)&&request.workflow.mode==='easy'&&window.veblAudit?{expected:Math.floor(referenceTime*plan.fps),reference:window.veblAudit.clock(a,size.width),output:window.veblAudit.clock(b,size.width)}:null;
      const row={clock,nativeDetail:clock?window.veblAudit.detail(a,b,size.width,sample.sceneIndex):null,t:referenceTime,te:exportTime,w:size.width,h:size.height,sceneIndex:sample.sceneIndex,pairId:sample.pairId,pairRole:sample.pairRole,...metrics,...frameDiagnostics,temporal,captureAudit:{reference:refFrame.audit||null,export:outFrame.audit||null}};
      rows.push(row);
      try{options.onSampleFrame?.({sampleIndex:i,sample,row,referenceFrame:a,exportFrame:b,width:size.width,height:size.height});}catch(_){}
@@ -14146,7 +14215,7 @@ function selfTest(){const tests=[],add=(name,fn)=>{try{tests.push({name,passed:!
   picker.onchange=()=>{location.search='?master='+picker.value+'&easy=1';};
   const precision=[...document.querySelectorAll('.v6-upload .small')].find(x=>x.textContent.includes('VEBL_Universal'));
   if(precision?.textContent.includes('VEBL_Universal'))precision.textContent=profile.file+' · '+profile.width+'×'+profile.height+' · H.264';
-  $('formatDetails').textContent=profile.width+' × '+profile.height+'　'+profile.frames.toLocaleString()+' 枚　110 秒　SDR';
+  $('formatDetails').textContent=profile.width+' × '+profile.height+'　'+profile.frames.toLocaleString()+' 枚　'+Number(profile.duration.toFixed(4))+' 秒　SDR';
   $('formatCaution').textContent=(profile.id==='8k'?'8K・120 fps は高いデコード性能を必要とします。環境によって再生や書き出しができない場合があります。':'')+'規格を切り替えると入力をリセットします。同じ解像度・固定 fps で書き出してください。';
   $('getFormat').href=profile.file;$('getFormat').download=profile.file;
   const help=$('veblMasterFallbackHelp')?.querySelector('code');if(help)help.textContent=profile.file;
@@ -15153,7 +15222,7 @@ function install(){
     if(masterVerification.status!=='verified')throw new Error(`標準マスターを検証できませんでした：${(masterVerification.issues||[]).map(x=>x.code).join(' / ')}`);
    }
    const timing=mode.mode==='easy'&&window.veblAudit?await window.veblAudit.timeline(files.export):null;
-   if(timing?.status==='mismatch'&&window.VEBL_PROFILE.fps>30)throw new Error('書き出し動画のフレーム時刻が規格と異なります。'+timing.count+' / '+timing.expected+' 枚、平均 '+timing.fps.toFixed(3)+' fps。'+window.VEBL_PROFILE.label+' の固定フレームレートで書き出してください。');
+   if(timing?.status==='mismatch'&&window.VEBL_PROFILE.id!=='hd')throw new Error('書き出し動画のフレーム時刻が規格と異なります。'+timing.count+' / '+timing.expected+' 枚、平均 '+timing.fps.toFixed(3)+' fps。'+window.VEBL_PROFILE.label+' の固定フレームレートで書き出してください。');
    const sceneIds=customSnapshot?.selectedSceneIds||domain.sceneIds||[];
    const requestInput={files,workflow:{...mode,domain:domain.id||mode.domain||'overall'},settings,custom:mode.scope==='custom'?{sceneIds,samplesPerScene:customSnapshot?.samplesPerScene||Number(document.getElementById('v86CustomSamplesPerScene')?.value)||16}:null,masterVerification,environment:{userAgent:navigator.userAgent,platform:navigator.platform,hardwareConcurrency:navigator.hardwareConcurrency||null,deviceMemory:navigator.deviceMemory||null,language:navigator.language||null}};
    const request=session.createRequest(requestInput);active.request=request;
@@ -15279,4 +15348,240 @@ function install(){
  Object.defineProperty(window,'VEBLVersionDisplay',{value:api,configurable:false,enumerable:false,writable:false});
 })();
 </script>
+<!-- studio-begin -->
+<style>
+#bench{width:min(1040px,96vw);margin:auto;padding:0;border:1px solid #bcd5cd;border-radius:18px;color:#173d39;background:#f4f8f6;max-height:93dvh;overflow:auto;box-shadow:0 20px 100px #12312c33;font:15px/1.65 system-ui,sans-serif}
+#bench::backdrop{background:#0d272493;backdrop-filter:blur(4px)}
+#bench *{box-sizing:border-box}#bench [hidden]{display:none!important}
+#bench header,#bench .br{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#bench header{position:sticky;top:0;z-index:3;padding:15px 24px;color:white;background:#114f4b;justify-content:space-between}
+#bench h2,#bench h3{margin:0;color:inherit;line-height:1.5}#bench h2{font-size:19px}#bench h3{font-size:16px;margin-bottom:12px}
+#bench main{padding:20px;display:grid;gap:16px}#bench section{background:white;border:1px solid #d7e4df;border-radius:14px;padding:20px;min-width:0}
+#bench label{display:grid;gap:4px;color:#36615d;font-size:13px;flex:1;min-width:128px}
+#bench :is(input,select,button),#bench a,.benchOpen{width:auto;max-width:100%;min-width:0;color:#144e48!important;background:white!important;border:1px solid #b6d0ca!important;border-radius:8px;padding:9px 12px;font:inherit;cursor:pointer;line-height:1.4;text-decoration:none}
+#bench input,#bench select{font-size:15px;width:100%}#bench button:disabled{opacity:.5;cursor:default}
+#bench button.run,body.vebl-two-screen button.benchOpen{background:#096960!important;color:white!important;border-color:#096960!important;font-weight:650}
+#bench button:hover,#bench a:hover,.benchOpen:hover{filter:brightness(.92)}#bench small,#bench p{font-size:13px;color:#486c65;margin:9px 0;overflow-wrap:anywhere}
+#bench .layout{display:grid;gap:16px;grid-template-columns:1fr 1fr}#bench .resultTable{max-height:330px;overflow:auto}
+#bench table{font-size:13px;border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+#bench :is(td,th){padding:8px;text-align:right;background:white;color:inherit;border-bottom:1px solid #dbe7e4}#bench :is(td,th):first-child{text-align:left}
+#bench th{background:#ecf4f1;position:sticky;top:0}#bench canvas{width:100%;height:auto;display:block}
+#bench progress{width:100%;accent-color:#08665e}#bench video{width:100%;max-height:245px;background:#152523;border-radius:8px}
+#bench details{margin:14px auto;background:#eff6f3!important;border:1px solid #dae7e1;padding:12px;color:#173d39!important}
+#bench details[open] summary{margin-bottom:14px}#bench details summary{color:#144b46!important}#bench section p:not([hidden]),#bench section small:not([hidden]){display:block!important;color:#45675f!important;line-height:1.6}
+#bench #compareB{margin-top:12px}#bench #reportB{scroll-margin-top:74px}#bench #metricB{max-width:100%}#bench #historyB label{min-width:0}
+#bench #outB{padding:9px}#bench .br>label>select{width:100%;min-width:0}
+#bench #historyB select,#bench #baselineB{width:100%;min-width:0;text-overflow:ellipsis}
+#bench #testB{align-items:stretch}#bench #testB p{font-size:12px;display:block!important}#bench #testB section{overflow-wrap:anywhere}
+#bench #reportB{min-height:300px}
+#bench .resultTable table{min-width:375px}
+#bench header button{color:#124942!important}
+#bench #testB label{max-width:100%}#bench #outB{font-size:13px}
+#bench #dataHelp{padding:10px 14px;background:#f1f7f5;color:#345e58;border-radius:8px;font-size:13px}
+#bench :where(#choose,#spanB){margin-bottom:10px}#bench #optionsB[open]{padding:16px}
+#bench .br>label:has(#baselineB){min-width:0}#bench #optionsB label{max-width:100%}
+#bench :where(#metricB,#baselineB){max-width:100%}
+#bench #statusB{flex:1}
+@media(max-width:650px){#bench #historyB .br>label{flex-basis:100%}#bench .br>label:has(#baselineB){flex-basis:100%}#bench #optionsB label{min-width:100%}#bench #optionsB{overflow:auto}}#bench #outB::file-selector-button{border:1px solid #bdd4ce;background:#eaf4f1;color:#144b46;padding:6px 10px;border-radius:6px}
+#bench #benchTitle{color:white!important}
+#bench progress{display:block!important}
+@media(max-width:650px){#bench #choose{display:grid;grid-template-columns:minmax(0,1fr)}#bench header{flex-wrap:nowrap}#bench #benchTitle{font-size:16px}#bench #closeBench{flex-shrink:0}#bench .layout{grid-template-columns:minmax(0,1fr)!important}#bench main{grid-template-columns:minmax(0,1fr)}}#bench summary{color:#1c615b;cursor:pointer}#bench fieldset{border:none;margin:0;padding:0;min-width:0}
+#bench .diag{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-bottom:16px}
+#bench .diag div{padding:10px 14px;border-radius:8px;background:#ecf4f1;font-size:12px}#bench .diag strong{font-size:19px;display:block;overflow-wrap:anywhere}
+#bench .heat{display:grid;grid-template-columns:repeat(12,1fr);gap:2px}#bench .heat span{aspect-ratio:2.5}
+#bench .danger{color:#a33322;font-weight:600}#bench .strip{display:flex;gap:4px;margin:10px 0;flex-wrap:wrap}#bench .strip span{background:#eaf3ef;color:#244e48;padding:4px 8px;font-size:12px;border-radius:5px}
+#benchLaunch{margin:12px 0;width:100%;padding:15px}#bench [type=checkbox]{width:auto}
+@media(max-width:720px){#bench .layout{grid-template-columns:1fr}#bench main{padding:9px}#bench section{padding:13px}#bench .br{gap:8px}#bench header{padding:12px}}
+</style>
+<dialog id="bench" aria-labelledby="benchTitle">
+<header><h2 id="benchTitle">項目別の精密分析</h2><button id="closeBench">閉じる</button></header>
+<main>
+<section id="localHint" hidden>同梱素材はこの画面から保存できます。動画生成と精密測定には、フォルダー内の start.py を起動して、開いた画面で操作してください。</section>
+<fieldset id="config"><section>
+<div class="br" id="choose"><label>分野<select id="domainB"></select></label><label style="flex:2">検査項目<select id="itemB"></select></label></div>
+<div id="scenesB" class="strip"></div><div id="dataHelp"></div>
+<div class="br"><label>解像度<select id="sizeB"></select></label><label>フレームレート<select id="rateB"></select></label><label id="customS" hidden>幅 x 高さ<input id="dimsB" value="1080x1920"></label><label id="customF" hidden>整数・分数・小数<input id="fpsB" value="599/10"></label></div>
+<details id="optionsB"><summary>信号形式・コーデック・時間設定</summary>
+<div class="br"><label>画素形式<select id="fmtB"></select></label><label>レンジ<select id="rngB"><option value="tv">リミテッド</option><option value="pc">フル</option></select></label><label>色信号<select id="colorB"></select></label><label>コーデック<select id="codecB"></select></label></div>
+<p>HDRは信号タグの試験用です。輝度校正やHDR10の静的メタデータ検査は含みません。ProResは4:2:2・10bit専用です。</p></details>
+<div class="br"><label id="longB" hidden><span><input type="checkbox" id="longCheck"> 120秒の長時間版</span></label><label id="vfrB" hidden><span><input type="checkbox" id="vfrCheck"> VFR（交互に1.5倍・0.5倍の間隔）</span></label></div>
+<p id="calcB"></p><div class="br"><button class="run" id="generateB">基準素材を生成</button><a id="downloadB" download hidden>基準動画を保存</a><a id="jsonB" download hidden>素材仕様 JSON</a><a id="useEasy" hidden>この規格でイージー分析</a></div><p id="stateB"></p>
+</section></fieldset>
+<div class="layout" id="testB" hidden>
+<section><h3>基準素材</h3><video id="previewB" controls muted playsinline preload="metadata"></video><small id="previewInfo"></small></section>
+<section><h3>書き出しファイル</h3><input id="outB" type="file" aria-label="書き出した動画"><p>ファイルはこのPC上の処理にだけ使用し、処理後に一時コピーを削除します。</p>
+<label id="rawB" hidden><span><input id="rawCheck" type="checkbox"> ヘッダーなしの同一形式RAWを比較</span></label>
+<div class="br" id="spanB"><label>開始フレーム（0始まり）<input id="startB" type="number" min="0" value="0"></label><label>終了位置（含めない）<input id="endB" type="number" min="1" placeholder="末尾まで"></label></div>
+<p>空欄なら末尾まで測定します。中断時は同じ素材・出力・区間で再実行すると100件単位の保存地点から計算を再開します。</p>
+<button class="run" id="compareB">精密測定を開始</button></section></div>
+<section id="busyB" hidden><progress id="progressB" max="1"></progress><div class="br"><span role="status" id="statusB"></span><button id="cancelB">中断</button></div></section>
+<section id="errorB" class="danger" role="alert" hidden></section>
+<section id="historyB"><div class="br"><label>保存した測定結果<select id="pastB"></select></label><button id="loadB">表示</button><button id="deleteB">削除</button></div></section>
+<section id="reportB" hidden><div class="br"><h3 id="resultName"></h3><button id="saveJSON">JSON</button><button id="saveCSV">CSV</button></div><p id="covered"></p><div class="diag" id="diagB"></div>
+<div class="br"><label>グラフの指標<select id="metricB"></select></label><label>同一条件で比較<select id="baselineB"></select></label></div>
+<canvas id="plotB" width="920" height="226"></canvas><p id="rangeB"></p>
+<div id="tableB" class="resultTable"></div><details id="segmentsWrap"><summary>シーンごとの有効枚数と輝度誤差</summary><div id="segmentsTable"></div></details>
+<details id="histWrap" hidden><summary>信号面別の誤差ヒストグラム（サンプル数）</summary><div class="resultTable" id="histTable"></div></details><details><summary>最大誤差フレームの輝度差マップ</summary><p id="peakB"></p><div id="heatB" class="heat"></div></details>
+<details><summary>映像ストリームと時刻</summary><div id="streamsB"></div></details>
+<p>未測定値は N/A。完全一致時のPSNRは無限大で、有限値の統計から除外します。専門指標は校正前の実測値です。</p></section>
+</main></dialog>
+<script>
+(()=>{
+const config={"items": [{"id": 1, "key": "pixelFidelity", "name": "厳密な信号忠実度"}, {"id": 2, "key": "blocking", "name": "ブロック境界"}, {"id": 3, "key": "blur", "name": "ぼけ・細部損失"}, {"id": 4, "key": "ringing", "name": "リンギング"}, {"id": 5, "key": "banding", "name": "バンディング"}, {"id": 6, "key": "chroma", "name": "色差エッジ損失"}, {"id": 7, "key": "texture", "name": "テクスチャ保持"}, {"id": 8, "key": "clipping", "name": "新規クリッピング"}, {"id": 9, "key": "flicker", "name": "フリッカー・残差変動"}, {"id": 10, "key": "duplicate", "name": "重複フレーム兆候"}, {"id": 11, "key": "pumping", "name": "品質ポンピング"}, {"id": 12, "key": "frameContinuity", "name": "フレーム整合率"}, {"id": 13, "key": "resolution", "name": "解像度一致"}, {"id": 14, "key": "frameRate", "name": "フレームレート一致"}, {"id": 15, "key": "colorMetadata", "name": "色メタデータ整合"}, {"id": 16, "key": "sampleIntegrity", "name": "RAWサンプル整合性"}, {"id": 17, "key": "ghosting", "name": "ゴースティング・時間ブレンド疑い"}, {"id": 18, "key": "floating", "name": "テクスチャフローティング疑い"}, {"id": 19, "key": "mosquito", "name": "モスキートノイズ時間変動"}], "dur": [110, 12, 16, 16, 12, 16, 16, 20, 12, 20, 12, 32, 30, 12, 30, 12, 6, 16, 20, 16], "segs": ["", "端点・灰色|色差・原色|微小段差|乱数面", "平坦面|領域境界|粒状負荷|移動境界", "線対|周波数掃引|傾斜エッジ|文字・曲線", "明暗反転|境界角度|孤立図形|文字・色", "明暗ランプ|放射階調|色差ランプ|フェード", "色差線対|斜め境界|色差位相|移動色縞", "帯域別模様|織物・木目|微細模様|移動模様", "黒側|白側|色飽和|明暗ランプ", "静止面|移動図形|周期変動|移動と停止", "連番|速度段階|低速|静止対照", "周期負荷|面積変化|高速移動|カット・回復", "進行位置|シーン切替|末尾同期", "外周|グリッド|実寸線|画面端", "実時間|異なる速度|終端同期", "色パッチ|灰色・彩度|境界・階調", "面識別|境界値|行・時刻", "等速|速度段階|停止・消失|遮蔽", "平行移動|折返し|前景・背景|回転", "文字|移動輪郭|曲線・模様|停止と移動"], "sizes": ["640x360", "854x480", "1280x720", "1920x1080", "2560x1440", "2048x1080", "3840x2160", "4096x2160", "5120x2880", "6144x3456", "7680x4320", "8192x4320"], "rates": ["15", "24000/1001", "24", "25", "30000/1001", "30", "48000/1001", "48", "50", "60000/1001", "60", "72", "90", "100", "120000/1001", "120", "144", "165", "200", "240000/1001", "240", "360", "480"], "stock": [{"id": 0, "name": "M00_1280x720_24000-1001_yuv420p_tv_709_avc_v1", "width": 1280, "height": 720, "rate": "24000/1001", "frames": 2637, "seconds": 109.98487499999999, "bits": 8, "fmt": "yuv420p", "range": "tv", "color": "709", "codec": "avc", "vfr": false, "scenes": ["Scene 01", "Scene 02", "Scene 03", "Scene 04", "Scene 05", "Scene 06", "Scene 07", "Scene 08", "Scene 09", "Scene 10", "Scene 11", "Scene 12", "Scene 13", "Scene 14", "Scene 15", "Scene 16"], "bounds": [0, 144, 312, 456, 623, 767, 935, 1079, 1247, 1391, 1558, 1702, 1870, 2014, 2182, 2374, 2637], "seed": 4711, "roi": [0, 0, 1280, 720], "version": 1, "file": "M00_1280x720_24000-1001_yuv420p_tv_709_avc_v1.mp4", "sha256": "92356b62f7a164d1d3d8c1dd3864589ab6472c2fb280907a761983bbccf17b07", "size": 29281492}, {"id": 1, "name": "M01_1920x1080_30-1_yuv420p_tv_709_avc_v1", "width": 1920, "height": 1080, "rate": "30", "frames": 360, "seconds": 12.0, "bits": 8, "fmt": "yuv420p", "range": "tv", "color": "709", "codec": "avc", "vfr": false, "scenes": ["端点・灰色", "色差・原色", "微小段差", "乱数面"], "bounds": [0, 90, 180, 270, 360], "seed": 4711, "roi": [0, 0, 1920, 1080], "version": 1, "file": "M01_1920x1080_30-1_yuv420p_tv_709_avc_v1.mp4", "sha256": "e07c1de0dbd60ee56c43d611dc39908c0e4d8090c6cfef5b6158daafd832f5ad", "size": 9557594}, {"id": 2, "name": "M02_1920x1080_30-1_yuv420p_tv_709_avc_v1", "width": 1920, "height": 1080, "rate": "30", "frames": 480, "seconds": 16.0, "bits": 8, "fmt": "yuv420p", "range": "tv", "color": "709", "codec": "avc", "vfr": false, "scenes": ["平坦面", "領域境界", "粒状負荷", "移動境界"], "bounds": [0, 120, 240, 360, 480], "seed": 4711, "roi": [0, 0, 1920, 1080], "version": 1, "file": "M02_1920x1080_30-1_yuv420p_tv_709_avc_v1.mp4", "sha256": "f1470d3e71da00abdf9d711209d6d1dcdb03647bbb8817dfdd9c7cb225c037f6", "size": 8945362}, {"id": 3, "name": "M03_1920x1080_30-1_yuv420p_tv_709_avc_v1", "width": 1920, "height": 1080, "rate": "30", "frames": 480, "seconds": 16.0, "bits": 8, "fmt": "yuv420p", "range": "tv", "color": "709", "codec": "avc", "vfr": false, "scenes": ["線対", "周波数掃引", "傾斜エッジ", "文字・曲線"], "bounds": [0, 120, 240, 360, 480], "seed": 4711, "roi": [0, 0, 1920, 1080], "version": 1, "file": "M03_1920x1080_30-1_yuv420p_tv_709_avc_v1.mp4", "sha256": "17ae8ffa3e96fb878a34fdc0cc8e2de5a40f22f6db129ddb0657e79f42903532", "size": 2578738}, {"id": 4, "name": "M04_1920x1080_30-1_yuv420p_tv_709_avc_v1", "width": 1920, "height": 1080, "rate": "30", "frames": 360, "seconds": 12.0, "bits": 8, "fmt": "yuv420p", "range": "tv", "color": "709", "codec": "avc", "vfr": false, "scenes": ["明暗反転", "境界角度", "孤立図形", "文字・色"], "bounds": [0, 90, 180, 270, 360], "seed": 4711, "roi": [0, 0, 1920, 1080], "version": 1, "file": "M04_1920x1080_30-1_yuv420p_tv_709_avc_v1.mp4", "sha256": "2f93943f5aed7bc4e2458f6e432d0653787ea15517d063316d00d4ac2408e3a5", "size": 483402}, {"id": 5, "name": "M05_1920x1080_30-1_yuv420p_tv_709_avc_v1", "width": 1920, "height": 1080, "rate": "30", "frames": 480, "seconds": 16.0, "bits": 8, "fmt": "yuv420p", "range": "tv", "color": "709", "codec": "avc", "vfr": false, "scenes": ["明暗ランプ", "放射階調", "色差ランプ", "フェード"], "bounds": [0, 120, 240, 360, 480], "seed": 4711, "roi": [0, 0, 1920, 1080], "version": 1, "file": "M05_1920x1080_30-1_yuv420p_tv_709_avc_v1.mp4", "sha256": "bacb432f24d68548709fe5e8a48d636aaa263a8dc1e798f107458ecd5f74596d", "size": 14129769}, {"id": 6, "name": "M06_1920x1080_30-1_yuv420p_tv_709_avc_v1", "width": 1920, "height": 1080, "rate": "30", "frames": 480, "seconds": 16.0, "bits": 8, "fmt": "yuv420p", "range": "tv", "color": "709", "codec": "avc", "vfr": false, "scenes": ["色差線対", "斜め境界", "色差位相", "移動色縞"], "bounds": [0, 120, 240, 360, 480], "seed": 4711, "roi": [0, 0, 1920, 1080], "version": 1, "file": "M06_1920x1080_30-1_yuv420p_tv_709_avc_v1.mp4", "sha256": "6a22c38c5707ee682e55139c2e65475a96480ebfe22e0b7d9e5883c570716320", "size": 6678494}, {"id": 7, "name": "M07_1920x1080_30-1_yuv420p_tv_709_avc_v1", "width": 1920, "height": 1080, "rate": "30", "frames": 600, "seconds": 20.0, "bits": 8, "fmt": "yuv420p", "range": "tv", "color": "709", "codec": "avc", "vfr": false, "scenes": ["帯域別模様", "織物・木目", "微細模様", "移動模様"], "bounds": [0, 150, 300, 450, 600], "seed": 4711, "roi": [0, 0, 1920, 1080], "version": 1, "file": "M07_1920x1080_30-1_yuv420p_tv_709_avc_v1.mp4", "sha256": "f811364a5ae21151d5673aab40f3e32f4f28156ba24bdcf0408e92eca637baf1", "size": 25852513}, {"id": 8, "name": "M08_1920x1080_30-1_yuv420p_tv_709_avc_v1", "width": 1920, "height": 1080, "rate": "30", "frames": 360, "seconds": 12.0, "bits": 8, "fmt": "yuv420p", "range": "tv", "color": "709", "codec": "avc", "vfr": false, "scenes": ["黒側", "白側", "色飽和", "明暗ランプ"], "bounds": [0, 90, 180, 270, 360], "seed": 4711, "roi": [0, 0, 1920, 1080], "version": 1, "file": "M08_1920x1080_30-1_yuv420p_tv_709_avc_v1.mp4", "sha256": "f3959ab17eb927cc3bd4e6a2cbd9036511f58a6dd0b5de1b0cd6f2d2ca623a15", "size": 827366}, {"id": 9, "name": "M09_1920x1080_30-1_yuv420p_tv_709_avc_v1", "width": 1920, "height": 1080, "rate": "30", "frames": 600, "seconds": 20.0, "bits": 8, "fmt": "yuv420p", "range": "tv", "color": "709", "codec": "avc", "vfr": false, "scenes": ["静止面", "移動図形", "周期変動", "移動と停止"], "bounds": [0, 150, 300, 450, 600], "seed": 4711, "roi": [0, 0, 1920, 1080], "version": 1, "file": "M09_1920x1080_30-1_yuv420p_tv_709_avc_v1.mp4", "sha256": "8b257d0dbbe9f49aac9400d5c9e93581979ce7bf4c635c1e64f89366d99f51fe", "size": 1055606}, {"id": 10, "name": "M10_1920x1080_30-1_yuv420p_tv_709_avc_v1", "width": 1920, "height": 1080, "rate": "30", "frames": 360, "seconds": 12.0, "bits": 8, "fmt": "yuv420p", "range": "tv", "color": "709", "codec": "avc", "vfr": false, "scenes": ["連番", "速度段階", "低速", "静止対照"], "bounds": [0, 90, 180, 270, 360], "seed": 4711, "roi": [0, 108, 1920, 972], "version": 1, "file": "M10_1920x1080_30-1_yuv420p_tv_709_avc_v1.mp4", "sha256": "e0baf4d1acc1f75c10a62df38df6c59036d6ad4fb5483becec256e3207931a15", "size": 474018}, {"id": 10, "name": "M10_1920x1080_60000-1001_yuv420p_tv_709_avc_v1", "width": 1920, "height": 1080, "rate": "60000/1001", "frames": 719, "seconds": 11.995316666666668, "bits": 8, "fmt": "yuv420p", "range": "tv", "color": "709", "codec": "avc", "vfr": false, "scenes": ["連番", "速度段階", "低速", "静止対照"], "bounds": [0, 180, 360, 539, 719], "seed": 4711, "roi": [0, 108, 1920, 972], "version": 1, "file": "M10_1920x1080_60000-1001_yuv420p_tv_709_avc_v1.mp4", "sha256": "3964960bbe0dd7047ff8a7ba2dbdc0bf09c56d230d59c9fb2c87cf94ec0800f3", "size": 836360}, {"id": 10, "name": "M10_1920x1080_90-1_yuv420p_tv_709_avc_v1", "width": 1920, "height": 1080, "rate": "90", "frames": 1080, "seconds": 12.0, "bits": 8, "fmt": "yuv420p", "range": "tv", "color": "709", "codec": "avc", "vfr": false, "scenes": ["連番", "速度段階", "低速", "静止対照"], "bounds": [0, 270, 540, 810, 1080], "seed": 4711, "roi": [0, 108, 1920, 972], "version": 1, "file": "M10_1920x1080_90-1_yuv420p_tv_709_avc_v1.mp4", "sha256": "74ca242695a329240ba608f260ff0d05e86e67618727d4dd155a93cfd7d05646", "size": 1154972}, {"id": 10, "name": "M10_3840x2160_60-1_yuv420p_tv_709_avc_v1", "width": 3840, "height": 2160, "rate": "60", "frames": 720, "seconds": 12.0, "bits": 8, "fmt": "yuv420p", "range": "tv", "color": "709", "codec": "avc", "vfr": false, "scenes": ["連番", "速度段階", "低速", "静止対照"], "bounds": [0, 180, 360, 540, 720], "seed": 4711, "roi": [0, 216, 3840, 1944], "version": 1, "file": "M10_3840x2160_60-1_yuv420p_tv_709_avc_v1.mp4", "sha256": "098dfbd39768028b0cbc8ff629853b3c3206204610f21d01c84ba96a3c15e9f0", "size": 1298319}, {"id": 10, "name": "M10_7680x4320_120-1_yuv420p_tv_709_avc_v1", "width": 7680, "height": 4320, "rate": "120", "frames": 1440, "seconds": 12.0, "bits": 8, "fmt": "yuv420p", "range": "tv", "color": "709", "codec": "avc", "vfr": false, "scenes": ["連番", "速度段階", "低速", "静止対照"], "bounds": [0, 360, 720, 1080, 1440], "seed": 4711, "roi": [0, 432, 7680, 3888], "version": 1, "file": "M10_7680x4320_120-1_yuv420p_tv_709_avc_v1.mp4", "sha256": "e0a397db9fbf2b118e86540c8493e4a2fd0bed14d4724d1c65a805c605a11f4e", "size": 4516409}, {"id": 11, "name": "M11_1920x1080_30-1_yuv420p_tv_709_avc_v1", "width": 1920, "height": 1080, "rate": "30", "frames": 960, "seconds": 32.0, "bits": 8, "fmt": "yuv420p", "range": "tv", "color": "709", "codec": "avc", "vfr": false, "scenes": ["周期負荷", "面積変化", "高速移動", "カット・回復"], "bounds": [0, 240, 480, 720, 960], "seed": 4711, "roi": [640, 360, 640, 360], "version": 1, "file": "M11_1920x1080_30-1_yuv420p_tv_709_avc_v1.mp4", "sha256": "b8c5bc48905ae4cd73d1a3bcc6b2283895d1ce4bf28f91e9e9a715256728185f", "size": 146852016}, {"id": 12, "name": "M12_1920x1080_30-1_yuv420p_tv_709_avc_v1", "width": 1920, "height": 1080, "rate": "30", "frames": 900, "seconds": 30.0, "bits": 8, "fmt": "yuv420p", "range": "tv", "color": "709", "codec": "avc", "vfr": false, "scenes": ["進行位置", "シーン切替", "末尾同期"], "bounds": [0, 300, 600, 900], "seed": 4711, "roi": [0, 108, 1920, 972], "version": 1, "file": "M12_1920x1080_30-1_yuv420p_tv_709_avc_v1.mp4", "sha256": "b1a469033060a9df4d3a538fca159b74b8b924fa56c8ce3b8a4480e94d5e091f", "size": 1469967}, {"id": 13, "name": "M13_1920x1080_30-1_yuv420p_tv_709_avc_v1", "width": 1920, "height": 1080, "rate": "30", "frames": 360, "seconds": 12.0, "bits": 8, "fmt": "yuv420p", "range": "tv", "color": "709", "codec": "avc", "vfr": false, "scenes": ["外周", "グリッド", "実寸線", "画面端"], "bounds": [0, 90, 180, 270, 360], "seed": 4711, "roi": [0, 0, 1920, 1080], "version": 1, "file": "M13_1920x1080_30-1_yuv420p_tv_709_avc_v1.mp4", "sha256": "1d27d5ba65d29f8701366fd1ee134813064f95202705bc2e47fdc1be9ef624a3", "size": 527643}, {"id": 14, "name": "M14_1920x1080_30-1_yuv420p_tv_709_avc_v1", "width": 1920, "height": 1080, "rate": "30", "frames": 900, "seconds": 30.0, "bits": 8, "fmt": "yuv420p", "range": "tv", "color": "709", "codec": "avc", "vfr": false, "scenes": ["実時間", "異なる速度", "終端同期"], "bounds": [0, 300, 600, 900], "seed": 4711, "roi": [0, 108, 1920, 972], "version": 1, "file": "M14_1920x1080_30-1_yuv420p_tv_709_avc_v1.mp4", "sha256": "c0f67c4cf6c95e2f9b9ee71473e7555d4da70a3d228004363375f6940aec3434", "size": 1421553}, {"id": 15, "name": "M15_1920x1080_30-1_yuv420p_tv_709_avc_v1", "width": 1920, "height": 1080, "rate": "30", "frames": 360, "seconds": 12.0, "bits": 8, "fmt": "yuv420p", "range": "tv", "color": "709", "codec": "avc", "vfr": false, "scenes": ["色パッチ", "灰色・彩度", "境界・階調"], "bounds": [0, 120, 240, 360], "seed": 4711, "roi": [0, 0, 1920, 1080], "version": 1, "file": "M15_1920x1080_30-1_yuv420p_tv_709_avc_v1.mp4", "sha256": "42de10ffb7bb11c853534bf5e103923198357d61566a62635c218397a606ced7", "size": 359892}, {"id": 16, "name": "M16_1920x1080_30-1_yuv420p_tv_709_avc_v1", "width": 1920, "height": 1080, "rate": "30", "frames": 180, "seconds": 6.0, "bits": 8, "fmt": "yuv420p", "range": "tv", "color": "709", "codec": "avc", "vfr": false, "scenes": ["面識別", "境界値", "行・時刻"], "bounds": [0, 60, 120, 180], "seed": 4711, "roi": [0, 0, 1920, 1080], "version": 1, "file": "M16_1920x1080_30-1_yuv420p_tv_709_avc_v1.mp4", "sha256": "cf14cf95cfeca3a5f7209398b6a02b49ffb0ed63b45c1a9f3e8909ac71f32677", "size": 5487040}, {"id": 17, "name": "M17_1920x1080_30-1_yuv420p_tv_709_avc_v1", "width": 1920, "height": 1080, "rate": "30", "frames": 480, "seconds": 16.0, "bits": 8, "fmt": "yuv420p", "range": "tv", "color": "709", "codec": "avc", "vfr": false, "scenes": ["等速", "速度段階", "停止・消失", "遮蔽"], "bounds": [0, 120, 240, 360, 480], "seed": 4711, "roi": [0, 0, 1920, 1080], "version": 1, "file": "M17_1920x1080_30-1_yuv420p_tv_709_avc_v1.mp4", "sha256": "49b81bb600e3b81f86b7d2c164d7bba7b732d933a679b86ddac9839b12ea6c8c", "size": 264842}, {"id": 18, "name": "M18_1920x1080_30-1_yuv420p_tv_709_avc_v1", "width": 1920, "height": 1080, "rate": "30", "frames": 600, "seconds": 20.0, "bits": 8, "fmt": "yuv420p", "range": "tv", "color": "709", "codec": "avc", "vfr": false, "scenes": ["平行移動", "折返し", "前景・背景", "回転"], "bounds": [0, 150, 300, 450, 600], "seed": 4711, "roi": "box(profile,frame)", "version": 1, "file": "M18_1920x1080_30-1_yuv420p_tv_709_avc_v1.mp4", "sha256": "d91bb471eeaf8ed5adb8da1dfad73dd7bff9500e317528b1f1892a15325fe87a", "size": 41297378}, {"id": 19, "name": "M19_1920x1080_30-1_yuv420p_tv_709_avc_v1", "width": 1920, "height": 1080, "rate": "30", "frames": 480, "seconds": 16.0, "bits": 8, "fmt": "yuv420p", "range": "tv", "color": "709", "codec": "avc", "vfr": false, "scenes": ["文字", "移動輪郭", "曲線・模様", "停止と移動"], "bounds": [0, 120, 240, 360, 480], "seed": 4711, "roi": [0, 0, 1920, 1080], "version": 1, "file": "M19_1920x1080_30-1_yuv420p_tv_709_avc_v1.mp4", "sha256": "29512a3957d4e0faf155d7f4fbf367a6f25c0eb86db47ef8fde14c0fd4488628", "size": 2400656}]},el=id=>document.getElementById(id),tok=window.studioToken;
+let data=config.stock,easy=false,current=null,job=null,report=null,prior=null,saved=[],busy=false;
+const opt=(id,entries,value)=>{const s=el(id);s.replaceChildren(...entries.map(x=>new Option(x[1],x[0])));if(value!=null)s.value=value};
+const set=(id,val)=>el(id).textContent=val,hide=(id,b=true)=>el(id).hidden=b;
+const error=e=>{hide('errorB',!e);set('errorB',e?.message||e||'')};
+const fmt=n=>n==null?'N/A':typeof n==='number'?n.toLocaleString('ja-JP',{maximumFractionDigits:6}):String(n);
+const rate=s=>{if(!/^(?:[0-9]+(?:\.[0-9]+)?|[0-9]+\/[0-9]+)$/.test(s))return NaN;let [a,b=1]=s.split('/').map(Number);return a/b};
+const groups={'すべて':config.items.map(x=>x.id),'画質・解像感':[1,3,4,7,13],'色・階調':[5,6,8,15],'圧縮・ノイズ':[2,7,11,19],'動き・時間':[9,10,11,12,14,17,18,19],'信号・ファイル':[1,12,13,14,15,16]};
+const entries=vs=>vs.map(x=>[x,x]);
+opt('domainB',entries(Object.keys(groups)));opt('fmtB',entries(['420','422','444'].flatMap(s=>['','10le','12le'].map(b=>'yuv'+s+'p'+b))));
+opt('codecB',entries(['avc','hevc','av1','vp9','ffv1','prores']).map(([k])=>[k,k.toUpperCase()]));
+opt('colorB',[['709','BT.709'],['601','BT.601系'],['2020','BT.2020'],['pq','PQ（試験用）'],['hlg','HLG（試験用）']]);
+function selectItems(){opt('itemB',config.items.filter(x=>groups[el('domainB').value].includes(x.id)).map(x=>[x.id,String(x.id).padStart(2,'0')+'　'+x.name]));}
+selectItems();el('domainB').onchange=selectItems;
+function params(){
+ const val=k=>el(k+'B').value,m=easy?0:+val('item');
+ return {m,size:val('size')||val('dims').trim().replace('×','x'),rate:val('rate')||val('fps').trim(),fmt:easy?'yuv420p':val('fmt'),rng:easy?'tv':val('rng'),codec:easy?'avc':val('codec'),color:easy?'709':val('color'),long:[12,14].includes(m)&&el('longCheck').checked,vfr:m===14&&el('vfrCheck').checked}
+}
+function update(){
+ const q=params(),m=q.m,[w,h]=q.size.split('x').map(Number),f=rate(q.rate),seconds=q.long?120:config.dur[m],n=(f*seconds%1===.5?2*Math.round(f*seconds/2):Math.round(f*seconds));
+ hide('customS',!!el('sizeB').value);hide('customF',!!el('rateB').value);
+ hide('longB',![12,14].includes(m));hide('vfrB',m!==14);hide('rawB',m!==16);hide('spanB',m===16&&el('rawCheck').checked);
+ set('dataHelp',[
+ '各シーンから隣接する8組を抽出し、計256フレームを比較します。',
+ 'Y・Cb・Crのコード値を全サンプルで照合します。誤差の分布と完全一致率を確認できます。',
+ '8・16・32・64pxごとに境界と境界以外の不連続量を比べます。',
+ '線幅と方向ごとの変調保持率を測ります。斜めの境界ではMTFの交点も推定します。',
+ '明暗差に対するオーバーシュートと境界からの距離別残差を測ります。',
+ 'サンプル行ごとに階調数、最大段差、同じ値の連続長を比べます。',
+ 'Cb・Crそれぞれの水平・垂直方向の変化と、線幅別の変調保持率を測ります。',
+ '複数の画素間隔で高周波成分の保持率と相関を比べます。',
+ '基準の端点以外のサンプルが黒側・白側に新しく張り付いた割合を測ります。',
+ '輝度の残差を時系列で追い、周期性と振幅を調べます。周波数を調べる場合は連続区間を指定してください。',
+ '2か所の通し番号と、番号を除く映像の動きから重複や停止の兆候を調べます。',
+ '中央の模様を固定して周囲の負荷を変え、誤差の増減と回復時間を測ります。',
+ '表示時刻を一対一で照合して、未対応フレーム、余剰フレーム、映像内の番号差を調べます。',
+ '寸法と表示比を照合し、同一寸法では外枠・中心の位置や端部の変化を測ります。',
+ '宣言FPSと各フレームの表示間隔を比較します。分数FPSと整数FPSは別規格です。',
+ '色域・伝達・レンジ・行列を比較します。対応するMP4ではコンテナの色指定も確認します。',
+ '動画の復号信号または平面順Y・Cb・CrのRAWを検査します。10・12bitは16bitリトルエンディアン格納です。',
+ '移動軌跡上の誤差と前フレームの混合率を推定します。ディスプレイ自体の残像は測れません。',
+ '移動する物体の内側で、基準との模様のずれとフレーム間の移動差を推定します。',
+ '輪郭の移動を補正し、輪郭からの距離別に高周波誤差の時間変化を測ります。'
+ ][m]);
+ const names=easy?['共通16シーン']:config.segs[m].split('|');
+ el('scenesB').replaceChildren(...names.map((name,i)=>{let a=document.createElement('span');a.textContent=(easy?'':fmt(i*seconds/names.length)+'秒　')+name;return a}));
+ const valid=Number.isFinite(f)&&f>=1&&f<=480&&w>=320&&h>=180&&w%2===0&&h%2===0&&w<=8192&&h<=8192&&w*h<=8192*4320;
+ set('calcB',valid?q.rate+' fps　·　'+fmt(n)+' 枚　·　'+fmt(n/f)+' 秒　·　1080p30の約 '+fmt(+(w*h*f/62208000).toFixed(2))+' 倍の画素数/秒':'偶数の幅・高さと1〜480 fpsを指定してください。');
+ const issue=q.color==='pq'||q.color==='hlg'?(!q.fmt.endsWith('le')?'HDR信号は10bit以上が必要です。':''):''; 
+ const unsupported=issue||(q.codec==='avc'&&q.fmt.endsWith('12le')?'AVCでは12bitを指定できません。':q.codec==='prores'&&q.fmt!=='yuv422p10le'?'ProResはyuv422p10leを選んでください。':'');
+ const existing=easy&&window.VEBL_PROFILES.find(x=>x.width===w&&x.height===h&&Math.abs(x.fps-f)<1e-8);
+ current=data.find(x=>x.id===m&&x.width===w&&x.height===h&&rate(x.rate)===f&&x.fmt===q.fmt&&x.range===q.rng&&x.color===q.color&&x.codec===q.codec&&x.vfr===q.vfr&&x.frames===n);
+ hide('generateB',!!current||!!existing);el('generateB').disabled=!valid||!tok||!!unsupported;hide('downloadB',!existing&&!current);hide('jsonB',!current);hide('useEasy',!easy||(!existing&&!current));hide('testB',easy||!current);
+ set('stateB',unsupported?unsupported:current||existing?'基準素材を利用できます。':'未生成です。生成時間と対応形式は端末の性能やFFmpegの構成に依存します。');
+ if(existing||current){
+  el('downloadB').href=existing?existing.file:'materials/'+current.file;
+  if(current)el('jsonB').href='materials/'+current.name+'.json';
+  if(easy){el('useEasy').href='?master='+(existing?.id||current.name)+'&easy=1';if(!tok&&!existing)hide('useEasy')}
+  else{
+   const video=el('previewB');if(video.src!==el('downloadB').href){video.src=el('downloadB').href;el('outB').value='';el('startB').value='0';el('endB').value='';hide('reportB')}
+   set('previewInfo',current.file+'　'+fmt(current.size/1e6)+' MB。プレビュー非対応の場合も保存・測定できます。');el('endB').placeholder='末尾 '+n
+  }
+ }
+ el('compareB').disabled=!tok||!current||busy;
+}
+async function openPanel(mode){
+ easy=mode;hide('choose',easy);hide('optionsB',easy);hide('localHint',!!tok);hide('historyB',easy);hide('reportB');error('');
+ set('benchTitle',easy?'イージー分析　規格と基準素材':'項目別の精密測定');
+ const sizes=easy?[2,3,4,6,10].map(i=>config.sizes[i]):config.sizes;
+ const fps=easy?[1,2,3,4,5,8,9,10,12,13,14,15].map(i=>config.rates[i]):config.rates;
+ opt('sizeB',sizes.map(x=>[x,x.replace('x',' × ')]).concat(easy?[]:[['','カスタム']]),'1920x1080');
+ opt('rateB',fps.map(x=>[x,x.includes('/')?Number(rate(x).toFixed(3))+' ('+x+')':x]).concat(easy?[]:[['','カスタム']]),'30');
+ el('bench').showModal();update();
+ if(tok)try{data=await (await fetch('/api/list')).json();update()}catch(e){error(e)}
+ refresh()
+}
+el('config').addEventListener('change',update);el('config').addEventListener('input',e=>{if(e.target.tagName==='INPUT')update()});el('rawCheck').onchange=update;
+el('bench').addEventListener('cancel',e=>{if(busy)e.preventDefault()});el('closeBench').onclick=()=>el('bench').close();el('bench').onclose=()=>el('previewB').pause();
+function button(host,id,label,mode){
+ if(!host||el(id))return;let b=document.createElement('button');b.id=id;b.type='button';b.className='benchOpen';b.textContent=label;b.onclick=()=>openPanel(mode);host.append(b)
+}
+function install(){button(el('veblManualDomainScreen')?.querySelector('header')?.parentElement,'benchLaunch','19項目から選んで精密測定',false);if(el('benchLaunch'))el('veblManualDomainScreen').querySelector('header').after(el('benchLaunch'));button(el('formatBar'),'benchEasy','解像度・FPSを選択',true)}
+window.addEventListener('load',install);setTimeout(install,500);
+async function work(op,settings,file){
+ if(busy)return;busy=true;hide('reportB');error('');hide('busyB',false);el('config').disabled=true;el('closeBench').disabled=true;el('compareB').disabled=true;el('cancelB').disabled=true;el('progressB').value=0;set('statusB','準備中…');
+ try{
+ const headers={'X-Studio':tok,'X-Settings':JSON.stringify(settings)};
+ let a=await (await fetch('/api/'+op,{method:'POST',headers,body:file})).json();if(a.error)throw Error(a.error);job=a.job;el('cancelB').disabled=false;
+ while(true){
+  await new Promise(r=>setTimeout(r,400));
+  let x=await (await fetch('/api/status/'+job,{headers})).json();if(x.error)throw Error(x.error);
+  set('statusB',x.label+'　'+Math.round(100*x.progress)+'%');el('progressB').value=x.progress;
+  if(x.done){if(op==='build'){data.push(x.data)}else{report=x.data;report.when=new Date().toISOString();report.fileName=file.name;drawReport();await save(report);await refresh();compareList()}break}
+ }
+ }catch(e){error(e)}finally{busy=false;job=null;el('config').disabled=false;el('closeBench').disabled=false;hide('busyB');update()}
+}
+el('cancelB').onclick=()=>job&&fetch('/api/cancel/'+job,{method:'POST',headers:{'X-Studio':tok}});
+el('generateB').onclick=()=>work('build',params());
+el('compareB').onclick=()=>{
+ let f=el('outB').files[0];if(!f)return error('書き出しファイルを選択してください。');
+ work('compare',{name:current.name,start:+el('startB').value,stop:el('endB').value?+el('endB').value:null,raw:current.id===16&&el('rawCheck').checked},f)
+};
+function db(fn){return new Promise((resolve,reject)=>{
+ const op=indexedDB.open('videobench-manual',1);
+ op.onupgradeneeded=()=>op.result.createObjectStore('runs',{keyPath:'when'});
+ op.onerror=()=>reject(op.error);
+ op.onsuccess=()=>{const base=op.result,tx=base.transaction('runs','readwrite'),req=fn(tx.objectStore('runs'));tx.oncomplete=()=>{base.close();resolve(req.result)};tx.onabort=()=>reject(tx.error)}
+})}
+const save=r=>db(x=>x.put(r)),names=r=>new Date(r.when).toLocaleString('ja-JP')+'　'+config.items[r.profile.id-1].name+'　'+r.fileName;
+async function refresh(){
+ try{saved=(await db(x=>x.getAll())).reverse();opt('pastB',saved.map(r=>[r.when,names(r)]));hide('historyB',easy||!saved.length)}catch(e){error('履歴を保存できません。JSONを保存してください。')}
+}
+el('loadB').onclick=()=>{report=saved.find(r=>r.when===el('pastB').value);if(report)drawReport()};
+el('deleteB').onclick=async()=>{if(confirm('この測定履歴を削除しますか？')){await db(x=>x.delete(el('pastB').value));await refresh();if(report)compareList()}};
+function compareList(){
+ const matches=saved.filter(r=>r.when!==report.when&&r.profile.sha256===report.profile.sha256&&r.version===report.version&&JSON.stringify(r.streams)===JSON.stringify(report.streams)&&r.timing?.[1]?.fps===report.timing?.[1]?.fps&&r.start===report.start&&r.stop===report.stop&&r.coverage===report.coverage&&r.rows.every((row,i)=>row.n===report.rows[i]?.n));
+ opt('baselineB',[['','比較なし'],...matches.map(r=>[r.when,names(r)])]);prior=null;
+}
+function table(id,heads,rows){
+ const t=document.createElement('table');
+ for(const [i,row] of [heads,...rows].entries()){const tr=t.insertRow();row.forEach(v=>{let c=document.createElement(i?'td':'th');c.textContent=fmt(v);tr.append(c)})}
+ el(id).replaceChildren(t)
+}
+function drawReport(){
+ const r=report;hide('reportB',false);set('resultName',config.items[r.profile.id-1].name+'　'+r.status);
+ set('covered',r.fileName+'　·　基準 '+r.profile.width+' × '+r.profile.height+'　'+r.profile.rate+' fps　·　'+r.coverage+' / '+r.expected+' フレーム　·　'+r.profile.fmt);
+ el('diagB').replaceChildren(...Object.entries(r.summary).map(([k,v])=>{let d=document.createElement('div'),b=document.createElement('strong');d.textContent=k;b.textContent=['寸法一致','FPS一致'].includes(k)&&v!=null?(v?'一致':'不一致'):fmt(v);d.append(b);return d}));
+ hide('segmentsWrap',!r.sceneStats);
+ if(r.sceneStats)table('segmentsTable',['シーン','有効数','輝度 MAE'],r.sceneStats.map(o=>[o.scene,o.count,o.mae]));
+ const hist=r.histogram;hide('histWrap',!hist);
+ if(hist){const bins=[...new Set(Object.values(hist).flatMap(Object.keys))].sort((a,b)=>Number(a)-Number(b));table('histTable',['コード値差','Y','Cb','Cr'],bins.map(k=>[+k,...['Y','Cb','Cr'].map(c=>hist[c][k]||0)]))}
+ const keys=Object.keys(r.stats||{});const preferred=['','Y RMSE','縦境界8 超過量','エッジ保持 %','上側超過 %','消失段階数','Cb 水平 保持 %','1px 高域保持 %','Y下端 %','残差変動 RMS','内容停止','固定領域 RMSE','番号差','横ずれ px','PTS差 ms','Cb MAE','Y 格納範囲外','前フレーム混合推定 %','追従ずれ px','輪郭帯 2px RMS'][r.profile.id];
+ keys.sort((a,b)=>Number(b===preferred)-Number(a===preferred));opt('metricB',entries(keys));compareList();
+ table('tableB',['実測値','平均','最小','最大','有効数'],keys.map(k=>{const o=r.stats[k];return [k,o.mean,o.min,o.max,o.count]}));
+ table('streamsB',['項目','基準','書き出し'],[...Object.entries(r.streams||{}).map(([k,v])=>[k,...v]),...Object.keys(r.timing?.[0]||{}).map(k=>[k,...r.timing.map(x=>x[k])])]);
+ const a=r.peak;set('peakB',a?'フレーム '+a.n+'　対象領域内のタイル別 MAE。濃いほど誤差が大きくなります。':'N/A');
+ const grid=a?.grid.flat()||[],max=Math.max(...grid,.00001);el('heatB').replaceChildren(...grid.map(v=>{let s=document.createElement('span');s.style.background='rgba(9,105,96,'+(.05+.95*v/max)+')';s.title=fmt(v);return s}));
+ chart();el('reportB').scrollIntoView({block:'start'})
+}
+function chart(){
+ const key=el('metricB').value,ctx=el('plotB').getContext('2d');ctx.clearRect(0,0,920,226);
+ const sets=[report,prior].filter(Boolean),values=sets.flatMap(r=>r.rows.map(o=>o[key])).filter(Number.isFinite);
+ if(!values.length){set('rangeB','測定値なし');return}
+ let lo=values.reduce((x,y)=>Math.min(x,y)),hi=values.reduce((x,y)=>Math.max(x,y)),span=hi-lo||1;
+ ctx.font='13px system-ui';ctx.fillStyle='#32554f';ctx.strokeStyle='#d9e5e0';for(let i=0;i<=4;i++){let y=20+i*43;if(hi!==lo||i===2)ctx.fillText(fmt(hi-i*(hi-lo)/4),2,y+4);ctx.fillRect(92,y,1,1);ctx.beginPath();ctx.moveTo(95,y);ctx.lineTo(906,y);ctx.stroke()}
+ sets.forEach((r,j)=>{ctx.beginPath();ctx.strokeStyle=j?'#cf7828':'#077166';ctx.setLineDash(j?[7,5]:[]);ctx.lineWidth=j?2:3;let last=-2;
+  for(let row of r.rows){let val=row[key];if(!Number.isFinite(val))continue;let x=95+811*(row.n-r.start)/Math.max(1,r.stop-r.start-1),y=20+(hi===lo?86:172*(hi-val)/span);if(last!==row.n-1){ctx.moveTo(x,y);ctx.lineTo(x+.5,y)}else ctx.lineTo(x,y);last=row.n}ctx.stroke()});
+ ctx.setLineDash([]);ctx.fillText('Frame '+report.start,94,216);ctx.fillText(String(report.stop-1),860,216);
+ set('rangeB','緑　今回 '+fmt(report.stats[key]?.mean)+(prior?'　　橙　比較 '+fmt(prior.stats[key]?.mean):'')+'　（平均）')
+}
+el('metricB').onchange=chart;el('baselineB').onchange=()=>{prior=saved.find(r=>r.when===el('baselineB').value);chart()};
+function download(str,ext){const url=URL.createObjectURL(new Blob([str],{type:ext==='csv'?'text/csv':'application/json'}));const a=document.createElement('a');a.href=url;a.download=report.profile.name+'-report.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+el('saveJSON').onclick=()=>download(JSON.stringify(report,null,2),'json');
+el('saveCSV').onclick=()=>{let keys=[...new Set(report.rows.flatMap(Object.keys))];if(!keys.length){download('\ufeff'+Object.entries(report.summary).map(([k,v])=>k+','+(v??'')).join('\r\n'),'csv');return}download('\ufeff'+[keys,...report.rows.map(r=>keys.map(k=>r[k]??''))].map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n'),'csv')};
+})();
+</script>
+
 </body></html>
