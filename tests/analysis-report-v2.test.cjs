@@ -20,7 +20,7 @@ const extracted = [
   sliceBetween('function v8BuildBenchmarkConditions(runReport){', 'function v8LoadBenchmarkStore()'),
   sliceBetween('function v8NormalizeToolName(name){', 'function v8RenderBenchmarkComparison(report)'),
   sliceBetween('function v8RenderBenchmarkComparison(report){', 'function v8RenderEnhancedReport(report){'),
-  sliceBetween('function v8ClearTemporaryScoreReport(){', 'async function v8ImportBenchmarkFiles(fileList){')
+  sliceBetween('function v8ClearTemporaryScoreReport(){', 'async function v8ImportBenchmarkFiles(fileList,')
 ].join('\n');
 
 const elements = Object.create(null);
@@ -88,6 +88,7 @@ const sandbox = {
   $: id => elements[id] || null
 };
 sandbox.window = sandbox;
+sandbox.addEventListener = () => {};
 vm.createContext(sandbox);
 vm.runInContext(extracted, sandbox, { filename: 'index.html#benchmark-comparison' });
 vm.runInContext('globalThis.__V8_REFERENCE_BENCHMARKS = V8_REFERENCE_BENCHMARKS;', sandbox);
@@ -691,9 +692,8 @@ test('detailed comparison chart does not invent a current-output bar when the sc
 });
 
 test('Easy results show the existing relative comparison before the collapsed detailed report', () => {
-  assert.match(html, /function placeQuickRelativeBenchmark\(mode\)/);
-  assert.match(html, /placeQuickRelativeBenchmark\(mode\)/);
-  assert.match(html, /quick\.insertBefore\(relative,importAction\|\|\$\('veblQuickHistory'\)\|\|null\)/);
+  assert.ok(html.indexOf('id="veblQuickResult"') < html.indexOf('id="v8RelativeBenchmark"'));
+  assert.ok(html.indexOf('id="v8RelativeBenchmark"') < html.indexOf('id="veblDetailedResults"'));
   assert.match(html, /id="veblQuickCompareImport"/);
   assert.match(html, /id="veblQuickOpenBenchmarkImport"/);
   assert.match(html, /veblDetailedResults'\)\?\.setAttribute\('open',''\)/);
@@ -701,12 +701,13 @@ test('Easy results show the existing relative comparison before the collapsed de
   assert.match(html, /#veblQuickResult \.v8-relative-benchmark/);
 });
 
-test('manual analysis returns the shared relative comparison to its detailed-report location', () => {
-  assert.match(html, /if\(mode\?\.mode==='manual'\)/);
-  assert.match(html, /quickRelativeOriginalParent\.insertBefore\(relative/);
-  assert.match(html, /if\(importAction\)importAction\.hidden=true/);
+test('both modes use a single fixed comparison view and read scores from the completed report', () => {
+  assert.equal(html.split('id="v8RelativeBenchmark"').length,2);
+  assert.doesNotMatch(html,/quickRelativeOriginalParent|placeQuickRelativeBenchmark/);
+  const view=sliceBetween('function updateQuickResult(){','function install()');
+  assert.match(view,/getLastReport/);
+  assert.doesNotMatch(view,/getElementById\('overallScore'/);
 });
-
 
 function loadMediaAdapterForTest(options = {}) {
   const match = html.match(/<script data-runtime-module="runtime\/01i_html_video_media_adapter\.js">([\s\S]*?)<\/script>/);
@@ -893,7 +894,7 @@ test('active standalone presented-frame capture polls until verified or timed ou
   const htmlAdapter = sliceBetween('const waitPresented=async(handle,targetTime', 'const capture=async(handle,time');
   const mediaAdapter = module('runtime/01i_html_video_media_adapter.js');
   const runner = module('runtime/01h_measurement_runner.js');
-  const legacy = module('runtime/01_legacy_measurement_engine.js');
+  const legacy = module('runtime/01_analysis_tools.js');
   const reproducibility = module('runtime/18_reproducibility_audit.js');
 
   assert.match(htmlAdapter, /requestNext\(\);/);
@@ -1306,4 +1307,14 @@ test('algorithm candidate cards show measured counter-indicators and missing met
   assert.match(text, /追加確認・不足情報/);
   assert.match(text, /出力codec未取得/);
   assert.match(text, /出力bitrate未取得/);
+});
+
+test('standard standalone and previous browser exports can be registered with their original scores',()=>{
+ for(const schema of ['VEBL-RunReport-Standalone-1.0','VEBL-RunReport-V71-1.0']){
+  const report=makeReport({schema});
+  const row=sandbox.v8ParseBenchmarkFile(report,'report.json')[0];
+  assert.equal(row.overallScore,report.summary.overallScore);
+  assert.equal(row.sourceSchema,schema);
+ }
+ assert.doesNotMatch(html,/\.schema='VEBL-RunReport-V(68|71)-1.0'/);
 });

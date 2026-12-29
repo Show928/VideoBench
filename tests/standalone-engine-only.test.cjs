@@ -118,13 +118,11 @@ test('the standalone bridge reports the new engine as the only active route', ()
   assert.equal(window.VEBL.standaloneMeasurementUI.isEnabled(), true);
 });
 
-test('the existing engine selector remains checked and visually unchanged', () => {
-  const controls = moduleSource('runtime/34_dual_upload_progress_result.js');
-  assert.ok(controls.includes("checkbox.checked=true;"));
-  assert.ok(controls.includes("checkbox.addEventListener('click',event=>{event.preventDefault();checkbox.checked=true;});"));
-  assert.ok(controls.includes("option.style.cssText='display:flex;align-items:flex-start;gap:10px;padding:12px 14px;margin:12px 0;border:1px solid var(--line,#d7dee8);border-radius:12px;cursor:pointer;font-size:13px;';"));
-  assert.ok(controls.includes("checkbox.style.cssText='margin-top:3px;accent-color:var(--accent,#0f6868);';"));
-  assert.ok(controls.includes('<strong>新測定エンジンを使用（先行運用）</strong>'));
+test('single interface has no retired screens, selector or proxy navigation', () => {
+  assert.doesNotMatch(html,/veblStandaloneEngineOption|veblUseStandaloneEngine|legacyTabNavigation|data-main-screen|veblScreen_analysis|veblScreen_history|vebl-mainnav/);
+  for(const id of ['veblTitleScreen','veblWorkspace','veblVideoInputPane','veblProgressScreen','veblResultScreen','v8RelativeBenchmark','v8BenchmarkPanel']){
+    assert.equal(html.split('id="'+id+'"').length,2,id);
+  }
 });
 
 test('session history captures standalone run data and no longer reads legacy result/input state', () => {
@@ -139,7 +137,7 @@ test('session history captures standalone run data and no longer reads legacy re
   assert.match(history, /run\.result\?\.status!=='completed'/);
   assert.match(history, /run\.isCurrent!==true/);
   assert.match(history, /const mode=request\.workflow/);
-  assert.match(history, /window\.VEBL\?\.media\?\.snapshot\?\.\(\)/);
+  assert.match(history, /'vebl:presented',\(\)=>void captureCurrentRun/);
   assert.doesNotMatch(history, /window\.VEBL\.engine\.(?:results\.last|inputs\.(?:snapshot|areCurrent))\(/);
 });
 
@@ -328,13 +326,15 @@ test('workflow facade owns mode state and does not call legacy workspace mode gl
   assert.deepEqual(legacyCalls, []);
 });
 
-test('legacy workspace mode controls subscribe to and update the standalone workflow model', () => {
-  const workspace = moduleSource('runtime/09_legacy_workspace_compatibility.js');
-  assert.match(workspace, /window\.VEBL\?\.measurementWorkflow\?\.snapshot\?\.\(\)/);
-  assert.match(workspace, /window\.VEBL\?\.measurementWorkflow\?\.subscribe\?\.\(snapshot=>/);
-  assert.match(workspace, /window\.VEBL\.measurementWorkflow\.setMode\(mode,scope\)/);
-  assert.match(workspace, /setMode\(b\.dataset\.mode,measurementScope\)/);
-  assert.match(workspace, /setMode\(measurementMode,b\.dataset\.scope\)/);
+test('selected manual domain supplies scene IDs and sample count directly', () => {
+  const api = {engine:{workflow:{getMode:()=>({mode:'manual'})}}};
+  const w={__veblCurrentManualDomain:{sceneIds:[1,2,10]}};
+  vm.runInNewContext(moduleSource('runtime/09_workflow.js'),{window:w,VEBL:api,SCENES:Array.from({length:16},(_,i)=>({kind:i===9?'motion':'still'})),document:{getElementById:()=>({value:'16'})}});
+  const plan=w.__veblGetCustomSamplingSnapshot();
+  assert.equal(plan.totalSamples,48);
+  assert.equal(plan.expectedTemporalPairs,8);
+  w.__veblCurrentManualDomain=null;
+  assert.equal(w.__veblGetCustomSamplingSnapshot(),null);
 });
 
 test('readiness model ignores the legacy gate and derives state from shared media/settings', () => {
@@ -404,7 +404,7 @@ test('media snapshots and source hashes use shared standalone adapters', async (
 });
 
 test('legacy measurement UI delegates readiness to the shared engine model', () => {
-  const legacy = moduleSource('runtime/01_legacy_measurement_engine.js');
+  const legacy = moduleSource('runtime/01_analysis_tools.js');
   assert.match(legacy, /const engine=window\.VEBL\?\.engine/);
   assert.match(legacy, /const gate=engine\.readiness\.refresh\(\)/);
   assert.doesNotMatch(legacy, /window\.__veblGetMeasureGateState|window\.__veblUpdateAnalyze/);
@@ -413,7 +413,7 @@ test('legacy measurement UI delegates readiness to the shared engine model', () 
 });
 
 test('legacy workspace and diagnostic views read standalone result/input facades', () => {
-  const workspace = moduleSource('runtime/09_legacy_workspace_compatibility.js');
+  const workspace = moduleSource('runtime/09_workflow.js');
   const integrity = moduleSource('runtime/18_reproducibility_audit.js');
   const spatial = moduleSource('runtime/42_spatial_quality_ui.js');
   const color = moduleSource('runtime/43_color_banding_ui.js');
@@ -421,9 +421,7 @@ test('legacy workspace and diagnostic views read standalone result/input facades
   for (const source of [workspace, integrity, spatial, color]) {
     assert.doesNotMatch(source, /window\.__veblGetLastReport\?\.\(\)/);
   }
-  assert.match(workspace, /engine\?\.results\?\.last\?\.\(\)/);
-  assert.match(workspace, /engine\?\.inputs\?\.areCurrent\?\.\(\)/);
-  assert.match(workspace, /engine\?\.inputs\?\.sourceSha256\?\.\(\)/);
+  assert.match(workspace,/VEBL.engine.workflow.getMode/);
   assert.match(integrity, /engine\?\.results\?\.last\?\.\(\)/);
   assert.match(spatial, /engine\?\.results\?\.last\?\.\(\)/);
   assert.match(color, /engine\?\.results\?\.last\?\.\(\)/);
@@ -438,7 +436,7 @@ test('master loader reads active readiness and input files from standalone engin
 });
 
 test('standalone V65/V66 diagnostics receive each sample scene index explicitly', () => {
-  const legacy = moduleSource('runtime/01_legacy_measurement_engine.js');
+  const legacy = moduleSource('runtime/01_analysis_tools.js');
   const runner = moduleSource('runtime/01h_measurement_runner.js');
   const diagnostics = moduleSource('runtime/66_standalone_measurement_diagnostics.js');
   const spatial = moduleSource('runtime/14_spatial_quality_diagnostics.js');
@@ -554,7 +552,7 @@ test('engine, master loader and media UI route through standalone media controll
 });
 
 test('legacy V64/V82 temporal analyzer is removed while standalone temporal analysis remains wired', () => {
-  const legacy = moduleSource('runtime/01_legacy_measurement_engine.js');
+  const legacy = moduleSource('runtime/01_analysis_tools.js');
   const mediaAdapter = moduleSource('runtime/01i_html_video_media_adapter.js');
   const temporalCore = moduleSource('runtime/01m_continuous_temporal_core.js');
   const runner = moduleSource('runtime/01h_measurement_runner.js');
@@ -582,7 +580,7 @@ test('legacy V64/V82 temporal analyzer is removed while standalone temporal anal
 });
 
 test('orphaned legacy helpers are removed while standalone services remain available', () => {
-  const legacy = moduleSource('runtime/01_legacy_measurement_engine.js');
+  const legacy = moduleSource('runtime/01_analysis_tools.js');
   const samplePlan = moduleSource('runtime/01g_sample_plan_core.js');
 
   for (const obsolete of [
@@ -605,7 +603,7 @@ test('orphaned legacy helpers are removed while standalone services remain avail
 });
 
 test('legacy sync and PTS helpers are removed in favor of the standalone visual anchor module', () => {
-  const legacy = moduleSource('runtime/01_legacy_measurement_engine.js');
+  const legacy = moduleSource('runtime/01_analysis_tools.js');
   const sync = moduleSource('runtime/01k_visual_anchor_sync.js');
   const bootstrap = moduleSource('runtime/01l_measurement_browser_bootstrap.js');
   const runner = moduleSource('runtime/01h_measurement_runner.js');
@@ -631,7 +629,7 @@ test('legacy sync and PTS helpers are removed in favor of the standalone visual 
 });
 
 test('legacy status updates preserve the shared standalone execution busy and cancel state', () => {
-  const legacy = moduleSource('runtime/01_legacy_measurement_engine.js');
+  const legacy = moduleSource('runtime/01_analysis_tools.js');
   const setAnalysis = legacy.match(/function setAnalysis\(s,p\)\{[\s\S]*?\}/)?.[0] || '';
   assert.match(setAnalysis, /const current=model\.snapshot\(\)/);
   assert.match(setAnalysis, /busy:!!current\.busy,cancelRequested:!!current\.cancelRequested/);
@@ -639,7 +637,7 @@ test('legacy status updates preserve the shared standalone execution busy and ca
 });
 
 test('legacy measurement execution implementation is removed and only standalone start remains', () => {
-  const legacy = moduleSource('runtime/01_legacy_measurement_engine.js');
+  const legacy = moduleSource('runtime/01_analysis_tools.js');
   const engineApi = moduleSource('runtime/01a_engine_api_contract.js');
   const runner = moduleSource('runtime/01h_measurement_runner.js');
   const bootstrap = moduleSource('runtime/01l_measurement_browser_bootstrap.js');
@@ -657,7 +655,7 @@ test('legacy measurement execution implementation is removed and only standalone
 });
 
 test('retired legacy video loader and readiness compatibility globals are removed', () => {
-  const legacy = moduleSource('runtime/01_legacy_measurement_engine.js');
+  const legacy = moduleSource('runtime/01_analysis_tools.js');
   const reference = moduleSource('runtime/01p_standalone_reference_media_input.js');
   const exported = moduleSource('runtime/01o_standalone_export_media_input.js');
   const adapter = moduleSource('runtime/01i_html_video_media_adapter.js');
